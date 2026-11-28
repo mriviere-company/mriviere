@@ -8,7 +8,6 @@ use App\Config\PackageSlug;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
-use Symfony\Component\Uid\Uuid;
 
 final class QuoteAdminControllerTest extends AdminWebTestCase
 {
@@ -18,13 +17,6 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         $package = $c->get(PackageRepository::class)->findOneBySlug(PackageSlug::Starter);
         $quote = new Quote($package, 'Client Test', 'client@example.com', '0612345678', 'Un projet de test.');
         $quote->setStatus($status);
-        // The dev DB still has quotes.id as CHAR(36) (schema drift vs the BINARY(16) mapping), which
-        // mangles bytes >= 0x80 and makes a reloaded quote unfindable. Use an ASCII-only binary id.
-        $ascii = '';
-        for ($i = 0; $i < 16; ++$i) {
-            $ascii .= chr(random_int(0x21, 0x7e));
-        }
-        (new \ReflectionProperty(Quote::class, 'id'))->setValue($quote, Uuid::fromBinary($ascii));
         $em = $c->get('doctrine')->getManager();
         $em->persist($quote);
         $em->flush();
