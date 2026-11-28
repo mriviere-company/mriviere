@@ -17,6 +17,7 @@ const PATHS = {
   profile: '/profil',
   quote: '/devis',
   'quote-confirmation': '/devis/confirmation',
+  'quote-payment': '/devis/paiement',
   contact: '/contact',
   legals: '/mentions-legales',
   terms: '/cgv',
@@ -44,6 +45,8 @@ const publicRoutes: RouteRecordRaw[] = [
   { path: '/profil', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { titleKey: 'nav.profile' } },
   { path: '/devis', name: 'quote', component: () => import('@/views/QuoteView.vue'), meta: { titleKey: 'nav.quote' } },
   { path: '/devis/confirmation/:id', name: 'quote-confirmation', component: () => import('@/views/QuoteConfirmationView.vue'), meta: { titleKey: 'quote.eyebrow' } },
+  // Link sent by email once the quote is accepted (?t=token). Not indexed, not in the sitemap.
+  { path: '/devis/paiement/:id', name: 'quote-payment', component: () => import('@/views/QuotePaymentView.vue'), meta: { titleKey: 'payment.title' } },
   { path: '/contact', name: 'contact', component: () => import('@/views/ContactView.vue'), meta: { titleKey: 'nav.contact' } },
   { path: '/mentions-legales', name: 'legals', component: () => import('@/views/LegalsView.vue'), meta: { titleKey: 'nav.legals' } },
   { path: '/cgv', name: 'terms', component: () => import('@/views/TermsView.vue'), meta: { titleKey: 'nav.terms' } },

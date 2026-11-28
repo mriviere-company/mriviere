@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { storeToRefs } from 'pinia';
-import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-vue-next';
+import { ArrowLeft, ArrowRight, Info } from 'lucide-vue-next';
 import UiButton from '@/components/atoms/UiButton.vue';
 import UiField from '@/components/atoms/UiField.vue';
 import UiCard from '@/components/molecules/UiCard.vue';
@@ -14,6 +14,7 @@ import type { PackageSlug } from '@/types';
 import { formatMoney } from '@/i18n';
 
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
 const packagesStore = usePackagesStore();
 const { items: packages } = storeToRefs(packagesStore);
@@ -98,8 +99,8 @@ async function submit() {
 
   const res = await quote.submit();
   submitting.value = false;
-  if (res.ok && res.checkoutUrl) {
-    window.location.href = res.checkoutUrl;
+  if (res.ok && res.id) {
+    await router.push({ name: 'quote-confirmation', params: { id: res.id } });
   } else {
     submitError.value = res.error ?? t('quote.submitError');
   }
@@ -217,20 +218,15 @@ async function submit() {
         <p class="quote__brief">{{ draft.projectDescription }}</p>
 
         <div class="quote__total" v-if="selectedPackage">
-          <span class="text-muted">{{ t('quote.depositLabel') }}</span>
+          <span class="text-muted">{{ t('quote.estimateLabel') }}</span>
           <strong class="quote__total-amount">
-            {{ formatMoney(selectedPackage.oneShotPrice / 2 + selectedPackage.monthlyPrice) }}
+            {{ formatMoney(selectedPackage.oneShotPrice) }}
+            <small>+ {{ formatMoney(selectedPackage.monthlyPrice) }}{{ t('quote.monthlyShort') }}</small>
           </strong>
-          <span class="text-muted quote__total-detail">
-            <i18n-t keypath="quote.depositDetail" tag="span">
-              <template #deposit>{{ formatMoney(selectedPackage.oneShotPrice / 2) }}</template>
-              <template #monthly>{{ formatMoney(selectedPackage.monthlyPrice) }}</template>
-            </i18n-t>
-          </span>
         </div>
 
         <p class="text-muted quote__notice">
-          <ShieldCheck :size="16" /> {{ t('quote.noticeStripe') }}
+          <Info :size="16" /> {{ t('quote.estimateNotice') }}
         </p>
       </UiCard>
 
@@ -455,18 +451,24 @@ async function submit() {
     font-family: var(--font-display);
     font-size: var(--fs-2xl);
     color: var(--color-accent);
-  }
 
-  &__total-detail {
-    font-size: var(--fs-xs);
+    small {
+      font-size: var(--fs-md);
+      color: var(--color-text-soft);
+    }
   }
 
   &__notice {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-items: flex-start;
     gap: var(--space-2);
     margin-top: var(--space-4);
     font-size: var(--fs-sm);
+
+    svg {
+      flex-shrink: 0;
+      margin-top: 0.2em;
+    }
   }
 
   &__nav {

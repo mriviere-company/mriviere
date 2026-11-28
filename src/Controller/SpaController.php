@@ -38,6 +38,9 @@ final class SpaController extends AbstractController
         $ogImageEsc = htmlspecialchars($ogImage, ENT_QUOTES, 'UTF-8');
         $ogTitleEsc = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8');
         $ogDescEsc = htmlspecialchars($ogSubtitle, ENT_QUOTES, 'UTF-8');
+        $robots = $this->isPrivatePath($request->getPathInfo())
+            ? "\n    <meta name=\"robots\" content=\"noindex, nofollow\">"
+            : '';
 
         $html = <<<HTML
 <!DOCTYPE html>
@@ -49,7 +52,7 @@ final class SpaController extends AbstractController
     <link id="favicon" rel="icon" href="/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="/img/mriviere-mark-180.png">
     <title>Studio de développement web — Matthieu Rivière</title>
-    <meta name="description" content="Studio de développement web basé au Québec. Sites sur-mesure en Symfony et Vue 3, hébergés et maintenus. Forfaits à partir de 399 \$ CAD.">
+    <meta name="description" content="Studio de développement web basé au Québec. Sites sur-mesure en Symfony et Vue 3, hébergés et maintenus. Forfaits à partir de 399 \$ CAD.">{$robots}
     <meta property="og:type" content="website">
     <meta property="og:title" content="{$ogTitleEsc}">
     <meta property="og:description" content="{$ogDescEsc}">
@@ -70,6 +73,15 @@ final class SpaController extends AbstractController
 HTML;
 
         return new Response($html);
+    }
+
+    /**
+     * Per-client pages reached through a personal link (quote to sign and pay,
+     * confirmation): never indexed, never followed. They are not in the sitemap either.
+     */
+    private function isPrivatePath(string $path): bool
+    {
+        return str_starts_with($path, '/devis/paiement/') || str_starts_with($path, '/devis/confirmation/');
     }
 
     /**
@@ -99,7 +111,7 @@ HTML;
             ],
             $path === '/devis' => [
                 'Demander un devis',
-                'Quatre étapes, cinq minutes, acompte 50 % réglé sur Stripe.',
+                'Quatre étapes, cinq minutes. Réponse personnelle sous 24 h ouvrées, sans paiement à la demande.',
                 'Devis',
             ],
             $path === '/contact' => [

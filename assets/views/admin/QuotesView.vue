@@ -4,15 +4,15 @@ import { RouterLink } from 'vue-router';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { apiClient, call } from '@/api/client';
 import { formatMoney } from '@/i18n';
-import type { QuoteSummary } from '@/types';
+import type { AdminQuoteListItem } from '@/types';
 
-const items = ref<QuoteSummary[]>([]);
+const items = ref<AdminQuoteListItem[]>([]);
 const loading = ref(true);
-const filter = ref<'all' | QuoteSummary['status']>('all');
+const filter = ref<'all' | AdminQuoteListItem['status']>('all');
 const search = ref('');
 
 onMounted(async () => {
-  const res = await call<{ quotes: QuoteSummary[] }>(() => apiClient.get('/admin/quotes'));
+  const res = await call<{ quotes: AdminQuoteListItem[] }>(() => apiClient.get('/admin/quotes'));
   loading.value = false;
   if (res.ok) items.value = res.data.quotes;
 });
@@ -29,15 +29,17 @@ function fmt(cents: number) {
   return formatMoney(cents, 'fr');
 }
 
-function statusVariant(s: QuoteSummary['status']) {
+function statusVariant(s: AdminQuoteListItem['status']) {
   if (s === 'deposit_paid' || s === 'active') return 'success';
   if (s === 'declined' || s === 'cancelled') return 'danger';
   return 'warn';
 }
 
-function statusLabel(s: QuoteSummary['status']) {
+function statusLabel(s: AdminQuoteListItem['status']) {
   return ({
     pending: 'En attente',
+    accepted: 'Accepté — attente signature',
+    signed: 'Signé — attente paiement',
     deposit_paid: 'Acompte payé',
     active: 'Actif',
     declined: 'Refusé',

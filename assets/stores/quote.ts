@@ -33,7 +33,7 @@ export const useQuoteStore = defineStore('quote', {
       this.result = null;
       this.error = null;
     },
-    async submit(): Promise<{ ok: boolean; checkoutUrl?: string; error?: string }> {
+    async submit(): Promise<{ ok: boolean; id?: string; error?: string }> {
       if (!this.draft.package || !this.draft.clientName || !this.draft.clientEmail) {
         return { ok: false, error: i18n.global.t('quote.errorMissingFields') };
       }
@@ -45,7 +45,7 @@ export const useQuoteStore = defineStore('quote', {
       this.submitting = false;
       if (res.ok) {
         this.result = res.data;
-        return { ok: true, checkoutUrl: res.data.checkoutUrl };
+        return { ok: true, id: res.data.id };
       }
       this.error = res.error;
       return { ok: false, error: res.error };

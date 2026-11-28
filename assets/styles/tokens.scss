@@ -28,6 +28,11 @@
   --color-accent-2-soft: rgba(43, 91, 215, 0.12);
   --color-on-accent: #FFFFFF;     // Text/icons sur fond accent — blanc dans les deux thèmes
 
+  // Theme-invariant — never overridden in dark mode. For surfaces that must read
+  // as paper in both themes (signature pad: its PNG lands on the white signed PDF).
+  --color-ink: #0A0E1A;           // Ink
+  --color-paper: #FAFAF7;         // Paper
+
   // Status (unchanged — distinct from brand on purpose)
   --color-success: #16a34a;
   --color-warn: #f59e0b;

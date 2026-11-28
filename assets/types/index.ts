@@ -35,19 +35,57 @@ export interface QuotePayload {
   locale?: 'fr' | 'en';
 }
 
+export type QuoteStatus = 'pending' | 'accepted' | 'signed' | 'deposit_paid' | 'active' | 'declined' | 'cancelled';
+
+/** `POST /api/quotes` — the request is recorded, nothing is charged. */
 export interface QuoteCreatedResponse {
   id: string;
-  checkoutUrl: string;
-  totalOneShot: number;
-  totalMonthly: number;
+  status: 'pending';
 }
 
+/** `GET /api/quotes/{id}` — public, token-less: no personal data beyond the masked email. */
 export interface QuoteSummary {
+  id: string;
+  status: QuoteStatus;
+  maskedEmail: string;
+}
+
+/** `GET /api/quotes/{id}/payment?t=` (also returned by `POST …/sign`). Amounts in CAD cents. */
+export interface QuotePaymentView {
+  id: string;
+  status: QuoteStatus;
+  expired: boolean;
+  locale: 'fr' | 'en';
+  clientName: string;
+  package: { slug: PackageSlug; name: string; maxPages: number };
+  totalOneShot: number;
+  totalMonthly: number;
+  deposit: number;
+  dueNow: number;
+  adminMessage: string | null;
+  expiresAt: string | null;
+  cgvVersion: string;
+  signature: { signerName: string; signedAt: string } | null;
+}
+
+export interface QuoteSignPayload {
+  signerName: string;
+  accepted: boolean;
+  /** PNG data URL drawn by the client. */
+  signature: string;
+}
+
+export interface QuoteCheckoutResponse {
+  checkoutUrl: string;
+}
+
+/** Row of `GET /api/admin/quotes`. */
+export interface AdminQuoteListItem {
   id: string;
   package: PackageSlug;
   clientName: string;
   clientEmail: string;
-  status: 'pending' | 'deposit_paid' | 'active' | 'declined' | 'cancelled';
+  status: QuoteStatus;
   totalOneShot: number;
   totalMonthly: number;
   createdAt: string;

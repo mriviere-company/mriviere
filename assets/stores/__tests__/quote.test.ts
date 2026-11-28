@@ -30,11 +30,8 @@ describe('useQuoteStore', () => {
     expect(res.error).toBe(i18n.global.t('quote.errorMissingFields'));
   });
 
-  it('returns checkoutUrl on successful submit', async () => {
-    vi.mocked(call).mockResolvedValueOnce({
-      ok: true,
-      data: { id: 'abc', checkoutUrl: 'https://checkout.example/abc', totalOneShot: 39900, totalMonthly: 2900 },
-    });
+  it('returns the quote id on successful submit', async () => {
+    vi.mocked(call).mockResolvedValueOnce({ ok: true, data: { id: 'abc', status: 'pending' } });
 
     const store = useQuoteStore();
     store.update({
@@ -46,7 +43,8 @@ describe('useQuoteStore', () => {
     });
     const res = await store.submit();
     expect(res.ok).toBe(true);
-    expect(res.checkoutUrl).toBe('https://checkout.example/abc');
+    expect(res.id).toBe('abc');
+    expect(store.result).toEqual({ id: 'abc', status: 'pending' });
   });
 
   it('reset clears draft and result', () => {

@@ -74,13 +74,19 @@ export const i18n = createI18n({
     },
   },
   datetimeFormats: {
+    // `day` / `signature`: quote links and e-signatures are shown in Québec time,
+    // like the signed PDF and the emails.
     fr: {
       short: { year: 'numeric', month: '2-digit', day: '2-digit' },
       long: { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+      day: { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Toronto' },
+      signature: { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' },
     },
     en: {
       short: { year: 'numeric', month: '2-digit', day: '2-digit' },
       long: { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+      day: { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Toronto' },
+      signature: { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Toronto', timeZoneName: 'short' },
     },
   },
 });
@@ -100,12 +106,18 @@ export async function setLocale(locale: AppLocale): Promise<void> {
   }
 }
 
+/**
+ * CAD amount from cents. Whole dollars stay compact (`399 $`); any other amount
+ * shows its cents (`299,50 $`) so the page matches what Stripe charges.
+ */
 export function formatMoney(cents: number, locale?: AppLocale): string {
   const loc = locale ?? (i18n.global.locale.value as AppLocale);
+  const fractionDigits = cents % 100 !== 0 ? 2 : 0;
   return new Intl.NumberFormat(loc === 'fr' ? 'fr-CA' : 'en-CA', {
     style: 'currency',
     currency: 'CAD',
     currencyDisplay: 'narrowSymbol',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(cents / 100);
 }
