@@ -142,6 +142,7 @@ RSYNC_FLAGS=(
 
   # Sous-domaines hébergés à côté du site — ne jamais toucher.
   --exclude='/exemple/'            # sous-domaine indépendant, vit sur le serveur
+  --exclude='/periples/'           # periples.rivierematthieu.com — sous-domaine indépendant
 
   # Misc.
   --exclude='/public/build/.vite/manifest.json.gz'
