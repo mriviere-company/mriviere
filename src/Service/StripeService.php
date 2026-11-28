@@ -23,6 +23,10 @@ final readonly class StripeService implements CheckoutGateway
     {
         $session = $this->client->checkout->sessions->create($params);
 
+        if ($session->url === null || $session->url === '') {
+            throw new \RuntimeException('Stripe returned a Checkout session without a url.');
+        }
+
         return new CheckoutSessionRef((string) $session->id, (string) $session->url);
     }
 
@@ -30,8 +34,12 @@ final readonly class StripeService implements CheckoutGateway
     {
         try {
             $session = $this->client->checkout->sessions->retrieve($sessionId);
-        } catch (InvalidRequestException) {
-            return null;
+        } catch (InvalidRequestException $e) {
+            if ($e->getStripeCode() === 'resource_missing') {
+                return null;
+            }
+
+            throw $e;
         }
 
         return $session->status === 'open' && $session->url !== null ? (string) $session->url : null;
@@ -41,8 +49,16 @@ final readonly class StripeService implements CheckoutGateway
     {
         try {
             $this->client->checkout->sessions->expire($sessionId);
-        } catch (InvalidRequestException) {
-            // Session already complete, expired or unknown: nothing to expire.
+        } catch (InvalidRequestException $e) {
+            // Only acceptable when the session is no longer open (already complete or expired).
+            try {
+                $session = $this->client->checkout->sessions->retrieve($sessionId);
+            } catch (InvalidRequestException) {
+                throw $e;
+            }
+            if ($session->status === 'open') {
+                throw $e;
+            }
         }
     }
 
