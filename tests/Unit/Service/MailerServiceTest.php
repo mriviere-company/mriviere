@@ -137,5 +137,10 @@ final class MailerServiceTest extends TestCase
             self::assertNotSame('', trim($out), basename($file));
         }
         self::assertStringContainsString('300 $ CAD', $twig->render('emails/quote_accepted.txt.twig', $ctx));
+        foreach (['html', 'txt'] as $ext) {
+            $admin = $twig->render("emails/quote_admin.$ext.twig", $ctx);
+            self::assertMatchesRegularExpression('/Acompte(&nbsp;| )50(&nbsp;| )%(&nbsp;)?\s?:?\s*(<strong>)?300 \$ CAD/u', $admin);
+            self::assertStringNotContainsString('29 950', $admin);
+        }
     }
 }
