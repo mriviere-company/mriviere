@@ -6,9 +6,9 @@
 
     <div style="background: #fafafa; padding: 20px; border-radius: 12px; margin: 20px 0;">
         <p style="margin: 0;"><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
-        <p style="margin: 8px 0 0;"><strong>Création&nbsp;:</strong> {{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD</p>
-        <p style="margin: 8px 0 0;"><strong>Abonnement&nbsp;:</strong> {{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois</p>
-        <p style="margin: 8px 0 0;"><strong>Acompte&nbsp;50&nbsp;%&nbsp;:</strong> {{ (quote.depositCents / 100)|number_format(0, ',', ' ') }} $ CAD</p>
+        <p style="margin: 8px 0 0;"><strong>Création&nbsp;:</strong> {{ quote.totalOneShotCents|cad('fr') }}</p>
+        <p style="margin: 8px 0 0;"><strong>Abonnement&nbsp;:</strong> {{ quote.totalMonthlyCents|cad('fr') }}/mois</p>
+        <p style="margin: 8px 0 0;"><strong>Acompte&nbsp;50&nbsp;%&nbsp;:</strong> {{ quote.depositCents|cad('fr') }}</p>
     </div>
 
     {% if quote.adminMessage %}

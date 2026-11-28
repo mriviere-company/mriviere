@@ -17,9 +17,9 @@
 
     <h2 style="font-size: 16px; margin-top: 20px;">Montants</h2>
     <p>
-        Création&nbsp;: <strong>{{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD</strong><br />
-        Abonnement&nbsp;: <strong>{{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois</strong><br />
-        Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ (quote.depositCents / 100)|number_format(0, ',', ' ') }} $ CAD</strong>
+        Création&nbsp;: <strong>{{ quote.totalOneShotCents|cad('fr') }}</strong><br />
+        Abonnement&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}/mois</strong><br />
+        Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ quote.depositCents|cad('fr') }}</strong>
     </p>
 
     <p>Le PDF signé est en pièce jointe.</p>

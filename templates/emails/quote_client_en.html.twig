@@ -6,8 +6,8 @@
 
     <div style="background: #fafafa; padding: 20px; border-radius: 12px; margin: 20px 0;">
         <p style="margin: 0;"><strong>Plan:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
-        <p style="margin: 8px 0 0;"><strong>Build:</strong> {{ (quote.totalOneShotCents / 100)|number_format(0, '.', ',') }} CAD</p>
-        <p style="margin: 8px 0 0;"><strong>Subscription:</strong> {{ (quote.totalMonthlyCents / 100)|number_format(0, '.', ',') }} CAD/month</p>
+        <p style="margin: 8px 0 0;"><strong>Build:</strong> {{ quote.totalOneShotCents|cad('en') }}</p>
+        <p style="margin: 8px 0 0;"><strong>Subscription:</strong> {{ quote.totalMonthlyCents|cad('en') }}/month</p>
     </div>
 
     <p>I will reply by email within <strong>24 business hours</strong>. The amounts below are <strong>indicative</strong>: they will be confirmed in your approved quote.</p>

@@ -3,11 +3,11 @@ Bonjour {{ quote.clientName }},
 Merci ! Votre devis est signé. Vous trouverez le PDF signé en pièce jointe : conservez-le précieusement.
 
 Forfait : {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
-Création : {{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD
-Abonnement : {{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois
-Acompte 50 % : {{ (quote.depositCents / 100)|number_format(0, ',', ' ') }} $ CAD
+Création : {{ quote.totalOneShotCents|cad('fr') }}
+Abonnement : {{ quote.totalMonthlyCents|cad('fr') }}/mois
+Acompte 50 % : {{ quote.depositCents|cad('fr') }}
 
-Reste à régler : l’acompte de 50 % et le premier mois d’abonnement, soit {{ ((quote.depositCents + quote.totalMonthlyCents) / 100)|number_format(0, ',', ' ') }} $ CAD.
+Reste à régler : l’acompte de 50 % et le premier mois d’abonnement, soit {{ (quote.depositCents + quote.totalMonthlyCents)|cad('fr') }}.
 
 Lien de paiement : {{ paymentUrl }}
 

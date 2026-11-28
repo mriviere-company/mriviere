@@ -3,8 +3,8 @@ Bonjour {{ quote.clientName }},
 Merci pour votre demande de devis. Je l’ai bien reçue et je l’étudie.
 
 Forfait : {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
-Création : {{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD
-Abonnement : {{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois
+Création : {{ quote.totalOneShotCents|cad('fr') }}
+Abonnement : {{ quote.totalMonthlyCents|cad('fr') }}/mois
 
 Je vous réponds par courriel sous 24 h ouvrées. Les montants ci-dessous sont indicatifs : ils seront confirmés dans votre devis validé.
 Aucun paiement n’est demandé à ce stade.

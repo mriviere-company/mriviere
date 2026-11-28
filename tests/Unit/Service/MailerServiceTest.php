@@ -126,6 +126,7 @@ final class MailerServiceTest extends TestCase
     public function testAllTemplatesRender(): void
     {
         $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 3) . '/templates'), ['strict_variables' => true]);
+        $twig->addExtension(new \App\Twig\MoneyExtension());
         $quote = $this->quote();
         $ctx = [
             'quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/devis/abc',
@@ -136,10 +137,12 @@ final class MailerServiceTest extends TestCase
             $out = $twig->render('emails/' . basename($file), $ctx);
             self::assertNotSame('', trim($out), basename($file));
         }
-        self::assertStringContainsString('300 $ CAD', $twig->render('emails/quote_accepted.txt.twig', $ctx));
+        self::assertStringContainsString('299,50 $ CAD', $twig->render('emails/quote_accepted.txt.twig', $ctx));
+        self::assertStringContainsString('$299.50 CAD', $twig->render('emails/quote_accepted_en.txt.twig', $ctx));
         foreach (['html', 'txt'] as $ext) {
             $admin = $twig->render("emails/quote_admin.$ext.twig", $ctx);
-            self::assertMatchesRegularExpression('/Acompte(&nbsp;| )50(&nbsp;| )%(&nbsp;)?\s?:?\s*(<strong>)?300 \$ CAD/u', $admin);
+            self::assertStringContainsString('299,50 $ CAD', $admin);
+            self::assertStringNotContainsString('300 $', $admin);
             self::assertStringNotContainsString('29 950', $admin);
         }
     }

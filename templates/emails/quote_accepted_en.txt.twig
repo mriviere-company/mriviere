@@ -3,9 +3,9 @@ Hi {{ quote.clientName }},
 Good news: I have reviewed your request and your quote is approved. Here are the details:
 
 Plan: {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
-Build: {{ (quote.totalOneShotCents / 100)|number_format(0, '.', ',') }} CAD
-Subscription: {{ (quote.totalMonthlyCents / 100)|number_format(0, '.', ',') }} CAD/month
-50% deposit: {{ (quote.depositCents / 100)|number_format(0, '.', ',') }} CAD
+Build: {{ quote.totalOneShotCents|cad('en') }}
+Subscription: {{ quote.totalMonthlyCents|cad('en') }}/month
+50% deposit: {{ quote.depositCents|cad('en') }}
 {% if quote.adminMessage %}
 Message from Matthieu:
 {{ quote.adminMessage }}

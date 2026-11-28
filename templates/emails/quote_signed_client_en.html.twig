@@ -6,12 +6,12 @@
 
     <div style="background: #fafafa; padding: 20px; border-radius: 12px; margin: 20px 0;">
         <p style="margin: 0;"><strong>Plan:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
-        <p style="margin: 8px 0 0;"><strong>Build:</strong> {{ (quote.totalOneShotCents / 100)|number_format(0, '.', ',') }} CAD</p>
-        <p style="margin: 8px 0 0;"><strong>Subscription:</strong> {{ (quote.totalMonthlyCents / 100)|number_format(0, '.', ',') }} CAD/month</p>
-        <p style="margin: 8px 0 0;"><strong>50%&nbsp;deposit:</strong> {{ (quote.depositCents / 100)|number_format(0, '.', ',') }} CAD</p>
+        <p style="margin: 8px 0 0;"><strong>Build:</strong> {{ quote.totalOneShotCents|cad('en') }}</p>
+        <p style="margin: 8px 0 0;"><strong>Subscription:</strong> {{ quote.totalMonthlyCents|cad('en') }}/month</p>
+        <p style="margin: 8px 0 0;"><strong>50%&nbsp;deposit:</strong> {{ quote.depositCents|cad('en') }}</p>
     </div>
 
-    <p>Remaining to pay: the 50% deposit and the first month of the subscription, i.e. <strong>{{ ((quote.depositCents + quote.totalMonthlyCents) / 100)|number_format(0, '.', ',') }} CAD</strong>.</p>
+    <p>Remaining to pay: the 50% deposit and the first month of the subscription, i.e. <strong>{{ (quote.depositCents + quote.totalMonthlyCents)|cad('en') }}</strong>.</p>
     <p style="margin: 24px 0;"><a href="{{ paymentUrl }}" style="background: #2B5BD7; color: #ffffff; padding: 12px 20px; border-radius: 8px; text-decoration: none; display: inline-block;">Go to payment</a></p>
 
     <p style="margin-top: 32px;">

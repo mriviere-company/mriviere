@@ -3,9 +3,9 @@ Bonjour {{ quote.clientName }},
 Bonne nouvelle : j’ai étudié votre demande et votre devis est validé. Voici le détail :
 
 Forfait : {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
-Création : {{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD
-Abonnement : {{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois
-Acompte 50 % : {{ (quote.depositCents / 100)|number_format(0, ',', ' ') }} $ CAD
+Création : {{ quote.totalOneShotCents|cad('fr') }}
+Abonnement : {{ quote.totalMonthlyCents|cad('fr') }}/mois
+Acompte 50 % : {{ quote.depositCents|cad('fr') }}
 {% if quote.adminMessage %}
 Message de Matthieu :
 {{ quote.adminMessage }}
