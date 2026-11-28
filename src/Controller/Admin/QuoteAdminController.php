@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Dto\AcceptQuoteRequest;
+use App\Dto\DeclineQuoteRequest;
 use App\Entity\Quote;
+use App\Entity\QuoteSignature;
+use App\Exception\InvalidQuoteTransition;
+use App\Repository\PackageRepository;
 use App\Repository\QuoteRepository;
+use App\Repository\QuoteSignatureRepository;
+use App\Service\Quote\PaymentLinkTokens;
+use App\Service\Quote\QuoteReviewService;
+use App\Service\RequestPayloadDeserializer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
@@ -16,14 +26,21 @@ use Symfony\Component\Uid\Uuid;
 #[IsGranted('ROLE_ADMIN')]
 final class QuoteAdminController extends AbstractController
 {
-    public function __construct(private readonly QuoteRepository $quotes)
-    {
+    public function __construct(
+        private readonly QuoteRepository $quotes,
+        private readonly QuoteSignatureRepository $signatures,
+        private readonly PackageRepository $packages,
+        private readonly QuoteReviewService $review,
+        private readonly RequestPayloadDeserializer $deserializer,
+        private readonly PaymentLinkTokens $tokens,
+    ) {
     }
 
     #[Route('', name: 'list', methods: ['GET'])]
     public function list(): JsonResponse
     {
-        $items = array_map(static fn (Quote $q) => [
+        $now = $this->tokens->now();
+        $items = array_map(fn (Quote $q) => [
             'id' => (string) $q->getId(),
             'package' => $q->getPackage()->getSlug()->value,
             'clientName' => $q->getClientName(),
@@ -31,6 +48,7 @@ final class QuoteAdminController extends AbstractController
             'status' => $q->getStatus()->value,
             'totalOneShot' => $q->getTotalOneShotCents(),
             'totalMonthly' => $q->getTotalMonthlyCents(),
+            'paymentLinkExpired' => $q->isPaymentLinkExpired($now),
             'createdAt' => $q->getCreatedAt()->format(\DateTimeInterface::ATOM),
         ], $this->quotes->findRecent());
 
@@ -51,7 +69,89 @@ final class QuoteAdminController extends AbstractController
             return $this->json(['error' => 'Devis introuvable.'], 404);
         }
 
-        return $this->json([
+        return $this->json($this->detail($q));
+    }
+
+    #[Route('/{id}/accept', name: 'accept', methods: ['POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
+    public function accept(string $id, Request $request): JsonResponse
+    {
+        $q = $this->find($id);
+        if ($q === null) {
+            return $this->json(['error' => 'Devis introuvable.'], 404);
+        }
+
+        [$dto, $errors] = $this->deserializer->deserializeAndValidate($request, AcceptQuoteRequest::class);
+        if ($errors !== []) {
+            return $this->json(['error' => 'Champs invalides.', 'fields' => $errors], 400);
+        }
+        \assert($dto instanceof AcceptQuoteRequest && $dto->package !== null);
+
+        $package = $this->packages->findOneBySlug($dto->package);
+        if ($package === null || !$package->isActive()) {
+            return $this->json(['error' => 'Champs invalides.', 'fields' => ['package' => 'Forfait inactif ou introuvable.']], 400);
+        }
+
+        try {
+            $this->review->accept($q, $package, $dto->totalOneShot, $dto->totalMonthly, $this->clean($dto->message));
+        } catch (InvalidQuoteTransition) {
+            return $this->conflict($q);
+        }
+
+        return $this->json($this->detail($q));
+    }
+
+    #[Route('/{id}/decline', name: 'decline', methods: ['POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
+    public function decline(string $id, Request $request): JsonResponse
+    {
+        $q = $this->find($id);
+        if ($q === null) {
+            return $this->json(['error' => 'Devis introuvable.'], 404);
+        }
+
+        $dto = new DeclineQuoteRequest();
+        if ($request->getContent() !== '') {
+            [$parsed, $errors] = $this->deserializer->deserializeAndValidate($request, DeclineQuoteRequest::class);
+            if ($errors !== []) {
+                return $this->json(['error' => 'Champs invalides.', 'fields' => $errors], 400);
+            }
+            \assert($parsed instanceof DeclineQuoteRequest);
+            $dto = $parsed;
+        }
+
+        try {
+            $this->review->decline($q, $this->clean($dto->message));
+        } catch (InvalidQuoteTransition) {
+            return $this->conflict($q);
+        }
+
+        return $this->json($this->detail($q));
+    }
+
+    private function find(string $id): ?Quote
+    {
+        try {
+            return $this->quotes->findById(Uuid::fromString($id));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function clean(?string $message): ?string
+    {
+        $message = $message === null ? null : trim($message);
+
+        return $message === '' ? null : $message;
+    }
+
+    private function conflict(Quote $q): JsonResponse
+    {
+        return $this->json(['error' => sprintf('Transition impossible depuis le statut %s.', $q->getStatus()->value)], 409);
+    }
+
+    /** @return array<string, mixed> */
+    private function detail(Quote $q): array
+    {
+        return [
             'id' => (string) $q->getId(),
             'package' => $q->getPackage()->getSlug()->value,
             'clientName' => $q->getClientName(),
@@ -66,6 +166,19 @@ final class QuoteAdminController extends AbstractController
             'createdAt' => $q->getCreatedAt()->format(\DateTimeInterface::ATOM),
             'stripeCheckoutSessionId' => $q->getStripeCheckoutSessionId(),
             'stripeSubscriptionId' => $q->getStripeSubscriptionId(),
-        ]);
+            'adminMessage' => $q->getAdminMessage(),
+            'acceptedAt' => $q->getAcceptedAt()?->format(\DateTimeInterface::ATOM),
+            'paymentLinkExpiresAt' => $q->getPaymentTokenExpiresAt()?->format(\DateTimeInterface::ATOM),
+            'paymentLinkExpired' => $q->isPaymentLinkExpired($this->tokens->now()),
+            'signatures' => array_map(static fn (QuoteSignature $s) => [
+                'id' => $s->getId(),
+                'signerName' => $s->getSignerName(),
+                'signedAt' => $s->getSignedAt()->format(\DateTimeInterface::ATOM),
+                'ip' => $s->getIp(),
+                'invalidatedAt' => $s->getInvalidatedAt()?->format(\DateTimeInterface::ATOM),
+                'current' => $s->isCurrent(),
+                'hasPdf' => $s->getPdfPath() !== null,
+            ], $this->signatures->findAllFor($q)),
+        ];
     }
 }

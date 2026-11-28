@@ -31,6 +31,7 @@ final class DashboardController extends AbstractController
             'pendingQuotes' => $this->quotes->countByStatus(QuoteStatus::Pending),
             'activeSubscriptions' => $this->quotes->countByStatus(QuoteStatus::Active) + $this->quotes->countByStatus(QuoteStatus::DepositPaid),
             'monthlyRecurring' => $this->quotes->sumMonthlyForActive(),
+            'awaitingPayment' => $this->quotes->countAwaitingPayment(),
             'unreadMessages' => $this->messages->countUnread(),
             'pendingCallbacks' => $this->callbacks->countUnread(),
         ]);

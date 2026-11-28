@@ -24,7 +24,7 @@ final class HappyPathTest extends AdminWebTestCase
         $body = json_decode($this->client->getResponse()->getContent(), true);
 
         self::assertIsArray($body);
-        foreach (['pendingQuotes', 'activeSubscriptions', 'monthlyRecurring', 'unreadMessages', 'pendingCallbacks'] as $expected) {
+        foreach (['pendingQuotes', 'activeSubscriptions', 'monthlyRecurring', 'unreadMessages', 'pendingCallbacks', 'awaitingPayment'] as $expected) {
             self::assertArrayHasKey($expected, $body, "Missing counter `$expected`");
         }
     }
