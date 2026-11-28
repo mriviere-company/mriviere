@@ -16,6 +16,10 @@ framework:
             policy: 'token_bucket'
             limit: 3
             rate: { interval: '1 hour', amount: 3 }
+        quote_payment:
+            policy: 'token_bucket'
+            limit: 30
+            rate: { interval: '1 hour', amount: 30 }
         callback:
             policy: 'token_bucket'
             limit: 3
@@ -32,3 +36,12 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+        rate_limiter:
+            quote:
+                policy: 'token_bucket'
+                limit: 1000
+                rate: { interval: '1 hour', amount: 1000 }
+            quote_payment:
+                policy: 'token_bucket'
+                limit: 1000
+                rate: { interval: '1 hour', amount: 1000 }

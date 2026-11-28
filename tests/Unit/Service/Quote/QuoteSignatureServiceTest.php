@@ -20,6 +20,7 @@ use App\Service\Pdf\SignedQuotePdfRenderer;
 use App\Service\Quote\PaymentLinkTokens;
 use App\Service\Quote\QuoteSignatureService;
 use App\Tests\Double\SignaturePng;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -232,5 +233,27 @@ final class QuoteSignatureServiceTest extends KernelTestCase
         self::assertSame(QuoteStatus::Signed, $quote->getStatus());
         self::assertNotNull($signature->getPdfPath());
         self::assertSame(1, $this->signatureCount($quote));
+    }
+
+    public function testLocksTheQuoteRowInsideATransaction(): void
+    {
+        $c = self::getContainer();
+        $twig = $c->get('twig');
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $f) => $f($em));
+        $service = new QuoteSignatureService(
+            $c->get(PaymentLinkTokens::class),
+            $this->cgv,
+            new SignedQuotePdfRenderer($twig),
+            $this->archive,
+            $c->get(MailerService::class),
+            $em,
+            new NullLogger(),
+        );
+        $quote = $this->acceptedQuote();
+        $em->expects($this->once())->method('refresh')->with($quote, LockMode::PESSIMISTIC_WRITE);
+
+        $this->expectException(InvalidPaymentLink::class);
+        $service->sign($quote, 'wrong', 'Jean Dupont', true, SignaturePng::dataUrl(), '127.0.0.1', self::UA);
     }
 }

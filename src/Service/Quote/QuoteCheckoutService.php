@@ -11,6 +11,7 @@ use App\Exception\InvalidQuoteTransition;
 use App\Exception\PaymentLinkExpired;
 use App\Service\Payment\CheckoutGateway;
 use App\Service\Payment\CheckoutSessionParams;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class QuoteCheckoutService
@@ -30,37 +31,42 @@ final readonly class QuoteCheckoutService
      */
     public function checkoutUrl(Quote $quote, string $rawToken): string
     {
-        if (!$this->tokens->matches($quote, $rawToken)) {
-            throw new InvalidPaymentLink('Invalid payment link.');
-        }
-        if ($quote->getStatus() !== QuoteStatus::Signed) {
-            throw InvalidQuoteTransition::from($quote->getStatus(), 'pay');
-        }
-        if ($quote->isPaymentLinkExpired($this->tokens->now())) {
-            throw new PaymentLinkExpired('Payment link expired.');
-        }
+        return $this->em->wrapInTransaction(function () use ($quote, $rawToken): string {
+            // Row lock: a concurrent request waits here, then sees the up-to-date state.
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
 
-        $storedId = $quote->getStripeCheckoutSessionId();
-        if ($storedId !== null) {
-            $openUrl = $this->gateway->openUrl($storedId);
-            if ($openUrl !== null) {
-                return $openUrl;
+            if (!$this->tokens->matches($quote, $rawToken)) {
+                throw new InvalidPaymentLink('Invalid payment link.');
             }
-        }
+            if ($quote->getStatus() !== QuoteStatus::Signed) {
+                throw InvalidQuoteTransition::from($quote->getStatus(), 'pay');
+            }
+            if ($quote->isPaymentLinkExpired($this->tokens->now())) {
+                throw new PaymentLinkExpired('Payment link expired.');
+            }
 
-        $successUrl = sprintf(
-            '%s/devis/confirmation/%s?locale=%s',
-            rtrim($this->publicBaseUrl, '/'),
-            $quote->getId()->toRfc4122(),
-            $quote->getLocale(),
-        );
-        $cancelUrl = $this->tokens->url($quote, $rawToken);
+            $storedId = $quote->getStripeCheckoutSessionId();
+            if ($storedId !== null) {
+                $openUrl = $this->gateway->openUrl($storedId);
+                if ($openUrl !== null) {
+                    return $openUrl;
+                }
+            }
 
-        $session = $this->gateway->createSession($this->params->build($quote, $successUrl, $cancelUrl));
-        $quote->setStripeCheckoutSessionId($session->id);
-        $this->em->flush();
+            $successUrl = sprintf(
+                '%s/devis/confirmation/%s?locale=%s',
+                rtrim($this->publicBaseUrl, '/'),
+                $quote->getId()->toRfc4122(),
+                $quote->getLocale(),
+            );
+            $cancelUrl = $this->tokens->url($quote, $rawToken);
 
-        return $session->url;
+            $session = $this->gateway->createSession($this->params->build($quote, $successUrl, $cancelUrl));
+            $quote->setStripeCheckoutSessionId($session->id);
+            $this->em->flush();
+
+            return $session->url;
+        });
     }
 
     /** Expires the stored session, if any. The caller flushes. */

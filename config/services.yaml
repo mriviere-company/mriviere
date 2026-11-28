@@ -63,6 +63,7 @@ services:
     App\Controller\Api\QuoteController:
         arguments:
             $quoteLimiter: '@limiter.quote'
+            $quotePaymentLimiter: '@limiter.quote_payment'
         tags: ['controller.service_arguments']
 
     App\Controller\Api\CallbackController:

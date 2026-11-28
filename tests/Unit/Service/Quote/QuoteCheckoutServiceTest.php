@@ -14,6 +14,7 @@ use App\Service\Payment\CheckoutSessionParams;
 use App\Service\Quote\PaymentLinkTokens;
 use App\Service\Quote\QuoteCheckoutService;
 use App\Tests\Double\FakeCheckoutGateway;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -24,12 +25,15 @@ final class QuoteCheckoutServiceTest extends TestCase
 
     private FakeCheckoutGateway $gateway;
     private QuoteCheckoutService $service;
+    private EntityManagerInterface&\PHPUnit\Framework\MockObject\MockObject $em;
 
     protected function setUp(): void
     {
         $this->gateway = new FakeCheckoutGateway();
         $tokens = new PaymentLinkTokens(new MockClock('2026-11-28 10:00:00'), 'https://ex.test');
         $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $f) => $f($em));
+        $this->em = $em;
         $this->service = new QuoteCheckoutService($this->gateway, new CheckoutSessionParams(), $tokens, $em, 'https://ex.test');
     }
 
@@ -124,5 +128,13 @@ final class QuoteCheckoutServiceTest extends TestCase
         $cancel = $this->gateway->created[0]['cancel_url'];
         $this->assertStringContainsString('/devis/paiement/', $cancel);
         $this->assertStringContainsString('t=' . self::RAW, $cancel);
+    }
+
+    public function testLocksTheQuoteRowBeforeChecking(): void
+    {
+        $quote = $this->quote();
+        $this->em->expects($this->once())->method('refresh')->with($quote, LockMode::PESSIMISTIC_WRITE);
+
+        $this->service->checkoutUrl($quote, self::RAW);
     }
 }

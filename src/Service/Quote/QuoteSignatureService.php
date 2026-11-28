@@ -15,6 +15,7 @@ use App\Service\Legal\CgvProvider;
 use App\Service\MailerService;
 use App\Service\Pdf\SignedQuoteArchive;
 use App\Service\Pdf\SignedQuotePdfRenderer;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -49,60 +50,65 @@ final readonly class QuoteSignatureService
         string $ip,
         string $userAgent,
     ): QuoteSignature {
-        if (!$this->tokens->matches($quote, $rawToken)) {
-            throw new InvalidPaymentLink('Invalid payment link.');
-        }
-        if ($quote->getStatus() !== QuoteStatus::Accepted) {
-            throw InvalidQuoteTransition::from($quote->getStatus(), 'sign');
-        }
-        $now = $this->tokens->now();
-        if ($quote->isPaymentLinkExpired($now)) {
-            throw new PaymentLinkExpired('Payment link expired.');
-        }
-        if ($accepted !== true) {
-            throw new \InvalidArgumentException('The quote and the terms must be accepted.');
-        }
-        $signerName = trim($signerName);
-        $length = mb_strlen($signerName);
-        if ($length < self::NAME_MIN || $length > self::NAME_MAX) {
-            throw new \InvalidArgumentException(sprintf('The signer name must be %d to %d characters long.', self::NAME_MIN, self::NAME_MAX));
-        }
-        $signatureBase64 = SignatureImage::fromDataUrl($signatureDataUrl);
+        return $this->em->wrapInTransaction(function () use ($quote, $rawToken, $signerName, $accepted, $signatureDataUrl, $ip, $userAgent): QuoteSignature {
+            // Row lock: a concurrent request waits here, then sees the up-to-date state.
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
 
-        $locale = $quote->getLocale();
-        $cgv = $this->cgvProvider->forLocale($locale);
-        $signature = new QuoteSignature(
-            $quote,
-            $signerName,
-            $signatureBase64,
-            $quote->getClientEmail(),
-            $ip,
-            $userAgent,
-            $cgv->version,
-            $locale,
-            $this->contentHash($quote, $signerName, $locale, $cgv),
-            $now,
-        );
+            if (!$this->tokens->matches($quote, $rawToken)) {
+                throw new InvalidPaymentLink('Invalid payment link.');
+            }
+            if ($quote->getStatus() !== QuoteStatus::Accepted) {
+                throw InvalidQuoteTransition::from($quote->getStatus(), 'sign');
+            }
+            $now = $this->tokens->now();
+            if ($quote->isPaymentLinkExpired($now)) {
+                throw new PaymentLinkExpired('Payment link expired.');
+            }
+            if ($accepted !== true) {
+                throw new \InvalidArgumentException('The quote and the terms must be accepted.');
+            }
+            $signerName = trim($signerName);
+            $length = mb_strlen($signerName);
+            if ($length < self::NAME_MIN || $length > self::NAME_MAX) {
+                throw new \InvalidArgumentException(sprintf('The signer name must be %d to %d characters long.', self::NAME_MIN, self::NAME_MAX));
+            }
+            $signatureBase64 = SignatureImage::fromDataUrl($signatureDataUrl);
 
-        $pdf = $this->renderer->render($quote, $signature, $cgv);
-        $signature->attachPdf($this->archive->store($quote, $pdf), hash('sha256', $pdf));
-        $quote->markSigned();
-        // Persisted only once the PDF is archived: a rendering or disk failure leaves nothing pending in the unit of work.
-        $this->em->persist($signature);
-        $this->em->flush();
+            $locale = $quote->getLocale();
+            $cgv = $this->cgvProvider->forLocale($locale);
+            $signature = new QuoteSignature(
+                $quote,
+                $signerName,
+                $signatureBase64,
+                $quote->getClientEmail(),
+                $ip,
+                $userAgent,
+                $cgv->version,
+                $locale,
+                $this->contentHash($quote, $signerName, $locale, $cgv),
+                $now,
+            );
 
-        try {
-            $this->mailer->sendQuoteSignedToClient($quote, $signature, $pdf, $this->tokens->url($quote, $rawToken));
-        } catch (\Throwable $e) {
-            $this->logger->error('Quote signed client email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
-        }
-        try {
-            $this->mailer->sendQuoteSignedToAdmin($quote, $signature, $pdf);
-        } catch (\Throwable $e) {
-            $this->logger->error('Quote signed admin email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
-        }
+            $pdf = $this->renderer->render($quote, $signature, $cgv);
+            $signature->attachPdf($this->archive->store($quote, $pdf), hash('sha256', $pdf));
+            $quote->markSigned();
+            // Persisted only once the PDF is archived: a rendering or disk failure leaves nothing pending in the unit of work.
+            $this->em->persist($signature);
+            $this->em->flush();
 
-        return $signature;
+            try {
+                $this->mailer->sendQuoteSignedToClient($quote, $signature, $pdf, $this->tokens->url($quote, $rawToken));
+            } catch (\Throwable $e) {
+                $this->logger->error('Quote signed client email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
+            }
+            try {
+                $this->mailer->sendQuoteSignedToAdmin($quote, $signature, $pdf);
+            } catch (\Throwable $e) {
+                $this->logger->error('Quote signed admin email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
+            }
+
+            return $signature;
+        });
     }
 
     /** SHA-256 of what the client signed: the quote data and the full text of the accepted CGV. */
