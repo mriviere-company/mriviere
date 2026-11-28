@@ -35,6 +35,25 @@ class QuoteRepository extends ServiceEntityRepository
         return $this->findOneBy(['stripeSubscriptionId' => $subscriptionId]);
     }
 
+    public function findByClientReference(string $quoteId): ?Quote
+    {
+        if (!Uuid::isValid($quoteId)) {
+            return null;
+        }
+
+        return $this->find(Uuid::fromString($quoteId));
+    }
+
+    public function countAwaitingPayment(): int
+    {
+        return (int) $this->createQueryBuilder('q')
+            ->select('COUNT(q.id)')
+            ->andWhere('q.status IN (:s)')
+            ->setParameter('s', [QuoteStatus::Accepted, QuoteStatus::Signed])
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** @return list<Quote> */
     public function findRecent(int $limit = 100): array
     {

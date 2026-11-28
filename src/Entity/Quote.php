@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Config\QuoteStatus;
 use App\Repository\QuoteRepository;
+use App\Exception\InvalidQuoteTransition;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -73,6 +74,18 @@ class Quote
     #[ORM\Column(type: 'string', length: 5, options: ['default' => 'fr'])]
     private string $locale = 'fr';
 
+    #[ORM\Column(type: 'string', length: 64, name: 'payment_token_hash', nullable: true, options: ['fixed' => true])]
+    private ?string $paymentTokenHash = null;
+
+    #[ORM\Column(type: 'datetime_immutable', name: 'payment_token_expires_at', nullable: true)]
+    private ?\DateTimeImmutable $paymentTokenExpiresAt = null;
+
+    #[ORM\Column(type: 'datetime_immutable', name: 'accepted_at', nullable: true)]
+    private ?\DateTimeImmutable $acceptedAt = null;
+
+    #[ORM\Column(type: 'text', name: 'admin_message', nullable: true)]
+    private ?string $adminMessage = null;
+
     public function __construct(Package $package, string $clientName, string $clientEmail, string $clientPhone, string $projectDescription)
     {
         $this->id = Uuid::v7();
@@ -130,4 +143,70 @@ class Quote
     public function setIp(?string $v): self { $this->ip = $v; return $this; }
     public function getLocale(): string { return $this->locale; }
     public function setLocale(string $v): self { $this->locale = in_array($v, ['fr', 'en'], true) ? $v : 'fr'; return $this; }
+
+    public function getPaymentTokenHash(): ?string { return $this->paymentTokenHash; }
+    public function getPaymentTokenExpiresAt(): ?\DateTimeImmutable { return $this->paymentTokenExpiresAt; }
+    public function getAcceptedAt(): ?\DateTimeImmutable { return $this->acceptedAt; }
+    public function getAdminMessage(): ?string { return $this->adminMessage; }
+
+    public function getDepositCents(): int
+    {
+        return (int) round($this->totalOneShotCents / 2);
+    }
+
+    public function clearCheckoutSession(): void
+    {
+        $this->stripeCheckoutSessionId = null;
+    }
+
+    public function accept(
+        Package $package,
+        int $oneShotCents,
+        int $monthlyCents,
+        ?string $adminMessage,
+        string $tokenHash,
+        \DateTimeImmutable $expiresAt,
+        \DateTimeImmutable $now,
+    ): void {
+        $this->assertStatusIn([QuoteStatus::Pending, QuoteStatus::Accepted, QuoteStatus::Signed], 'accept');
+        $this->package = $package;
+        $this->totalOneShotCents = $oneShotCents;
+        $this->totalMonthlyCents = $monthlyCents;
+        $this->adminMessage = $adminMessage;
+        $this->paymentTokenHash = $tokenHash;
+        $this->paymentTokenExpiresAt = $expiresAt;
+        $this->acceptedAt = $now;
+        $this->status = QuoteStatus::Accepted;
+        $this->updatedAt = $now;
+    }
+
+    public function decline(?string $adminMessage, \DateTimeImmutable $now): void
+    {
+        $this->assertStatusIn([QuoteStatus::Pending, QuoteStatus::Accepted, QuoteStatus::Signed], 'decline');
+        $this->adminMessage = $adminMessage;
+        $this->paymentTokenHash = null;
+        $this->paymentTokenExpiresAt = null;
+        $this->status = QuoteStatus::Declined;
+        $this->updatedAt = $now;
+    }
+
+    public function markSigned(): void
+    {
+        $this->assertStatusIn([QuoteStatus::Accepted], 'sign');
+        $this->status = QuoteStatus::Signed;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function isPaymentLinkExpired(\DateTimeImmutable $now): bool
+    {
+        return $this->paymentTokenExpiresAt === null || $this->paymentTokenExpiresAt <= $now;
+    }
+
+    /** @param list<QuoteStatus> $allowed */
+    private function assertStatusIn(array $allowed, string $action): void
+    {
+        if (!in_array($this->status, $allowed, true)) {
+            throw InvalidQuoteTransition::from($this->status, $action);
+        }
+    }
 }
