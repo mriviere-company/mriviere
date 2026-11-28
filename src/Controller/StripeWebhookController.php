@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Config\QuoteStatus;
 use App\Repository\QuoteRepository;
+use App\Service\MailerService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Stripe\Event;
@@ -23,6 +24,7 @@ final class StripeWebhookController extends AbstractController
         private readonly QuoteRepository $quotes,
         private readonly EntityManagerInterface $em,
         private readonly LoggerInterface $logger,
+        private readonly MailerService $mailer,
         private readonly string $stripeWebhookSecret,
     ) {
     }
@@ -55,20 +57,48 @@ final class StripeWebhookController extends AbstractController
     private function onCheckoutCompleted(Event $event): void
     {
         $session = $event->data->object;
-        $quote = $this->quotes->findByCheckoutSession((string) $session->id);
+        $sessionId = (string) $session->id;
+        $quote = $this->quotes->findByCheckoutSession($sessionId);
+        if ($quote === null && is_string($session->client_reference_id ?? null)) {
+            $quote = $this->quotes->findByClientReference($session->client_reference_id);
+        }
+        if ($quote === null) {
+            $metaQuoteId = $session->metadata['quote_id'] ?? null;
+            if (is_string($metaQuoteId)) {
+                $quote = $this->quotes->findByClientReference($metaQuoteId);
+            }
+        }
         if ($quote === null) {
             return;
         }
 
+        $previousStatus = $quote->getStatus();
+        $subscriptionId = is_string($session->subscription ?? null) ? $session->subscription : null;
+        $customerId = is_string($session->customer ?? null) ? $session->customer : null;
+
         $quote->setStatus(QuoteStatus::DepositPaid);
-        if (isset($session->subscription) && is_string($session->subscription)) {
-            $quote->setStripeSubscriptionId($session->subscription);
+        if ($subscriptionId !== null) {
+            $quote->setStripeSubscriptionId($subscriptionId);
         }
-        if (isset($session->customer) && is_string($session->customer)) {
-            $quote->setStripeCustomerId($session->customer);
+        if ($customerId !== null) {
+            $quote->setStripeCustomerId($customerId);
+        }
+        $this->em->flush();
+
+        if ($previousStatus === QuoteStatus::Signed) {
+            return;
         }
 
-        $this->em->flush();
+        $this->logger->warning('Unexpected Stripe payment on quote', [
+            'quote' => (string) $quote->getId(),
+            'previousStatus' => $previousStatus->value,
+            'session' => $sessionId,
+        ]);
+        try {
+            $this->mailer->sendUnexpectedPaymentAlert($quote, $previousStatus, $sessionId, $customerId, $subscriptionId);
+        } catch (\Throwable $e) {
+            $this->logger->error('Unexpected payment alert email failed', ['quote' => (string) $quote->getId(), 'error' => $e->getMessage()]);
+        }
     }
 
     private function onSubscriptionCreated(Event $event): void
