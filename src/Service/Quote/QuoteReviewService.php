@@ -8,6 +8,7 @@ use App\Entity\Package;
 use App\Entity\Quote;
 use App\Repository\QuoteSignatureRepository;
 use App\Service\MailerService;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -26,14 +27,20 @@ final readonly class QuoteReviewService
 
     public function accept(Quote $quote, Package $package, int $oneShotCents, int $monthlyCents, ?string $message): void
     {
-        $now = $this->tokens->now();
-        $issued = $this->tokens->issue();
+        $issued = $this->em->wrapInTransaction(function () use ($quote, $package, $oneShotCents, $monthlyCents, $message): IssuedToken {
+            // Row lock: serialises with a concurrent client signature or checkout.
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+            $now = $this->tokens->now();
+            $issued = $this->tokens->issue();
 
-        // Entity guards the transition first: nothing external happens on an invalid one.
-        $quote->accept($package, $oneShotCents, $monthlyCents, $message, $issued->hash, $issued->expiresAt, $now);
-        $this->signatures->findCurrentFor($quote)?->invalidate($now);
-        $this->checkout->cancelOpenSession($quote);
-        $this->em->flush();
+            // Entity guards the transition first: nothing external happens on an invalid one.
+            $quote->accept($package, $oneShotCents, $monthlyCents, $message, $issued->hash, $issued->expiresAt, $now);
+            $this->signatures->findCurrentFor($quote)?->invalidate($now);
+            $this->checkout->cancelOpenSession($quote);
+            $this->em->flush();
+
+            return $issued;
+        });
 
         try {
             $this->mailer->sendQuoteAccepted($quote, $this->tokens->url($quote, $issued->raw));
@@ -44,9 +51,12 @@ final readonly class QuoteReviewService
 
     public function decline(Quote $quote, ?string $message): void
     {
-        $quote->decline($message, $this->tokens->now());
-        $this->checkout->cancelOpenSession($quote);
-        $this->em->flush();
+        $this->em->wrapInTransaction(function () use ($quote, $message): void {
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+            $quote->decline($message, $this->tokens->now());
+            $this->checkout->cancelOpenSession($quote);
+            $this->em->flush();
+        });
 
         try {
             $this->mailer->sendQuoteDeclined($quote);

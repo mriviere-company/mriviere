@@ -16,6 +16,7 @@ use App\Service\Quote\PaymentLinkTokens;
 use App\Service\Quote\QuoteCheckoutService;
 use App\Service\Quote\QuoteReviewService;
 use App\Tests\Double\FakeCheckoutGateway;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,6 +36,7 @@ final class QuoteReviewServiceTest extends TestCase
     private ?QuoteSignature $currentSignature = null;
     private LoggerInterface $logger;
     private Package $package;
+    private EntityManagerInterface&\PHPUnit\Framework\MockObject\MockObject $em;
 
     protected function setUp(): void
     {
@@ -42,6 +44,8 @@ final class QuoteReviewServiceTest extends TestCase
         $clock = new MockClock('2026-11-28 10:00:00');
         $tokens = new PaymentLinkTokens($clock, 'https://ex.test');
         $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $f) => $f($em));
+        $this->em = $em;
         $checkout = new QuoteCheckoutService($this->gateway, new CheckoutSessionParams(), $tokens, $em, 'https://ex.test');
 
         $self = $this;
@@ -143,5 +147,27 @@ final class QuoteReviewServiceTest extends TestCase
         $this->assertSame(QuoteStatus::Declined, $quote->getStatus());
         $this->assertContains('cs_old', $this->gateway->expired);
         $this->assertCount(1, $this->sent);
+    }
+
+    public function testAcceptAndDeclineLockTheRow(): void
+    {
+        $quote = $this->quote();
+        $this->em->expects($this->exactly(2))->method('refresh')->with($quote, LockMode::PESSIMISTIC_WRITE);
+
+        $this->service->accept($quote, $this->package, 59900, 4900, null);
+        $this->service->decline($quote, null);
+    }
+
+    public function testNoEmailWhenTheTransitionThrows(): void
+    {
+        $quote = $this->quote();
+        $quote->setStatus(QuoteStatus::DepositPaid);
+
+        try {
+            $this->service->accept($quote, $this->package, 59900, 4900, null);
+            $this->fail('Expected a transition exception.');
+        } catch (\DomainException|\LogicException|\RuntimeException) {
+        }
+        $this->assertSame([], $this->sent);
     }
 }

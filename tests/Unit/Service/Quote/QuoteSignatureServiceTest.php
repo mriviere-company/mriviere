@@ -256,4 +256,42 @@ final class QuoteSignatureServiceTest extends KernelTestCase
         $this->expectException(InvalidPaymentLink::class);
         $service->sign($quote, 'wrong', 'Jean Dupont', true, SignaturePng::dataUrl(), '127.0.0.1', self::UA);
     }
+
+    public function testNoEmailWhenTheTransactionFails(): void
+    {
+        $c = self::getContainer();
+        $twig = $c->get('twig');
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('wrapInTransaction')->willReturnCallback(static fn (callable $f) => $f($em));
+        $em->method('flush')->willThrowException(new \RuntimeException('commit failed'));
+        $sent = [];
+        $mailer = new class($sent) implements MailerInterface {
+            public function __construct(public array &$sent)
+            {
+            }
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): void
+            {
+                $this->sent[] = $message;
+            }
+        };
+        $service = new QuoteSignatureService(
+            $c->get(PaymentLinkTokens::class),
+            $this->cgv,
+            new SignedQuotePdfRenderer($twig),
+            $this->archive,
+            new MailerService($mailer, 'noreply@ex.test', 'admin@ex.test', 'https://ex.test'),
+            $em,
+            new NullLogger(),
+        );
+        $quote = $this->acceptedQuote();
+
+        try {
+            $this->sign($service, $quote);
+            self::fail('Expected the flush failure.');
+        } catch (\RuntimeException $e) {
+            self::assertSame('commit failed', $e->getMessage());
+        }
+        self::assertSame([], $sent);
+    }
 }

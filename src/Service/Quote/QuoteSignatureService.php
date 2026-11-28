@@ -50,7 +50,8 @@ final readonly class QuoteSignatureService
         string $ip,
         string $userAgent,
     ): QuoteSignature {
-        return $this->em->wrapInTransaction(function () use ($quote, $rawToken, $signerName, $accepted, $signatureDataUrl, $ip, $userAgent): QuoteSignature {
+        /** @var array{0: QuoteSignature, 1: string} $result */
+        $result = $this->em->wrapInTransaction(function () use ($quote, $rawToken, $signerName, $accepted, $signatureDataUrl, $ip, $userAgent): array {
             // Row lock: a concurrent request waits here, then sees the up-to-date state.
             $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
 
@@ -96,19 +97,23 @@ final readonly class QuoteSignatureService
             $this->em->persist($signature);
             $this->em->flush();
 
-            try {
-                $this->mailer->sendQuoteSignedToClient($quote, $signature, $pdf, $this->tokens->url($quote, $rawToken));
-            } catch (\Throwable $e) {
-                $this->logger->error('Quote signed client email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
-            }
-            try {
-                $this->mailer->sendQuoteSignedToAdmin($quote, $signature, $pdf);
-            } catch (\Throwable $e) {
-                $this->logger->error('Quote signed admin email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
-            }
-
-            return $signature;
+            return [$signature, $pdf];
         });
+        [$signature, $pdf] = $result;
+
+        // Emails only once the transaction is committed and the row lock released.
+        try {
+            $this->mailer->sendQuoteSignedToClient($quote, $signature, $pdf, $this->tokens->url($quote, $rawToken));
+        } catch (\Throwable $e) {
+            $this->logger->error('Quote signed client email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
+        }
+        try {
+            $this->mailer->sendQuoteSignedToAdmin($quote, $signature, $pdf);
+        } catch (\Throwable $e) {
+            $this->logger->error('Quote signed admin email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
+        }
+
+        return $signature;
     }
 
     /** SHA-256 of what the client signed: the quote data and the full text of the accepted CGV. */
