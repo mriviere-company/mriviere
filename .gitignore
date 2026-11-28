@@ -29,3 +29,7 @@
 *.swp
 ###< editor ###
 .deploy.env
+
+# JetBrains — personal IDE state
+/.idea/workspace.xml
+/.idea/db-forest-config.xml
