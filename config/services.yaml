@@ -39,7 +39,6 @@ services:
     App\Service\StripeService:
         arguments:
             $stripeSecretKey: '%app.stripe.secret_key%'
-            $publicBaseUrl: '%app.public_base_url%'
 
     App\Controller\StripeWebhookController:
         arguments:

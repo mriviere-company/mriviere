@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
-use App\Config\PackageSlug;
 use App\Dto\QuoteRequest;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
 use App\Repository\QuoteRepository;
 use App\Service\MailerService;
 use App\Service\RequestPayloadDeserializer;
-use App\Service\StripeService;
 use Doctrine\ORM\EntityManagerInterface;
-use Stripe\Exception\ApiErrorException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +26,6 @@ final class QuoteController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly PackageRepository $packages,
         private readonly QuoteRepository $quotes,
-        private readonly StripeService $stripe,
         private readonly MailerService $mailer,
         private readonly RateLimiterFactory $quoteLimiter,
     ) {
@@ -71,17 +67,6 @@ final class QuoteController extends AbstractController
         $this->em->flush();
 
         try {
-            $session = $this->stripe->createCheckoutSession($quote);
-            $quote->setStripeCustomerId($session->customer ? (string) $session->customer : null);
-            $quote->setStripeCheckoutSessionId($session->id);
-            $this->em->flush();
-
-            $checkoutUrl = $session->url ?? '';
-        } catch (ApiErrorException | \RuntimeException $e) {
-            return $this->json(['error' => 'Initialisation Stripe impossible : ' . $e->getMessage()], 502);
-        }
-
-        try {
             $this->mailer->sendQuoteClientReceipt($quote);
             $this->mailer->sendQuoteAdminNotification($quote);
         } catch (\Throwable) {
@@ -90,9 +75,7 @@ final class QuoteController extends AbstractController
 
         return $this->json([
             'id' => (string) $quote->getId(),
-            'checkoutUrl' => $checkoutUrl,
-            'totalOneShot' => $quote->getTotalOneShotCents(),
-            'totalMonthly' => $quote->getTotalMonthlyCents(),
+            'status' => 'pending',
         ], 201);
     }
 

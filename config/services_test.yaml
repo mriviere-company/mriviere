@@ -1,0 +1,5 @@
+services:
+    App\Tests\Double\FakeCheckoutGateway:
+        public: true
+
+    App\Service\Payment\CheckoutGateway: '@App\Tests\Double\FakeCheckoutGateway'

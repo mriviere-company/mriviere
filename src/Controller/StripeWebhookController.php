@@ -6,7 +6,6 @@ namespace App\Controller;
 
 use App\Config\QuoteStatus;
 use App\Repository\QuoteRepository;
-use App\Service\StripeService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Stripe\Event;
@@ -23,7 +22,6 @@ final class StripeWebhookController extends AbstractController
     public function __construct(
         private readonly QuoteRepository $quotes,
         private readonly EntityManagerInterface $em,
-        private readonly StripeService $stripe,
         private readonly LoggerInterface $logger,
         private readonly string $stripeWebhookSecret,
     ) {
@@ -68,25 +66,6 @@ final class StripeWebhookController extends AbstractController
         }
         if (isset($session->customer) && is_string($session->customer)) {
             $quote->setStripeCustomerId($session->customer);
-        }
-
-        $depositCents = isset($session->metadata['deposit_cents']) ? (int) $session->metadata['deposit_cents'] : 0;
-        $packageName = $session->metadata['package'] ?? 'site web';
-
-        if ($depositCents > 0 && $quote->getStripeCustomerId() && $quote->getStripeSubscriptionId()) {
-            try {
-                $this->stripe->addDepositInvoiceItem(
-                    $quote->getStripeCustomerId(),
-                    $quote->getStripeSubscriptionId(),
-                    $depositCents,
-                    $packageName,
-                );
-            } catch (\Throwable $e) {
-                $this->logger->error('Failed to attach deposit invoice item', [
-                    'quote' => (string) $quote->getId(),
-                    'error' => $e->getMessage(),
-                ]);
-            }
         }
 
         $this->em->flush();
