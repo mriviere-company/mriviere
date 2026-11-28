@@ -1,0 +1,42 @@
+{
+  "version": "2026-11-28",
+  "intro": "Applicable to any order placed with Matthieu Rivière, freelance in Québec (Canada), through the website rivierematthieu.com.",
+  "sections": [
+    {
+      "title": "1. Purpose",
+      "body": "These terms govern the design, delivery and maintenance of a showcase website under one of the three plans (STARTER, STANDARD, PREMIUM)."
+    },
+    {
+      "title": "2. Pricing",
+      "body": "Prices are in Canadian dollars (CAD), GST/QST not applicable (small supplier). The plan covers a one-time build and a recurring monthly subscription (hosting, domain, maintenance and minor changes)."
+    },
+    {
+      "title": "3. Payment",
+      "body": "A 50 % deposit is due on order, charged via Stripe at signature. The balance is invoiced on delivery. The monthly subscription is debited on the 1st of each month and the first month is included in the first invoice."
+    },
+    {
+      "title": "4. Timeline",
+      "body": "Delivery takes 4 to 10 business days after receipt of the deposit and all required materials (text, photos, logo, domain access if applicable)."
+    },
+    {
+      "title": "5. Commitment",
+      "body": "The monthly subscription has a minimum 12-month commitment. Beyond that, you can cancel at any time with 1 month's notice, by email to contact@rivierematthieu.com."
+    },
+    {
+      "title": "6. Changes",
+      "body": "Minor changes (text, photos, hours) are included in the subscription. Major evolutions (full redesign, brand-new page, new feature) require a separate quote."
+    },
+    {
+      "title": "7. Ownership",
+      "body": "The client retains ownership of their domain name and the content they provide. The source code is handed over on request at the end of the commitment."
+    },
+    {
+      "title": "8. Liability",
+      "body": "Matthieu Rivière makes every effort to ensure availability but cannot be held responsible for downtime caused by the host, third-party attacks, or client interventions on the site."
+    },
+    {
+      "title": "9. Governing law",
+      "body": "These terms are governed by the laws in force in the Province of Québec (Canada). Any dispute falls under the exclusive jurisdiction of the courts of the Québec judicial district, after an attempt at amicable resolution."
+    }
+  ]
+}

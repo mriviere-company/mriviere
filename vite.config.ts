@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./assets', import.meta.url)),
+      '@legal': fileURLToPath(new URL('./config/legal', import.meta.url)),
     },
   },
   build: {

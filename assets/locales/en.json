@@ -233,25 +233,6 @@
   "terms": {
     "eyebrow": "Terms",
     "title1": "Terms",
-    "title2": "and conditions.",
-    "intro": "Applicable to any order placed with Matthieu Rivière, freelance in Québec (Canada), through the website rivierematthieu.com.",
-    "h1": "1. Purpose",
-    "p1": "These terms govern the design, delivery and maintenance of a showcase website under one of the three plans (STARTER, STANDARD, PREMIUM).",
-    "h2": "2. Pricing",
-    "p2": "Prices are in Canadian dollars (CAD), GST/QST not applicable (small supplier). The plan covers a one-time build and a recurring monthly subscription (hosting, domain, maintenance and minor changes).",
-    "h3": "3. Payment",
-    "p3": "A 50 % deposit is due on order, charged via Stripe at signature. The balance is invoiced on delivery. The monthly subscription is debited on the 1st of each month and the first month is included in the first invoice.",
-    "h4": "4. Timeline",
-    "p4": "Delivery takes 4 to 10 business days after receipt of the deposit and all required materials (text, photos, logo, domain access if applicable).",
-    "h5": "5. Commitment",
-    "p5": "The monthly subscription has a minimum 12-month commitment. Beyond that, you can cancel at any time with 1 month's notice, by email to contact{'@'}rivierematthieu.com.",
-    "h6": "6. Changes",
-    "p6": "Minor changes (text, photos, hours) are included in the subscription. Major evolutions (full redesign, brand-new page, new feature) require a separate quote.",
-    "h7": "7. Ownership",
-    "p7": "The client retains ownership of their domain name and the content they provide. The source code is handed over on request at the end of the commitment.",
-    "h8": "8. Liability",
-    "p8": "Matthieu Rivière makes every effort to ensure availability but cannot be held responsible for downtime caused by the host, third-party attacks, or client interventions on the site.",
-    "h9": "9. Governing law",
-    "p9": "These terms are governed by the laws in force in the Province of Québec (Canada). Any dispute falls under the exclusive jurisdiction of the courts of the Québec judicial district, after an attempt at amicable resolution."
+    "title2": "and conditions."
   }
 }

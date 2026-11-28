@@ -233,25 +233,6 @@
   "terms": {
     "eyebrow": "CGV",
     "title1": "Conditions",
-    "title2": "générales de vente.",
-    "intro": "Applicables à toute commande passée auprès de Matthieu Rivière, travailleur autonome au Québec (Canada), via le site rivierematthieu.com.",
-    "h1": "1. Objet",
-    "p1": "Les présentes CGV régissent la création, la livraison et la maintenance d'un site vitrine selon l'un des trois forfaits proposés (STARTER, STANDARD, PREMIUM).",
-    "h2": "2. Prix",
-    "p2": "Les tarifs sont exprimés en dollars canadiens (CAD), TPS/TVQ non applicable (petit fournisseur). Le forfait comprend une création one-shot et un abonnement mensuel récurrent (hébergement, domaine, maintenance et modifications mineures).",
-    "h3": "3. Paiement",
-    "p3": "Un acompte de 50 % est dû à la commande, prélevé via Stripe au moment de la signature. Le solde est facturé à la livraison du site. L'abonnement mensuel est prélevé le 1ᵉʳ de chaque mois et inclut la première mensualité dans la première facture.",
-    "h4": "4. Délais",
-    "p4": "Le délai de réalisation est de 4 à 10 jours ouvrés après réception de l'acompte et de tous les éléments nécessaires (textes, photos, logo, accès au domaine si existant).",
-    "h5": "5. Engagement",
-    "p5": "L'abonnement mensuel comporte un engagement minimum de 12 mois. Au-delà, la résiliation est possible à tout moment avec un préavis d'un mois, par courriel à contact{'@'}rivierematthieu.com.",
-    "h6": "6. Modifications",
-    "p6": "Les modifications mineures (textes, photos, horaires) sont incluses dans l'abonnement. Les évolutions majeures (refonte graphique, nouvelle page entière, nouvelle fonctionnalité) font l'objet d'un devis additionnel.",
-    "h7": "7. Propriété",
-    "p7": "Le client reste propriétaire de son nom de domaine et des contenus qu'il a fournis. Le code source du site lui est remis sur demande à la fin de l'engagement.",
-    "h8": "8. Responsabilité",
-    "p8": "Matthieu Rivière met en œuvre tous les moyens nécessaires à la disponibilité du site mais ne peut être tenu responsable d'une indisponibilité due à l'hébergeur, à des attaques tierces, ou à une intervention du client sur le site.",
-    "h9": "9. Loi applicable",
-    "p9": "Les présentes CGV sont régies par les lois en vigueur dans la province de Québec (Canada). Tout litige sera soumis à la compétence exclusive des tribunaux du district judiciaire de Québec, après tentative de résolution amiable."
+    "title2": "générales de vente."
   }
 }

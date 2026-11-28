@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-const { t } = useI18n();
+import cgvFr from '@legal/cgv.fr.json';
+import cgvEn from '@legal/cgv.en.json';
+
+const { t, locale } = useI18n();
+const cgv = computed(() => (locale.value === 'en' ? cgvEn : cgvFr));
 </script>
 
 <template>
@@ -9,17 +14,12 @@ const { t } = useI18n();
     <h1 class="heading-display terms__title">
       {{ t('terms.title1') }}<br /><span class="text-accent">{{ t('terms.title2') }}</span>
     </h1>
-    <p class="text-soft terms__intro">{{ t('terms.intro') }}</p>
+    <p class="text-soft terms__intro">{{ cgv.intro }}</p>
 
-    <section><h2>{{ t('terms.h1') }}</h2><p>{{ t('terms.p1') }}</p></section>
-    <section><h2>{{ t('terms.h2') }}</h2><p>{{ t('terms.p2') }}</p></section>
-    <section><h2>{{ t('terms.h3') }}</h2><p>{{ t('terms.p3') }}</p></section>
-    <section><h2>{{ t('terms.h4') }}</h2><p>{{ t('terms.p4') }}</p></section>
-    <section><h2>{{ t('terms.h5') }}</h2><p>{{ t('terms.p5') }}</p></section>
-    <section><h2>{{ t('terms.h6') }}</h2><p>{{ t('terms.p6') }}</p></section>
-    <section><h2>{{ t('terms.h7') }}</h2><p>{{ t('terms.p7') }}</p></section>
-    <section><h2>{{ t('terms.h8') }}</h2><p>{{ t('terms.p8') }}</p></section>
-    <section><h2>{{ t('terms.h9') }}</h2><p>{{ t('terms.p9') }}</p></section>
+    <section v-for="section in cgv.sections" :key="section.title">
+      <h2>{{ section.title }}</h2>
+      <p>{{ section.body }}</p>
+    </section>
   </article>
 </template>
 

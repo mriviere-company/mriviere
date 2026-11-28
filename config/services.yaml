@@ -21,6 +21,7 @@ services:
             string $stripeDashboardBase: '%app.stripe.dashboard_base%'
             string $superAdminIssuer: '%app.super_admin.issuer%'
             string $superAdminPrivateKeyPath: '%app.super_admin.private_key_path%'
+            string $projectDir: '%kernel.project_dir%'
 
     App\:
         resource: '../src/'
