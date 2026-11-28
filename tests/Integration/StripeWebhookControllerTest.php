@@ -113,4 +113,42 @@ final class StripeWebhookControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(400);
         self::assertSame(QuoteStatus::Signed, $this->reload($quote)->getStatus());
     }
+
+    public function testReplayOnDepositPaidQuoteIsIgnored(): void
+    {
+        $quote = $this->quote(true);
+        $quote->setStatus(QuoteStatus::DepositPaid)->setStripeSubscriptionId('sub_123');
+        $this->em()->flush();
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::DepositPaid, $this->reload($quote)->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    public function testReplayOnActiveQuoteStaysActive(): void
+    {
+        $quote = $this->quote(true);
+        $quote->setStatus(QuoteStatus::Active)->setStripeSubscriptionId('sub_123');
+        $this->em()->flush();
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    public function testDifferentSessionOnDepositPaidQuoteAlertsWithoutOverwriting(): void
+    {
+        $quote = $this->quote(true);
+        $quote->setStatus(QuoteStatus::DepositPaid)->setStripeSubscriptionId('sub_original');
+        $this->em()->flush();
+        $this->post('cs_other_session', (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        $fresh = $this->reload($quote);
+        self::assertSame(QuoteStatus::DepositPaid, $fresh->getStatus());
+        self::assertSame('sub_original', $fresh->getStripeSubscriptionId());
+        self::assertEmailCount(1);
+    }
 }

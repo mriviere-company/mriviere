@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Config\QuoteStatus;
+use App\Entity\Quote;
 use App\Repository\QuoteRepository;
 use App\Service\MailerService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -76,6 +77,16 @@ final class StripeWebhookController extends AbstractController
         $subscriptionId = is_string($session->subscription ?? null) ? $session->subscription : null;
         $customerId = is_string($session->customer ?? null) ? $session->customer : null;
 
+        if (in_array($previousStatus, [QuoteStatus::DepositPaid, QuoteStatus::Active], true)) {
+            $isReplay = $sessionId === $quote->getStripeCheckoutSessionId()
+                || ($subscriptionId !== null && $subscriptionId === $quote->getStripeSubscriptionId());
+            if (!$isReplay) {
+                $this->alertUnexpectedPayment($quote, $previousStatus, $sessionId, $customerId, $subscriptionId);
+            }
+
+            return;
+        }
+
         $quote->setStatus(QuoteStatus::DepositPaid);
         if ($subscriptionId !== null) {
             $quote->setStripeSubscriptionId($subscriptionId);
@@ -89,6 +100,11 @@ final class StripeWebhookController extends AbstractController
             return;
         }
 
+        $this->alertUnexpectedPayment($quote, $previousStatus, $sessionId, $customerId, $subscriptionId);
+    }
+
+    private function alertUnexpectedPayment(Quote $quote, QuoteStatus $previousStatus, string $sessionId, ?string $customerId, ?string $subscriptionId): void
+    {
         $this->logger->warning('Unexpected Stripe payment on quote', [
             'quote' => (string) $quote->getId(),
             'previousStatus' => $previousStatus->value,
