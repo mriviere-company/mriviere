@@ -2,18 +2,16 @@
 <html lang="fr">
 <body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
     <h1 style="font-size: 24px; margin-bottom: 12px;">Bonjour {{ quote.clientName }},</h1>
-    <p>Merci pour votre demande de devis. Voici le récapitulatif :</p>
+    <p>Merci pour votre demande de devis. Je l’ai bien reçue et je l’étudie.</p>
 
     <div style="background: #fafafa; padding: 20px; border-radius: 12px; margin: 20px 0;">
-        <p style="margin: 0;"><strong>Forfait choisi&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
+        <p style="margin: 0;"><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
         <p style="margin: 8px 0 0;"><strong>Création&nbsp;:</strong> {{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD</p>
         <p style="margin: 8px 0 0;"><strong>Abonnement&nbsp;:</strong> {{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois</p>
     </div>
 
-    <p>
-        Je vous recontacte personnellement sous <strong>24 h ouvrées</strong> avec les
-        prochaines étapes (planning, demandes de contenu, signature du devis officiel).
-    </p>
+    <p>Je vous réponds par courriel sous <strong>24 h ouvrées</strong>. Les montants ci-dessous sont <strong>indicatifs</strong> : ils seront confirmés dans votre devis validé.</p>
+    <p>Aucun paiement n’est demandé à ce stade.</p>
 
     <p style="margin-top: 32px;">
         À très vite,<br />

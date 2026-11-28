@@ -1,0 +1,21 @@
+Hi {{ quote.clientName }},
+
+Good news: I have reviewed your request and your quote is approved. Here are the details:
+
+Plan: {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
+Build: {{ (quote.totalOneShotCents / 100)|number_format(0, '.', ',') }} CAD
+Subscription: {{ (quote.totalMonthlyCents / 100)|number_format(0, '.', ',') }} CAD/month
+50% deposit: {{ (quote.depositCents / 100)|number_format(0, '.', ',') }} CAD
+{% if quote.adminMessage %}
+Message from Matthieu:
+{{ quote.adminMessage }}
+{% endif %}
+Next steps: open your “Your quote” page, sign it electronically, then pay the deposit and the first month of the subscription.
+
+Link: {{ paymentUrl }}
+{% if expiresAt %}This link is valid until {{ expiresAt }}.
+{% endif %}
+Talk soon,
+Matthieu Rivière
+contact@rivierematthieu.com · +1 438 367 8089
+3915 Croissant Olivier, Brossard, Québec J4Y 2L2 — NEQ 2279489522

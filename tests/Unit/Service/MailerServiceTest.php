@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Service;
+
+use App\Config\PackageSlug;
+use App\Config\QuoteStatus;
+use App\Entity\Package;
+use App\Entity\Quote;
+use App\Entity\QuoteSignature;
+use App\Service\MailerService;
+use PHPUnit\Framework\TestCase;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\RawMessage;
+
+final class MailerServiceTest extends TestCase
+{
+    /** @var list<TemplatedEmail> */
+    private array $sent = [];
+    private MailerService $service;
+
+    protected function setUp(): void
+    {
+        $this->sent = [];
+        $spy = new class($this->sent) implements MailerInterface {
+            /** @param list<TemplatedEmail> $sent */
+            public function __construct(private array &$sent)
+            {
+            }
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): void
+            {
+                \assert($message instanceof TemplatedEmail);
+                $this->sent[] = $message;
+            }
+        };
+        $this->service = new MailerService($spy, 'noreply@ex.test', 'admin@ex.test', 'https://ex.test');
+    }
+
+    private function quote(string $locale = 'fr'): Quote
+    {
+        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+            ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
+        $quote = new Quote($package, 'Foo Bar', 'foo@example.com', '0612345678', 'Brief de projet.');
+        $quote->setLocale($locale);
+        $quote->accept($package, 59900, 4900, 'Merci !', hash('sha256', 'x'), new \DateTimeImmutable('2026-12-28 10:00:00'), new \DateTimeImmutable('2026-11-28 10:00:00'));
+
+        return $quote;
+    }
+
+    private function signature(Quote $quote): QuoteSignature
+    {
+        return new QuoteSignature($quote, 'Foo Bar', 'data', 'foo@example.com', '127.0.0.1', 'UA', 'v1', $quote->getLocale(), str_repeat('a', 64), new \DateTimeImmutable('2026-11-29 15:00:00'));
+    }
+
+    public function testAcceptedEmailIsLocalized(): void
+    {
+        $this->service->sendQuoteAccepted($this->quote('en'), 'https://ex.test/devis/abc');
+
+        self::assertCount(1, $this->sent);
+        $email = $this->sent[0];
+        self::assertSame('Your quote is approved — rivierematthieu.com', $email->getSubject());
+        self::assertSame('emails/quote_accepted_en.html.twig', $email->getHtmlTemplate());
+        self::assertSame('emails/quote_accepted_en.txt.twig', $email->getTextTemplate());
+        self::assertSame('https://ex.test/devis/abc', $email->getContext()['paymentUrl']);
+    }
+
+    public function testDeclinedEmailIsFrenchByDefault(): void
+    {
+        $this->service->sendQuoteDeclined($this->quote());
+
+        self::assertSame('Votre demande de devis — rivierematthieu.com', $this->sent[0]->getSubject());
+        self::assertSame('emails/quote_declined.html.twig', $this->sent[0]->getHtmlTemplate());
+    }
+
+    public function testSignedClientEmailAttachesPdf(): void
+    {
+        $quote = $this->quote();
+        $this->service->sendQuoteSignedToClient($quote, $this->signature($quote), '%PDF-bytes', 'https://ex.test/devis/abc');
+
+        $email = $this->sent[0];
+        self::assertCount(1, $email->getAttachments());
+        $part = $email->getAttachments()[0];
+        self::assertSame('devis-' . substr((string) $quote->getId(), 0, 8) . '-signe.pdf', $part->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename'));
+        self::assertSame('application/pdf', $part->getMediaType() . '/' . $part->getMediaSubtype());
+    }
+
+    public function testSignedClientEmailAttachmentNameInEnglish(): void
+    {
+        $quote = $this->quote('en');
+        $this->service->sendQuoteSignedToClient($quote, $this->signature($quote), '%PDF-bytes', 'https://ex.test/devis/abc');
+
+        $part = $this->sent[0]->getAttachments()[0];
+        self::assertSame('quote-' . substr((string) $quote->getId(), 0, 8) . '-signed.pdf', $part->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename'));
+    }
+
+    public function testAdminEmailsCarryAdminUrl(): void
+    {
+        $quote = $this->quote();
+        $expected = 'https://ex.test/admin/quotes/' . $quote->getId();
+
+        $this->service->sendQuoteAdminNotification($quote);
+        $this->service->sendQuoteSignedToAdmin($quote, $this->signature($quote), '%PDF-bytes');
+
+        self::assertSame($expected, $this->sent[0]->getContext()['adminUrl']);
+        self::assertSame($expected, $this->sent[1]->getContext()['adminUrl']);
+        self::assertCount(1, $this->sent[1]->getAttachments());
+        self::assertSame('Devis signé — STANDARD — Foo Bar', $this->sent[1]->getSubject());
+    }
+
+    public function testUnexpectedPaymentAlertGoesToAdmin(): void
+    {
+        $quote = $this->quote();
+        $this->service->sendUnexpectedPaymentAlert($quote, QuoteStatus::Declined, 'cs_1', 'cus_1', 'sub_1');
+
+        $email = $this->sent[0];
+        self::assertSame('admin@ex.test', $email->getTo()[0]->getAddress());
+        self::assertSame('⚠ Paiement inattendu — devis ' . substr((string) $quote->getId(), 0, 8), $email->getSubject());
+        self::assertSame('cs_1', $email->getContext()['sessionId']);
+        self::assertSame('https://ex.test/admin/quotes/' . $quote->getId(), $email->getContext()['adminUrl']);
+    }
+
+    public function testAllTemplatesRender(): void
+    {
+        $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 3) . '/templates'), ['strict_variables' => true]);
+        $quote = $this->quote();
+        $ctx = [
+            'quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/devis/abc',
+            'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
+            'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
+        ];
+        foreach (glob(dirname(__DIR__, 3) . '/templates/emails/{quote,payment}_*.twig', GLOB_BRACE) as $file) {
+            $out = $twig->render('emails/' . basename($file), $ctx);
+            self::assertNotSame('', trim($out), basename($file));
+        }
+        self::assertStringContainsString('300 $ CAD', $twig->render('emails/quote_accepted.txt.twig', $ctx));
+    }
+}

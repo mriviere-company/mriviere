@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
+    <h1 style="font-size: 24px; margin-bottom: 12px;">Bonjour {{ quote.clientName }},</h1>
+    <p>Merci de l’intérêt porté à mes services. Après étude, je ne peux malheureusement pas donner suite à votre demande de devis.</p>
+
+    {% if quote.adminMessage %}
+    <p><strong>Message de Matthieu</strong></p>
+    <pre style="white-space: pre-wrap; font-family: inherit; background: #fafafa; padding: 16px; border-radius: 8px; line-height: 1.6;">{{ quote.adminMessage }}</pre>
+    {% endif %}
+
+    <p>N’hésitez pas à me recontacter si votre projet évolue ou pour en discuter : je reste à votre disposition.</p>
+
+    <p style="margin-top: 32px;">
+        À très vite,<br />
+        <strong>Matthieu Rivière</strong><br />
+        <a href="mailto:contact@rivierematthieu.com" style="color: #2B5BD7;">contact@rivierematthieu.com</a> · <a href="tel:+14383678089" style="color: #2B5BD7;">+1 438 367 8089</a><br />
+        <span style="color: #707070; font-size: 13px;">3915 Croissant Olivier, Brossard (Québec) J4Y 2L2 — NEQ 2279489522</span>
+    </p>
+</body>
+</html>

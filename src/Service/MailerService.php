@@ -6,7 +6,9 @@ namespace App\Service;
 
 use App\Entity\CallbackRequest;
 use App\Entity\ContactMessage;
+use App\Config\QuoteStatus;
 use App\Entity\Quote;
+use App\Entity\QuoteSignature;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
@@ -17,6 +19,7 @@ final readonly class MailerService
         private MailerInterface $mailer,
         private string $fromEmail,
         private string $adminEmail,
+        private string $publicBaseUrl,
     ) {
     }
 
@@ -62,7 +65,7 @@ final readonly class MailerService
             ->subject(sprintf('Nouveau devis %s — %s', $quote->getPackage()->getSlug()->value, $quote->getClientName()))
             ->htmlTemplate('emails/quote_admin.html.twig')
             ->textTemplate('emails/quote_admin.txt.twig')
-            ->context(['quote' => $quote]);
+            ->context(['quote' => $quote, 'adminUrl' => $this->adminUrl($quote)]);
 
         $this->mailer->send($email);
     }
@@ -84,5 +87,123 @@ final readonly class MailerService
         }
 
         $this->mailer->send($email);
+    }
+
+    public function sendQuoteAccepted(Quote $quote, string $paymentUrl): void
+    {
+        $isEnglish = $quote->getLocale() === 'en';
+        $suffix = $isEnglish ? '_en' : '';
+        $email = $this->clientEmail($quote)
+            ->subject($isEnglish ? 'Your quote is approved — rivierematthieu.com' : 'Votre devis est validé — rivierematthieu.com')
+            ->htmlTemplate("emails/quote_accepted{$suffix}.html.twig")
+            ->textTemplate("emails/quote_accepted{$suffix}.txt.twig")
+            ->context([
+                'quote' => $quote,
+                'paymentUrl' => $paymentUrl,
+                'expiresAt' => $this->formatExpiry($quote),
+            ]);
+
+        $this->mailer->send($email);
+    }
+
+    public function sendQuoteDeclined(Quote $quote): void
+    {
+        $suffix = $quote->getLocale() === 'en' ? '_en' : '';
+        $email = $this->clientEmail($quote)
+            ->subject($suffix === '_en' ? 'Your quote request — rivierematthieu.com' : 'Votre demande de devis — rivierematthieu.com')
+            ->htmlTemplate("emails/quote_declined{$suffix}.html.twig")
+            ->textTemplate("emails/quote_declined{$suffix}.txt.twig")
+            ->context(['quote' => $quote]);
+
+        $this->mailer->send($email);
+    }
+
+    public function sendQuoteSignedToClient(Quote $quote, QuoteSignature $signature, string $pdfBytes, string $paymentUrl): void
+    {
+        $isEnglish = $quote->getLocale() === 'en';
+        $suffix = $isEnglish ? '_en' : '';
+        $short = $this->shortId($quote);
+        $email = $this->clientEmail($quote)
+            ->subject($isEnglish ? 'Your signed quote — rivierematthieu.com' : 'Votre devis signé — rivierematthieu.com')
+            ->htmlTemplate("emails/quote_signed_client{$suffix}.html.twig")
+            ->textTemplate("emails/quote_signed_client{$suffix}.txt.twig")
+            ->context(['quote' => $quote, 'signature' => $signature, 'paymentUrl' => $paymentUrl])
+            ->attach($pdfBytes, $isEnglish ? "quote-{$short}-signed.pdf" : "devis-{$short}-signe.pdf", 'application/pdf');
+
+        $this->mailer->send($email);
+    }
+
+    public function sendQuoteSignedToAdmin(Quote $quote, QuoteSignature $signature, string $pdfBytes): void
+    {
+        $email = (new TemplatedEmail())
+            ->from(new Address($this->fromEmail, 'rivierematthieu.com'))
+            ->to($this->adminEmail)
+            ->replyTo(new Address($quote->getClientEmail(), $quote->getClientName()))
+            ->subject(sprintf('Devis signé — %s — %s', $quote->getPackage()->getName(), $quote->getClientName()))
+            ->htmlTemplate('emails/quote_signed_admin.html.twig')
+            ->textTemplate('emails/quote_signed_admin.txt.twig')
+            ->context(['quote' => $quote, 'signature' => $signature, 'adminUrl' => $this->adminUrl($quote)])
+            ->attach($pdfBytes, sprintf('devis-%s-signe.pdf', $this->shortId($quote)), 'application/pdf');
+
+        $this->mailer->send($email);
+    }
+
+    public function sendUnexpectedPaymentAlert(
+        Quote $quote,
+        QuoteStatus $previousStatus,
+        ?string $sessionId,
+        ?string $customerId,
+        ?string $subscriptionId,
+    ): void {
+        $email = (new TemplatedEmail())
+            ->from(new Address($this->fromEmail, 'rivierematthieu.com'))
+            ->to($this->adminEmail)
+            ->subject(sprintf('⚠ Paiement inattendu — devis %s', $this->shortId($quote)))
+            ->htmlTemplate('emails/payment_unexpected_admin.html.twig')
+            ->textTemplate('emails/payment_unexpected_admin.txt.twig')
+            ->context([
+                'quote' => $quote,
+                'previousStatus' => $previousStatus->value,
+                'sessionId' => $sessionId,
+                'customerId' => $customerId,
+                'subscriptionId' => $subscriptionId,
+                'adminUrl' => $this->adminUrl($quote),
+            ]);
+
+        $this->mailer->send($email);
+    }
+
+    private function clientEmail(Quote $quote): TemplatedEmail
+    {
+        return (new TemplatedEmail())
+            ->from(new Address($this->fromEmail, 'Matthieu Rivière'))
+            ->to(new Address($quote->getClientEmail(), $quote->getClientName()));
+    }
+
+    private function adminUrl(Quote $quote): string
+    {
+        return sprintf('%s/admin/quotes/%s', rtrim($this->publicBaseUrl, '/'), $quote->getId());
+    }
+
+    private function shortId(Quote $quote): string
+    {
+        return substr((string) $quote->getId(), 0, 8);
+    }
+
+    private function formatExpiry(Quote $quote): ?string
+    {
+        $expires = $quote->getPaymentTokenExpiresAt();
+        if ($expires === null) {
+            return null;
+        }
+        $isEnglish = $quote->getLocale() === 'en';
+        $formatter = new \IntlDateFormatter(
+            $isEnglish ? 'en_CA' : 'fr_CA',
+            \IntlDateFormatter::LONG,
+            \IntlDateFormatter::SHORT,
+            'America/Toronto',
+        );
+
+        return (string) $formatter->format($expires);
     }
 }

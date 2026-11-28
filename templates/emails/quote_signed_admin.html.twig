@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
+    <h1 style="font-size: 20px; margin-bottom: 12px;">Devis signé — {{ quote.package.name }}</h1>
+    <p>Référence&nbsp;: <code>{{ quote.id }}</code></p>
+
+    <h2 style="font-size: 16px; margin-top: 20px;">Client</h2>
+    <p>
+        <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br />
+        {{ quote.clientEmail }} · {{ quote.clientPhone }}
+    </p>
+
+    <h2 style="font-size: 16px; margin-top: 20px;">Signature</h2>
+    <p>
+        Signé par <strong>{{ signature.signerName }}</strong> le {{ signature.signedAt|date('Y-m-d H:i', 'America/Toronto') }} (heure de Montréal)
+    </p>
+
+    <h2 style="font-size: 16px; margin-top: 20px;">Montants</h2>
+    <p>
+        Création&nbsp;: <strong>{{ (quote.totalOneShotCents / 100)|number_format(0, ',', ' ') }} $ CAD</strong><br />
+        Abonnement&nbsp;: <strong>{{ (quote.totalMonthlyCents / 100)|number_format(0, ',', ' ') }} $ CAD/mois</strong><br />
+        Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ (quote.depositCents / 100)|number_format(0, ',', ' ') }} $ CAD</strong>
+    </p>
+
+    <p>Le PDF signé est en pièce jointe.</p>
+    <p><a href="{{ adminUrl }}" style="color: #2B5BD7;">Ouvrir la fiche du devis</a></p>
+</body>
+</html>

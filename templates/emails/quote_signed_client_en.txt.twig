@@ -1,0 +1,17 @@
+Hi {{ quote.clientName }},
+
+Thank you! Your quote is signed. The signed PDF is attached: please keep it safe.
+
+Plan: {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
+Build: {{ (quote.totalOneShotCents / 100)|number_format(0, '.', ',') }} CAD
+Subscription: {{ (quote.totalMonthlyCents / 100)|number_format(0, '.', ',') }} CAD/month
+50% deposit: {{ (quote.depositCents / 100)|number_format(0, '.', ',') }} CAD
+
+Remaining to pay: the 50% deposit and the first month of the subscription, i.e. {{ ((quote.depositCents + quote.totalMonthlyCents) / 100)|number_format(0, '.', ',') }} CAD.
+
+Payment link: {{ paymentUrl }}
+
+Talk soon,
+Matthieu Rivière
+contact@rivierematthieu.com · +1 438 367 8089
+3915 Croissant Olivier, Brossard, Québec J4Y 2L2 — NEQ 2279489522

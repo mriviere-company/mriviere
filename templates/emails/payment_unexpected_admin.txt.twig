@@ -1,0 +1,12 @@
+⚠ Paiement inattendu
+
+Un paiement Stripe a été reçu pour un devis qui n’était pas prêt à être payé.
+
+Référence : {{ quote.id }}
+Statut avant paiement : {{ previousStatus }}
+Session Stripe : {{ sessionId ?? '—' }}
+Customer Stripe : {{ customerId ?? '—' }}
+Abonnement Stripe : {{ subscriptionId ?? '—' }}
+
+À traiter à la main : aucun remboursement ni annulation d’abonnement n’a été fait automatiquement.
+Fiche du devis : {{ adminUrl }}

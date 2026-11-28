@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
+    <h1 style="font-size: 20px; margin-bottom: 12px;">⚠ Paiement inattendu</h1>
+    <p>Un paiement Stripe a été reçu pour un devis qui n’était pas prêt à être payé.</p>
+    <p>
+        Référence&nbsp;: <code>{{ quote.id }}</code><br />
+        Statut avant paiement&nbsp;: <strong>{{ previousStatus }}</strong><br />
+        Session Stripe&nbsp;: <code>{{ sessionId ?? '—' }}</code><br />
+        Customer Stripe&nbsp;: <code>{{ customerId ?? '—' }}</code><br />
+        Abonnement Stripe&nbsp;: <code>{{ subscriptionId ?? '—' }}</code>
+    </p>
+    <p><strong>À traiter à la main</strong> : aucun remboursement ni annulation d’abonnement n’a été fait automatiquement.</p>
+    <p><a href="{{ adminUrl }}" style="color: #2B5BD7;">Ouvrir la fiche du devis</a></p>
+</body>
+</html>
