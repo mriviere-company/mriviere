@@ -12,12 +12,15 @@ use App\Exception\InvalidQuoteTransition;
 use App\Repository\PackageRepository;
 use App\Repository\QuoteRepository;
 use App\Repository\QuoteSignatureRepository;
+use App\Service\Pdf\SignedQuoteArchive;
 use App\Service\Quote\PaymentLinkTokens;
 use App\Service\Quote\QuoteReviewService;
 use App\Service\RequestPayloadDeserializer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
@@ -33,6 +36,7 @@ final class QuoteAdminController extends AbstractController
         private readonly QuoteReviewService $review,
         private readonly RequestPayloadDeserializer $deserializer,
         private readonly PaymentLinkTokens $tokens,
+        private readonly SignedQuoteArchive $archive,
     ) {
     }
 
@@ -125,6 +129,26 @@ final class QuoteAdminController extends AbstractController
         }
 
         return $this->json($this->detail($q));
+    }
+
+    #[Route('/{id}/signatures/{signatureId}/pdf', name: 'signature_pdf', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}', 'signatureId' => '\d+'])]
+    public function signaturePdf(string $id, int $signatureId): Response
+    {
+        $q = $this->find($id);
+        $signature = $q === null ? null : $this->signatures->findOneForQuote($q, $signatureId);
+        $path = $signature?->getPdfPath();
+        if ($q === null || $path === null || !$this->archive->exists($path)) {
+            return $this->json(['error' => 'PDF introuvable.'], 404);
+        }
+
+        $filename = sprintf('devis-%s-signature-%d.pdf', substr((string) $q->getId(), 0, 8), $signatureId);
+
+        return new Response($this->archive->read($path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function find(string $id): ?Quote

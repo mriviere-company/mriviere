@@ -7,6 +7,9 @@ parameters:
     app.stripe.dashboard_base: '%env(STRIPE_DASHBOARD_BASE)%'
     app.super_admin.issuer: '%env(SUPER_ADMIN_ISSUER)%'
     app.super_admin.private_key_path: '%env(resolve:SUPER_ADMIN_PRIVATE_KEY)%'
+    # Signed quote PDFs: outside public/, never overwritten, excluded from deploy.sh's rsync --delete.
+    app.signed_quotes_dir_default: '%kernel.project_dir%/var/signed-quotes'
+    app.signed_quotes_dir: '%env(default:app.signed_quotes_dir_default:SIGNED_QUOTES_DIR)%'
 
 services:
     _defaults:
@@ -22,6 +25,7 @@ services:
             string $superAdminIssuer: '%app.super_admin.issuer%'
             string $superAdminPrivateKeyPath: '%app.super_admin.private_key_path%'
             string $projectDir: '%kernel.project_dir%'
+            string $signedQuotesDir: '%app.signed_quotes_dir%'
 
     App\:
         resource: '../src/'

@@ -7,7 +7,9 @@ namespace App\Tests\Integration\Admin;
 use App\Config\PackageSlug;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
+use App\Entity\QuoteSignature;
 use App\Repository\PackageRepository;
+use App\Service\Pdf\SignedQuoteArchive;
 
 final class QuoteAdminControllerTest extends AdminWebTestCase
 {
@@ -94,5 +96,80 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         self::assertNotNull($body['paymentLinkExpiresAt']);
         self::assertNotNull($body['acceptedAt']);
         self::assertSame([], $body['signatures']);
+    }
+
+    /** @var list<string> */
+    private array $storedPdfs = [];
+
+    protected function tearDown(): void
+    {
+        if ($this->storedPdfs !== []) {
+            $dir = (string) static::getContainer()->getParameter('app.signed_quotes_dir');
+            foreach ($this->storedPdfs as $name) {
+                @unlink($dir . '/' . $name);
+            }
+        }
+        parent::tearDown();
+    }
+
+    /** @return array{Quote, QuoteSignature} */
+    private function signedQuoteWithPdf(string $pdfBytes, bool $storeFile = true): array
+    {
+        $c = static::getContainer();
+        $q = $this->makeQuote(QuoteStatus::Signed);
+        $signature = new QuoteSignature($q, 'Client Test', 'AAAA', 'client@example.com', '127.0.0.1', 'PHPUnit', '2026-11-28', 'fr', str_repeat('c', 64), new \DateTimeImmutable());
+        if ($storeFile) {
+            $name = $c->get(SignedQuoteArchive::class)->store($q, $pdfBytes);
+            $this->storedPdfs[] = $name;
+        } else {
+            $name = $q->getId()->toRfc4122() . '-20261128000000-deadbeef.pdf';
+        }
+        $signature->attachPdf($name, hash('sha256', $pdfBytes));
+        $em = $c->get('doctrine')->getManager();
+        $em->persist($signature);
+        $em->flush();
+
+        return [$q, $signature];
+    }
+
+    public function testSignaturePdfIsDownloadable(): void
+    {
+        [$q, $signature] = $this->signedQuoteWithPdf('%PDF-1.7 signed quote');
+
+        $this->client->request('GET', sprintf('/api/admin/quotes/%s/signatures/%d/pdf', $q->getId(), $signature->getId()));
+
+        self::assertResponseStatusCodeSame(200);
+        $response = $this->client->getResponse();
+        self::assertSame('application/pdf', $response->headers->get('Content-Type'));
+        self::assertStringStartsWith('attachment;', (string) $response->headers->get('Content-Disposition'));
+        self::assertSame('%PDF-1.7 signed quote', $response->getContent());
+    }
+
+    public function testSignaturePdfOfAnotherQuoteIs404(): void
+    {
+        [, $signature] = $this->signedQuoteWithPdf('%PDF-1.7 other');
+        $other = $this->makeQuote(QuoteStatus::Signed);
+
+        $this->client->request('GET', sprintf('/api/admin/quotes/%s/signatures/%d/pdf', $other->getId(), $signature->getId()));
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testSignaturePdfWithMissingFileIs404(): void
+    {
+        [$q, $signature] = $this->signedQuoteWithPdf('%PDF-1.7 gone', storeFile: false);
+
+        $this->client->request('GET', sprintf('/api/admin/quotes/%s/signatures/%d/pdf', $q->getId(), $signature->getId()));
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testUnknownSignaturePdfIs404(): void
+    {
+        $q = $this->makeQuote(QuoteStatus::Signed);
+
+        $this->client->request('GET', sprintf('/api/admin/quotes/%s/signatures/999999999/pdf', $q->getId()));
+
+        self::assertResponseStatusCodeSame(404);
     }
 }

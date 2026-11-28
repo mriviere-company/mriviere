@@ -1,3 +1,7 @@
+parameters:
+    # Tests never write into var/signed-quotes: the archive lives in the (disposable) test cache.
+    app.signed_quotes_dir: '%kernel.cache_dir%/signed-quotes'
+
 services:
     App\Tests\Double\FakeCheckoutGateway:
         public: true

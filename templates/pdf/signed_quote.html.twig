@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+<head>
+<meta charset="UTF-8">
+<title>{{ l.docTitle }} — {{ shortRef }}</title>
+<style>
+    {# dompdf: CSS 2.1, no flexbox/grid. Brand palette: Navy #0F2A5F, Cobalt #2B5BD7, Ink #0A0E1A, Paper #FAFAF7. #}
+    @page { margin: 20mm 16mm 22mm 16mm; }
+    body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5pt; line-height: 1.45; color: #0A0E1A; }
+    h1 { font-size: 18pt; color: #0F2A5F; margin: 0 0 2mm 0; }
+    h2 { font-size: 11pt; color: #0F2A5F; margin: 7mm 0 2.5mm 0; padding-bottom: 1mm; border-bottom: 0.6pt solid #2B5BD7; }
+    h3 { font-size: 9.5pt; margin: 4mm 0 1mm 0; }
+    p { margin: 0 0 2mm 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { vertical-align: top; padding: 1.2mm 0; }
+    {# Page numbers ("Page X / Y") are drawn by the renderer on the canvas, in the right part of this footer. #}
+    .footer { position: fixed; left: 0; right: 0; bottom: -14mm; font-size: 7.5pt; color: #5b6170; border-top: 0.4pt solid #c9ccd4; padding-top: 1.5mm; }
+    .brand { font-size: 12pt; font-weight: bold; color: #0F2A5F; }
+    .muted { color: #5b6170; }
+    .legal { font-size: 8.5pt; color: #3a3f4b; }
+    .header { table-layout: fixed; }
+    .ref { width: 40%; text-align: right; font-size: 8.5pt; }
+    .nowrap { white-space: nowrap; }
+    .label { width: 45%; color: #3a3f4b; }
+    .amount { text-align: right; white-space: nowrap; }
+    .amounts td { border-bottom: 0.4pt solid #e3e5ea; }
+    .amounts tr.total td { font-weight: bold; color: #0F2A5F; border-bottom: 0.8pt solid #0F2A5F; }
+    .note { background: #FAFAF7; border-left: 2pt solid #2B5BD7; padding: 2.5mm 3mm; }
+    .wrap { overflow-wrap: anywhere; }
+    .keep { page-break-inside: avoid; }
+    .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; }
+    .cgv { font-size: 8.5pt; }
+    .cgv h3 { font-size: 8.5pt; }
+    .proof { page-break-inside: avoid; border: 0.8pt solid #0F2A5F; padding: 4mm; margin-top: 4mm; }
+    .proof img { width: 240px; }
+    .proof table { table-layout: fixed; }
+    .proof .label { width: 34%; }
+    .signature-box { border-bottom: 0.6pt solid #0A0E1A; padding-bottom: 1mm; margin: 2mm 0 3mm 0; }
+    .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="footer">{{ l.docTitle }} · {{ quote.id }}</div>
+
+<table class="header">
+    <tr>
+        <td>
+            <div class="brand">{{ l.brand }}</div>
+            <div class="legal">
+                Matthieu Rivière — {{ l.selfEmployed }}<br>
+                3915 Croissant Olivier, Brossard (Québec) J4Y 2L2<br>
+                {{ l.neq }} 2279489522 · +1 438 367 8089 · contact@rivierematthieu.com
+            </div>
+        </td>
+        <td class="ref">
+            <strong>{{ l.reference }}</strong><br>
+            <span class="mono nowrap">{{ quote.id }}</span><br>
+            {{ l.requestDate }} <span class="nowrap">{{ requestDate }}</span>
+            {% if acceptedDate %}<br>{{ l.acceptedDate }} <span class="nowrap">{{ acceptedDate }}</span>{% endif %}
+        </td>
+    </tr>
+</table>
+
+<h1 style="margin-top: 8mm;">{{ l.docTitle }}</h1>
+
+<h2>{{ l.client }}</h2>
+<table>
+    <tr><td class="label">{{ l.client }}</td><td>{{ quote.clientName }}</td></tr>
+    {% if quote.clientCompany %}<tr><td class="label">{{ l.company }}</td><td>{{ quote.clientCompany }}</td></tr>{% endif %}
+    <tr><td class="label">{{ l.email }}</td><td>{{ quote.clientEmail }}</td></tr>
+    <tr><td class="label">{{ l.phone }}</td><td>{{ quote.clientPhone }}</td></tr>
+    {% if quote.clientAddress %}<tr><td class="label">{{ l.address }}</td><td>{{ quote.clientAddress }}</td></tr>{% endif %}
+</table>
+
+<h2>{{ l.offer }}</h2>
+<table class="amounts">
+    <tr><td class="label">{{ l.package }}</td><td class="amount">{{ quote.package.name }} ({{ quote.package.maxPages }} {{ l.pages }})</td></tr>
+    <tr><td class="label">{{ l.creation }}</td><td class="amount">{{ quote.totalOneShotCents|cad(locale) }}</td></tr>
+    <tr><td class="label">{{ l.monthly }}</td><td class="amount">{{ quote.totalMonthlyCents|cad(locale) }}{{ l.perMonth }}</td></tr>
+    <tr><td class="label">{{ l.deposit }}</td><td class="amount">{{ quote.depositCents|cad(locale) }}</td></tr>
+    <tr><td class="label">{{ l.firstMonth }}</td><td class="amount">{{ quote.totalMonthlyCents|cad(locale) }}</td></tr>
+    <tr class="total"><td class="label">{{ l.dueNow }}</td><td class="amount">{{ (quote.depositCents + quote.totalMonthlyCents)|cad(locale) }}</td></tr>
+    <tr><td class="label">{{ l.balance }}</td><td class="amount">{{ (quote.totalOneShotCents - quote.depositCents)|cad(locale) }}</td></tr>
+    <tr><td class="label">{{ l.commitment }}</td><td class="amount">{{ l.commitmentValue }}</td></tr>
+</table>
+<p class="muted" style="margin-top: 2mm;">{{ l.taxes }}</p>
+
+{% if quote.adminMessage %}
+<div class="keep">
+    <h2>{{ l.adminMessage }}</h2>
+    <div class="note wrap">{{ quote.adminMessage|nl2br }}</div>
+</div>
+{% endif %}
+
+<div class="keep">
+    <h2>{{ l.brief }}</h2>
+    <div class="wrap">{{ quote.projectDescription|nl2br }}</div>
+</div>
+
+<div class="page-break"></div>
+<h2>{{ l.cgvTitle }}</h2>
+<p class="muted">{{ l.version }} {{ cgv.version }}</p>
+<div class="cgv">
+    <p>{{ cgv.intro|nl2br }}</p>
+    {% for section in cgv.sections %}
+        <h3>{{ section.title }}</h3>
+        <p>{{ section.body|nl2br }}</p>
+    {% endfor %}
+</div>
+
+<h2>{{ l.proofTitle }}</h2>
+<div class="proof">
+    <p>{{ l.consent }}</p>
+    <div class="signature-box"><img src="{{ signatureDataUri }}" alt=""></div>
+    <p><strong>{{ l.signedOn|replace({'%date%': signedDate, '%time%': signedTime}) }}</strong></p>
+    <table>
+        <tr><td class="label">{{ l.signerName }}</td><td>{{ signature.signerName }}</td></tr>
+        <tr><td class="label">{{ l.timezone }}</td><td>{{ signedZone }}</td></tr>
+        <tr><td class="label">{{ l.signerEmail }}</td><td>{{ signature.signerEmail }}</td></tr>
+        <tr><td class="label">{{ l.ip }}</td><td>{{ signature.ip }}</td></tr>
+        <tr><td class="label">{{ l.browser }}</td><td class="wrap">{{ signature.userAgent }}</td></tr>
+        <tr><td class="label">{{ l.cgvAccepted }}</td><td>{{ signature.cgvVersion }}</td></tr>
+        <tr><td class="label">{{ l.contentHash }}</td><td class="mono wrap">{{ signature.contentHash }}</td></tr>
+    </table>
+    <p class="muted" style="margin-top: 2mm; font-size: 8pt;">{{ l.contentHashHelp }}</p>
+</div>
+
+</body>
+</html>

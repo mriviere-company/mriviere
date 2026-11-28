@@ -124,6 +124,7 @@ RSYNC_FLAGS=(
   # Runtime state that must stay local to each environment.
   --exclude='/var/cache/*'
   --exclude='/var/log/*'
+  --exclude='/var/signed-quotes/'  # signed quote PDFs (legal archive) — never sync, never delete
   --exclude='/var/test.db'
   --exclude='/.env.local'
   --exclude='/.env.*.local'

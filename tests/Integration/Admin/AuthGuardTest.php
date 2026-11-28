@@ -29,6 +29,7 @@ final class AuthGuardTest extends WebTestCase
         yield 'POST sites check-health'       => ['POST',   '/api/admin/sites/1/check-health',      null];
         yield 'POST quote accept'             => ['POST',   '/api/admin/quotes/00000000-0000-0000-0000-000000000000/accept',  []];
         yield 'POST quote decline'            => ['POST',   '/api/admin/quotes/00000000-0000-0000-0000-000000000000/decline', []];
+        yield 'GET quote signature pdf'       => ['GET',    '/api/admin/quotes/00000000-0000-0000-0000-000000000000/signatures/1/pdf', null];
         yield 'PUT profile'                   => ['PUT',    '/api/admin/profile',                   []];
     }
 

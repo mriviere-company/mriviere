@@ -17,6 +17,7 @@ Stack :
 | Build | `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets uniquement, pas de templating Twig pour la SPA) |
 | Styles | SCSS + CSS custom properties (zéro framework CSS externe), **mobile-first** |
 | Paiement | Stripe Checkout (mode `subscription` + `add_invoice_items` pour l'acompte) — devise **CAD ($)** |
+| PDF | `dompdf/dompdf` 3 — gabarits Twig `templates/pdf/` (devis signé), police DejaVu Sans embarquée, `isRemoteEnabled=false` |
 | Hébergement | Hostinger mutualisé (PHP + MariaDB) |
 | Tests | PHPUnit 11, Vitest 2, Playwright |
 
@@ -171,6 +172,12 @@ src/
     ├── MailerService.php          # locale-aware : quote_client_en si quote.locale = en
     ├── StripeService.php          # currency 'cad', success_url avec ?locale=
     ├── RequestPayloadDeserializer.php
+    ├── Quote/
+    │   ├── QuoteSignatureService.php  # sign() : jeton → statut → expiration → preuve + PDF archivé + courriels
+    │   └── SignatureImage.php         # valide la signature tracée (data URL PNG ≤ 200 000 octets)
+    ├── Pdf/
+    │   ├── SignedQuotePdfRenderer.php # Twig pdf/signed_quote.html.twig → dompdf (Letter, FR/EN)
+    │   └── SignedQuoteArchive.php     # archive write-once des PDF signés (var/signed-quotes/)
     └── SuperAdmin/
         ├── JwtSigner.php          # EdDSA via libsodium
         ├── SuperAdminClient.php   # health, statsSummary, listAdmins, createRemoteAdmin, …
@@ -242,6 +249,16 @@ Stripe Checkout en mode `subscription` n'autorise qu'un seul `Price` récurrent 
 
 Détails complets et procédure de mise en production dans **`docs/STRIPE.md`**.
 
+### Devis signés — PDF et archive
+
+À la signature (`QuoteSignatureService::sign()`), le serveur rend le devis signé en PDF (`SignedQuotePdfRenderer`, gabarit `templates/pdf/signed_quote.html.twig` : devis, montants via `Quote::getDepositCents()`, CGV intégrales en annexe, bloc de preuve avec empreinte SHA-256 du contenu signé), puis l'archive via `SignedQuoteArchive` :
+
+- Dossier `var/signed-quotes/` par défaut, surchargeable par la variable d'environnement `SIGNED_QUOTES_DIR` (paramètre `app.signed_quotes_dir`). En test : `var/cache/test/signed-quotes` (`config/services_test.yaml`).
+- Hors de `public/`, gitignored (`/var/`), **exclu du `rsync --delete` de `deploy.sh`** — ne jamais retirer cette exclusion.
+- Un fichier n'est jamais écrasé (`{quoteId}-{YmdHis}-{8 hex}.pdf`, ouverture en mode `x`) ; le chemin et le SHA-256 du fichier sont stockés dans `QuoteSignature`.
+- Accès uniquement via `GET /api/admin/quotes/{id}/signatures/{signatureId}/pdf` (admin) ou l'endpoint client protégé par le jeton.
+- À inclure dans les sauvegardes du serveur (`docs/DEPLOY.md` §14).
+
 ### Central super-admin dashboard
 
 Lecture en cascade pour suivre l'état de plusieurs clones « clients » :
@@ -293,7 +310,7 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 ## Règles absolues
 
 - **Jamais de SQL direct** — toujours via migration Doctrine.
-- **Twig est réservé aux emails** (`templates/emails/*.twig`). Le shell HTML de la SPA est émis en PHP par `SpaController` ; aucun autre fichier `.twig` ne doit exister hors du dossier `emails/`.
+- **Twig est réservé aux documents rendus côté serveur** : `templates/emails/` (courriels) et `templates/pdf/` (PDF rendus par dompdf, ex. devis signé). Le shell HTML de la SPA est émis en PHP par `SpaController` ; aucun autre fichier `.twig` ne doit exister hors de ces deux dossiers.
 - **Jamais de webhook Stripe sans validation de signature** (`Webhook::constructEvent`).
 - **Jamais de `mail()` PHP natif** — Symfony Mailer uniquement.
 - **Jamais de variable CSS en dur dans un `.vue`** — toujours `var(--…)`.
@@ -326,6 +343,7 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 5. `php8.4 bin/console doctrine:fixtures:load --append=false --env=prod` (1ère fois seulement)
 6. Stripe dashboard → webhook → URL `https://rivierematthieu.com/stripe/webhook` (`checkout.session.completed`, `customer.subscription.created`, `invoice.payment_failed`)
 7. SSL Let's Encrypt activé dans hPanel + vérifier `.htaccess` racine + `public/.htaccess` (HTTPS, CSP, HSTS)
+8. Créer `var/signed-quotes/` (ou le dossier de `SIGNED_QUOTES_DIR`) accessible en écriture par PHP (`chmod 750`) et l'inclure dans les **sauvegardes** — c'est l'archive légale des devis signés
 
 **Déploiements suivants** (automatisé) — `docs/DEPLOY.md` §15 :
 

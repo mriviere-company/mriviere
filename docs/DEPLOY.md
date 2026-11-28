@@ -104,6 +104,7 @@ Récupérer les infos SFTP dans hPanel → **Fichiers → FTP**.
 - `var/cache/test/` ❌
 - `var/log/*` ❌ (vide il sera recréé)
 - `var/sessions/` ❌
+- `var/signed-quotes/` ❌ (archive des devis signés **du serveur** — ne jamais l'écraser ni la supprimer, cf. §6)
 - `.git/` ❌
 - `tests/` ❌ (pas en prod)
 
@@ -162,9 +163,20 @@ SUPER_ADMIN_ISSUER=https://www.rivierematthieu.com
 SUPER_ADMIN_PRIVATE_KEY=%kernel.project_dir%/var/keys/super_admin_private.pem
 
 LOCK_DSN=flock
+
+# Optionnel — archive des devis signés (PDF). Vide/absent = var/signed-quotes
+# SIGNED_QUOTES_DIR=/home/uXXX/signed-quotes
 ```
 
 Penser à uploader **`var/keys/`** avec la paire Ed25519 si on veut le central dashboard. `chmod 600` sur la clé privée.
+
+**Archive des devis signés** : créer le dossier avec droits d'écriture pour PHP (même utilisateur que celui qui exécute PHP chez Hostinger), hors de la racine web :
+
+```bash
+mkdir -p var/signed-quotes && chmod 750 var/signed-quotes
+```
+
+L'application le crée elle-même (0750) à la première signature si le dossier parent est accessible en écriture, mais le créer à la main permet de vérifier les droits avant la première vraie signature. Ce dossier contient les PDF signés (preuve contractuelle) : il est **exclu du `rsync --delete`** de `deploy.sh` et doit faire partie des **sauvegardes** (§14). Si `SIGNED_QUOTES_DIR` pointe ailleurs, appliquer les mêmes règles à ce dossier.
 
 ---
 
@@ -322,6 +334,11 @@ En complément, faire un dump manuel après chaque release majeure :
 mysqldump -u uXXX_app -p uXXX_mriviere > backup_$(date +%F).sql
 ```
 
+**À sauvegarder impérativement** : la base de données **et** le dossier des devis signés `var/signed-quotes/` (ou celui de `SIGNED_QUOTES_DIR`). Les PDF signés n'existent que sur le serveur (jamais dans git, jamais synchronisés par `deploy.sh`) ; la base ne stocke que leur chemin et leur empreinte SHA-256. Copie manuelle possible :
+```bash
+tar czf signed-quotes_$(date +%F).tar.gz -C var signed-quotes
+```
+
 ---
 
 ## 15. Déploiement automatisé (sans Docker)
@@ -345,7 +362,7 @@ Ce que fait `deploy.sh` (cf. le script lui-même pour le détail) :
 
 - `npm run build` + `composer install --no-dev --optimize-autoloader` en local
 - `composer audit` (ABORT si vulnérabilité connue)
-- `rsync -avz --delete` vers le remote en excluant `.git`, `node_modules`, caches, logs, `.env.local`, `tests/`, `public/uploads/*/*` (préserve les fichiers déjà uploadés)
+- `rsync -avz --delete` vers le remote en excluant `.git`, `node_modules`, caches, logs, `.env.local`, `tests/`, `public/uploads/*/*` (préserve les fichiers déjà uploadés), `var/signed-quotes/` (archive des devis signés, jamais supprimée)
 - Sur le remote, via SSH :
   - Génère la paire Ed25519 dans `var/keys/` si absente (super-admin dashboard)
   - Vérifie la présence de `.env.local` (warn si manquant)
