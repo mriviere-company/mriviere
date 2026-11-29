@@ -89,6 +89,7 @@ export interface AdminQuoteListItem {
   totalOneShot: number;
   totalMonthly: number;
   createdAt: string;
+  paymentLinkExpired: boolean;
 }
 
 export interface ContactMessageDto {

@@ -7,6 +7,7 @@ import { apiClient, call } from '@/api/client';
 
 interface DashboardStats {
   pendingQuotes: number;
+  awaitingPayment: number;
   activeSubscriptions: number;
   monthlyRecurring: number;
   unreadMessages: number;
@@ -92,7 +93,12 @@ function formatSlot(iso: string): string {
         <UiCard padding="md">
           <FileText :size="20" />
           <p class="dashboard__metric">{{ stats.pendingQuotes }}</p>
-          <p class="text-muted">Devis en attente</p>
+          <p class="text-muted">Devis à examiner</p>
+        </UiCard>
+        <UiCard padding="md" :highlighted="stats.awaitingPayment > 0">
+          <CreditCard :size="20" />
+          <p class="dashboard__metric">{{ stats.awaitingPayment }}</p>
+          <p class="text-muted">Acceptés / signés en attente de paiement</p>
         </UiCard>
         <UiCard padding="md" :highlighted="stats.pendingCallbacks > 0">
           <Phone :size="20" />

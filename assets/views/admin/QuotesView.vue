@@ -29,6 +29,10 @@ function fmt(cents: number) {
   return formatMoney(cents, 'fr');
 }
 
+function isLinkExpired(q: AdminQuoteListItem) {
+  return (q.status === 'accepted' || q.status === 'signed') && q.paymentLinkExpired;
+}
+
 function statusVariant(s: AdminQuoteListItem['status']) {
   if (s === 'deposit_paid' || s === 'active') return 'success';
   if (s === 'declined' || s === 'cancelled') return 'danger';
@@ -37,7 +41,7 @@ function statusVariant(s: AdminQuoteListItem['status']) {
 
 function statusLabel(s: AdminQuoteListItem['status']) {
   return ({
-    pending: 'En attente',
+    pending: 'À examiner',
     accepted: 'Accepté — attente signature',
     signed: 'Signé — attente paiement',
     deposit_paid: 'Acompte payé',
@@ -59,7 +63,9 @@ function statusLabel(s: AdminQuoteListItem['status']) {
       <input v-model="search" type="search" placeholder="Rechercher par nom ou email…" />
       <select v-model="filter">
         <option value="all">Tous les statuts</option>
-        <option value="pending">En attente</option>
+        <option value="pending">À examiner</option>
+        <option value="accepted">Accepté — attente signature</option>
+        <option value="signed">Signé — attente paiement</option>
         <option value="deposit_paid">Acompte payé</option>
         <option value="active">Actif</option>
         <option value="declined">Refusé</option>
@@ -90,7 +96,9 @@ function statusLabel(s: AdminQuoteListItem['status']) {
           <td>{{ q.package }}</td>
           <td>{{ fmt(q.totalOneShot) }}</td>
           <td>{{ fmt(q.totalMonthly) }}/mois</td>
-          <td><UiTag :variant="statusVariant(q.status)">{{ statusLabel(q.status) }}</UiTag></td>
+          <td><UiTag :variant="statusVariant(q.status)">{{ statusLabel(q.status) }}</UiTag>
+            <UiTag v-if="isLinkExpired(q)" variant="danger">lien expiré</UiTag>
+          </td>
           <td class="text-muted">{{ new Date(q.createdAt).toLocaleDateString('fr-CA') }}</td>
         </tr>
         <tr v-if="filtered.length === 0">

@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import UiCard from '@/components/molecules/UiCard.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
+import UiButton from '@/components/atoms/UiButton.vue';
+import UiField from '@/components/atoms/UiField.vue';
 import { apiClient, call } from '@/api/client';
 import { formatMoney } from '@/i18n';
+import { usePackagesStore } from '@/stores/packages';
+import { centsToDollarsInput, dollarsToCents } from '@/utils/money';
+import type { PackageSlug, QuoteStatus } from '@/types';
+
+interface QuoteSignature {
+  id: number;
+  signerName: string;
+  signedAt: string;
+  ip: string | null;
+  invalidatedAt: string | null;
+  current: boolean;
+  hasPdf: boolean;
+}
 
 interface QuoteDetail {
   id: string;
-  package: string;
+  package: PackageSlug;
   clientName: string;
   clientCompany?: string;
   clientEmail: string;
@@ -17,24 +32,107 @@ interface QuoteDetail {
   projectDescription: string;
   totalOneShot: number;
   totalMonthly: number;
-  status: 'pending' | 'deposit_paid' | 'active' | 'declined' | 'cancelled';
+  status: QuoteStatus;
   createdAt: string;
   stripeCheckoutSessionId?: string;
   stripeSubscriptionId?: string;
+  adminMessage: string | null;
+  acceptedAt: string | null;
+  paymentLinkExpiresAt: string | null;
+  paymentLinkExpired: boolean;
+  signatures: QuoteSignature[];
 }
 
+const STATUS_LABELS: Record<QuoteStatus, string> = {
+  pending: 'À examiner',
+  accepted: 'Accepté — attente signature',
+  signed: 'Signé — attente paiement',
+  deposit_paid: 'Acompte payé',
+  active: 'Actif',
+  declined: 'Refusé',
+  cancelled: 'Annulé',
+};
+
 const route = useRoute();
+const packages = usePackagesStore();
 const detail = ref<QuoteDetail | null>(null);
 const loading = ref(true);
 
+const formPackage = ref<PackageSlug>('standard');
+const formOneShot = ref('');
+const formMonthly = ref('');
+const formMessage = ref('');
+const submitting = ref(false);
+const error = ref('');
+
+const reviewable = computed(() => !!detail.value && ['pending', 'accepted', 'signed'].includes(detail.value.status));
+const showExpiry = computed(() => !!detail.value && ['accepted', 'signed'].includes(detail.value.status));
+
+function fillForm(d: QuoteDetail) {
+  formPackage.value = d.package;
+  formOneShot.value = centsToDollarsInput(d.totalOneShot);
+  formMonthly.value = centsToDollarsInput(d.totalMonthly);
+  formMessage.value = d.adminMessage ?? '';
+}
+
 onMounted(async () => {
-  const res = await call<QuoteDetail>(() => apiClient.get(`/admin/quotes/${route.params.id}`));
+  const [res] = await Promise.all([
+    call<QuoteDetail>(() => apiClient.get(`/admin/quotes/${route.params.id}`)),
+    packages.ensureLoaded(),
+  ]);
   loading.value = false;
-  if (res.ok) detail.value = res.data;
+  if (res.ok) {
+    detail.value = res.data;
+    fillForm(res.data);
+  }
 });
+
+function onPackageChange() {
+  const std = packages.bySlug(formPackage.value);
+  if (!std) return;
+  formOneShot.value = centsToDollarsInput(std.oneShotPrice);
+  formMonthly.value = centsToDollarsInput(std.monthlyPrice);
+}
+
+async function submit(path: 'accept' | 'decline', body: Record<string, unknown>) {
+  submitting.value = true;
+  error.value = '';
+  const res = await call<QuoteDetail>(() => apiClient.post(`/admin/quotes/${route.params.id}/${path}`, body));
+  submitting.value = false;
+  if (res.ok) {
+    detail.value = res.data;
+    fillForm(res.data);
+  } else {
+    error.value = res.error;
+  }
+}
+
+async function accept() {
+  const totalOneShot = dollarsToCents(formOneShot.value);
+  const totalMonthly = dollarsToCents(formMonthly.value);
+  if (totalOneShot === null || totalMonthly === null) {
+    error.value = 'Les montants doivent être des nombres strictement positifs.';
+    return;
+  }
+  await submit('accept', {
+    package: formPackage.value,
+    totalOneShot,
+    totalMonthly,
+    message: formMessage.value.trim() || null,
+  });
+}
+
+async function decline() {
+  if (!window.confirm('Refuser ce devis ? Le client sera averti par courriel.')) return;
+  await submit('decline', { message: formMessage.value.trim() || null });
+}
 
 function fmt(cents: number) {
   return formatMoney(cents, 'fr');
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' });
 }
 </script>
 
@@ -44,7 +142,7 @@ function fmt(cents: number) {
     <template v-else-if="detail">
       <header>
         <h1 class="heading-section">Devis {{ detail.id.slice(0, 8) }}</h1>
-        <UiTag>{{ detail.status }}</UiTag>
+        <UiTag>{{ STATUS_LABELS[detail.status] }}</UiTag>
       </header>
 
       <UiCard padding="md">
@@ -63,11 +161,65 @@ function fmt(cents: number) {
           <strong>{{ detail.package }}</strong><br />
           {{ fmt(detail.totalOneShot) }} création — {{ fmt(detail.totalMonthly) }}/mois
         </p>
+        <template v-if="showExpiry">
+          <p v-if="detail.acceptedAt" class="text-muted">Accepté le {{ fmtDate(detail.acceptedAt) }}</p>
+          <p v-if="detail.paymentLinkExpiresAt" class="text-muted">
+            Lien valide jusqu'au {{ fmtDate(detail.paymentLinkExpiresAt) }}
+            <UiTag v-if="detail.paymentLinkExpired" variant="danger">lien expiré</UiTag>
+          </p>
+        </template>
+        <p v-if="detail.adminMessage" class="text-muted">Message envoyé : {{ detail.adminMessage }}</p>
       </UiCard>
 
       <UiCard padding="md">
         <h2>Brief projet</h2>
         <pre class="quote-admin-detail__brief">{{ detail.projectDescription }}</pre>
+      </UiCard>
+
+      <UiCard v-if="reviewable" padding="md">
+        <h2>{{ detail.status === 'pending' ? 'Examiner la demande' : 'Re-valider le devis' }}</h2>
+        <p v-if="detail.status === 'signed'" class="quote-admin-detail__warn" role="alert">
+          Attention : ce devis est signé. Le re-valider annule la signature et impose une nouvelle signature.
+        </p>
+        <form class="quote-admin-detail__form" @submit.prevent="accept">
+          <label class="quote-admin-detail__select">
+            <span>Forfait</span>
+            <select v-model="formPackage" data-test="package" @change="onPackageChange">
+              <option value="starter">Starter</option>
+              <option value="standard">Standard</option>
+              <option value="premium">Premium</option>
+            </select>
+          </label>
+          <label class="quote-admin-detail__select">
+            <span>Création ($ CAD)</span>
+            <input v-model="formOneShot" data-test="one-shot" type="text" inputmode="decimal" />
+          </label>
+          <label class="quote-admin-detail__select">
+            <span>Mensuel ($ CAD)</span>
+            <input v-model="formMonthly" data-test="monthly" type="text" inputmode="decimal" />
+          </label>
+          <UiField v-model="formMessage" type="textarea" label="Message au client (facultatif)" :rows="4" />
+          <p v-if="error" class="quote-admin-detail__error" role="alert">{{ error }}</p>
+          <div class="quote-admin-detail__actions">
+            <UiButton type="submit" data-test="accept" :loading="submitting" :disabled="submitting">
+              {{ detail.status === 'pending' ? 'Accepter' : 'Re-valider' }}
+            </UiButton>
+            <UiButton variant="outline" data-test="decline" :disabled="submitting" @click="decline">Refuser</UiButton>
+          </div>
+        </form>
+      </UiCard>
+
+      <UiCard v-if="detail.signatures.length > 0" padding="md">
+        <h2>Signatures</h2>
+        <ul class="quote-admin-detail__sigs">
+          <li v-for="s in detail.signatures" :key="s.id">
+            <strong>{{ s.signerName }}</strong>
+            <span class="text-muted"> — {{ fmtDate(s.signedAt) }} · IP {{ s.ip ?? '—' }}</span>
+            <UiTag v-if="s.current" variant="success">en vigueur</UiTag>
+            <UiTag v-else-if="s.invalidatedAt" variant="warn">annulée le {{ fmtDate(s.invalidatedAt) }}</UiTag>
+            <a v-if="s.hasPdf" :href="`/api/admin/quotes/${detail.id}/signatures/${s.id}/pdf`">Télécharger le PDF signé</a>
+          </li>
+        </ul>
       </UiCard>
 
       <UiCard v-if="detail.stripeCheckoutSessionId || detail.stripeSubscriptionId" padding="md">
@@ -111,6 +263,61 @@ function fmt(cents: number) {
     font-family: var(--font-body);
     font-size: var(--fs-base);
     color: var(--color-text-soft);
+  }
+
+  &__warn {
+    color: var(--color-warn);
+    margin-bottom: var(--space-3);
+  }
+
+  &__error {
+    color: var(--color-danger);
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  &__select {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--fs-sm);
+
+    select,
+    input {
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--color-bg);
+      color: var(--color-text);
+
+      &:focus {
+        outline: none;
+        border-color: var(--color-accent);
+      }
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  &__sigs {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+
+    a {
+      display: block;
+      color: var(--color-accent);
+    }
   }
 
   code {
