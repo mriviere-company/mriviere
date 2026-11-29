@@ -192,7 +192,7 @@ L'application le crée elle-même (0750) à la première signature si le dossier
 - [ ] Lancer la migration dans une **fenêtre calme** : un `INSERT` de devis concurrent pendant la conversion des UUID pourrait recevoir un identifiant à zéro octet sur un serveur non strict.
 - [ ] Savoir que **chaque devis existant reçoit un nouvel identifiant** : les anciens liens et les `quote_id` des metadata Stripe ne résolvent plus (ils ne résolvaient déjà pas : les ids étaient corrompus par un bogue d'écriture en octets bruts dans une colonne CHAR(36), corrigé dans cette branche).
 - [ ] `var/signed-quotes/` créé, inscriptible et sauvegardé : voir §6 (archive) et §14.
-- [ ] Exécuter la vérification Stripe en mode test (tâche 14 : parcours complet, première facture = acompte + premier mois) **avant** de passer en live ; vérifier aussi que chaque `Price` Stripe est en CAD et égal au mensuel du forfait (`docs/STRIPE.md` §2.2).
+- [ ] Exécuter la vérification Stripe en mode test (procédure : `docs/STRIPE.md` §9 ; parcours complet, première facture = acompte + premier mois) **avant** de passer en live ; vérifier aussi que chaque `Price` Stripe est en CAD et égal au mensuel du forfait (`docs/STRIPE.md` §2.2).
 - [ ] Faire relire les CGV (`config/legal/cgv.{fr,en}.json`) par Matthieu avant la mise en ligne : texte contractuel.
 
 

@@ -174,7 +174,7 @@ Dashboard → **Billing → Invoices → Create invoice** sur le customer exista
 
 Ajouter un endpoint admin `POST /api/admin/quotes/{id}/charge-balance` qui :
 1. Crée un `Stripe\Invoice` lié au customer
-2. Ajoute un `InvoiceItem` du montant restant
+2. Ajoute un `InvoiceItem` du montant restant (il s'agit du **solde**, pas de l'acompte, qui est une ligne de la session Checkout)
 3. Finalise la facture (`->finalizeInvoice()`)
 4. Met à jour le devis en `delivered` ou similaire
 

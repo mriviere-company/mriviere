@@ -26,7 +26,7 @@ Périmètre fonctionnel :
 - **Vitrine publique bilingue** (URLs canoniques en FR, locale persistée en `localStorage`) : accueil, forfaits (STARTER 399 $ + 29 $/mois, STANDARD 599 $ + 49 $/mois, PREMIUM 899 $ + 79 $/mois), profil, contact, devis multi-étapes, mentions légales, CGV.
 - **Devis structuré et validé avant paiement** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, **aucun paiement à l'envoi**. Matthieu accepte (forfait/montants modifiables + message) ou refuse depuis l'admin ; accepté → courriel avec lien sécurisé (30 jours) vers `/devis/paiement/{id}` (« Votre devis ») → signature électronique (case + nom saisi + signature tracée) → PDF signé envoyé et archivé → paiement Stripe Checkout en CAD.
 - **Réservation d'appel** (`CallbackRequest`) : modal accessible depuis l'accueil et la page contact, créneau via `<input type="datetime-local">`, e-mail facultatif, anti-spam honeypot.
-- **Stripe** : acompte 50 % intégré comme `invoice_item` à la première facture de l'abonnement mensuel (devise `cad`).
+- **Stripe** : acompte 50 % = ligne ponctuelle de la session Checkout (mode `subscription`), payée avec le premier mois de l'abonnement, après validation et signature du devis (devise `cad`).
 - **Back-office** (français uniquement, usage perso) : auth Symfony Security, dashboard, devis, messages contact, demandes d'appel, abonnements (lecture seule via API Stripe), édition du contenu profil.
 - **Super-admin / central dashboard** (`ManagedSite`) : pings JWT EdDSA vers les clones clients pour suivre leur santé. Voir `docs/CENTRAL_DASHBOARD_BRIEF.md`.
 
