@@ -378,7 +378,7 @@ Voir `.env` committed pour le squelette + `.env.local` (gitignored) pour les sec
 Variables critiques :
 - `DATABASE_URL` — MariaDB locale ou Hostinger
 - `APP_SECRET` — `openssl rand -base64 32`
-- `MAILER_DSN` — `null://null` en dev, `brevo+api://…` (API Brevo) en prod — voir `docs/DEPLOY.md` §4
+- `MAILER_DSN` — `null://null` en dev, `smtp://…@smtp-relay.brevo.com:587` (relais SMTP Brevo) en prod — voir `docs/DEPLOY.md` §4
 - `PUBLIC_BASE_URL` — utilisée dans les URLs Stripe et le sitemap
 - `STRIPE_*` — clés et IDs des Prices
 - `SUPER_ADMIN_ISSUER` — issuer du JWT EdDSA (URL central)

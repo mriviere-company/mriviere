@@ -71,19 +71,17 @@ APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup --no-interaction
 3. Récupérer config SMTP : `smtp.hostinger.com:465` SSL
 4. La boîte sert à **recevoir** (réponses clients, notifications admin). L'**envoi** passe par Brevo (ci-dessous).
 
-### Envoi des courriels — Brevo (API)
+### Envoi des courriels — Brevo (relais SMTP)
 
-Le site envoie via l'API HTTPS de Brevo (`symfony/brevo-mailer`) :
+Le site envoie via le relais SMTP de Brevo (aucun paquet supplémentaire, même configuration qu'Area) :
 
 ```ini
-MAILER_DSN=brevo+api://CLE_API_BREVO@default
+MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587
 ```
 
-- **IP autorisées** : si la restriction d'IP est active sur le compte Brevo (Sécurité → IP autorisées), y ajouter l'IP **sortante** du serveur, IPv4 **et** IPv6 (`curl -4 https://api.ipify.org` et `curl -6 https://api64.ipify.org` en SSH). Sinon chaque envoi est refusé (401 « unrecognised IP address ») et aucun courriel ne part.
+- **Identifiant et clé SMTP** : Brevo → *SMTP & API* → onglet *SMTP*. Identifiant au format `xxxxxxxxx@smtp-brevo.com` (le `@` s'écrit `%40` dans le DSN) ; clé `xsmtpsib-…` dédiée au site (une clé par site, révocable). Une **clé API** (`xkeysib-…`) ne fonctionne pas comme mot de passe SMTP.
 - **Domaine authentifié** dans Brevo (DKIM + DMARC dans la zone DNS hPanel) pour que `contact@rivierematthieu.com` soit un expéditeur valide et que les courriels n'arrivent pas en spam.
-- Test après configuration : `php bin/console mailer:test contact@rivierematthieu.com --env=prod`.
-
-Alternative SMTP Brevo (sans paquet) : `MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587`.
+- Test après configuration : `php bin/console mailer:test contact@rivierematthieu.com --from=contact@rivierematthieu.com --env=prod` (code de retour 0 = accepté par Brevo).
 
 ### Stripe webhook
 
@@ -156,7 +154,7 @@ APP_SECRET=GENERATE_WITH_OPENSSL_RAND_BASE64_32
 
 DATABASE_URL="mysql://uXXX_app:STRONG_PWD@srvXXX.hstgr.io:3306/uXXX_mriviere?serverVersion=10.11-MariaDB&charset=utf8mb4"
 
-MAILER_DSN=brevo+api://CLE_API_BREVO@default
+MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587
 
 PUBLIC_BASE_URL=https://www.rivierematthieu.com
 FROM_EMAIL=contact@rivierematthieu.com

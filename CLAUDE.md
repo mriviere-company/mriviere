@@ -349,7 +349,7 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 **Première mise en ligne** (manuel, à faire une fois) — `docs/DEPLOY.md` §1 à §12 :
 1. Création BD MariaDB + utilisateur dédié
 2. Upload SFTP (vendor/ inclus, sauf node_modules / var/cache / var/log / .git / tests)
-3. `cp .env.example .env.local` puis renseigner DATABASE_URL Hostinger, MAILER_DSN Brevo (API), STRIPE_*, APP_SECRET, PUBLIC_BASE_URL=https://rivierematthieu.com, SUPER_ADMIN_*
+3. `cp .env.example .env.local` puis renseigner DATABASE_URL Hostinger, MAILER_DSN Brevo (relais SMTP), STRIPE_*, APP_SECRET, PUBLIC_BASE_URL=https://rivierematthieu.com, SUPER_ADMIN_*
 4. `php8.4 bin/console doctrine:migrations:migrate --no-interaction --env=prod`
 5. `php8.4 bin/console doctrine:fixtures:load --append=false --env=prod` (1ère fois seulement)
 6. Stripe dashboard → webhook → URL `https://rivierematthieu.com/stripe/webhook` (`checkout.session.completed`, `customer.subscription.created`, `invoice.payment_failed`)
