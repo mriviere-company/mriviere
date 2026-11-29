@@ -242,7 +242,7 @@ php bin/console cache:clear --env=prod
 4. hPanel → **Bases de données → phpMyAdmin** → **Importer** → choisir le fichier
 5. Vérifier que toutes les tables sont créées
 
-⚠ Le compte admin créé par les fixtures a le mot de passe `change-me-in-prod`. **Le changer immédiatement** après le premier login (`/admin/login`) via `/admin/settings`. Ou mieux : générer un nouveau hash localement et faire un UPDATE SQL.
+⚠ Le compte admin créé par les fixtures (`ADMIN_EMAIL`) reçoit un mot de passe **aléatoire inconnu** (aucun mot de passe par défaut dans le code : le dépôt est public). Le définir juste après les fixtures, en SSH, avec la saisie masquée : `php bin/console app:admin:set-password contact@rivierematthieu.com --env=prod` (12 caractères minimum). La même commande sert à le changer plus tard ; l'admin n'a pas d'écran de changement de mot de passe.
 
 ---
 

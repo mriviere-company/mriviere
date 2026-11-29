@@ -96,7 +96,7 @@ npm run dev                     # frontend Vite http://localhost:5173
 
 Raccourci : `./start-local.sh` automatise les étapes ci-dessus.
 
-Compte admin de dev (créé par les fixtures) : `contact@rivierematthieu.com` / `change-me-in-prod` (à remplacer immédiatement en prod).
+Compte admin (créé par les fixtures) : `contact@rivierematthieu.com`, sans mot de passe connu par défaut. Définir le mot de passe avec `php bin/console app:admin:set-password contact@rivierematthieu.com` (saisie masquée), ou poser `ADMIN_INITIAL_PASSWORD` dans `.env.local` avant de charger les fixtures en dev.
 
 ---
 

@@ -155,6 +155,7 @@ src/
 ├── Command/            # app:health:check-all (cron 5 min), app:stats:sync-yesterday (cron 04h),
 │                       # app:packages:set-stripe-price (Price Stripe live d'un forfait)
 │                       # app:quotes:delete (supprime un devis de test ; sans argument : liste)
+│                       # app:admin:set-password (mot de passe admin, saisie masquée ; aucun mot de passe par défaut)
 ├── Config/             # Enums (PackageSlug, QuoteStatus, MessageStatus)
 ├── Controller/
 │   ├── Api/            # Endpoints publics (/api/packages, /api/quotes, /api/contact,
@@ -353,6 +354,7 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 3. `cp .env.example .env.local` puis renseigner DATABASE_URL Hostinger, MAILER_DSN Brevo (relais SMTP), STRIPE_*, APP_SECRET, PUBLIC_BASE_URL=https://rivierematthieu.com, SUPER_ADMIN_*
 4. `php8.4 bin/console doctrine:migrations:migrate --no-interaction --env=prod`
 5. `php8.4 bin/console doctrine:fixtures:load --append=false --env=prod` (1ère fois seulement)
+   puis `php8.4 bin/console app:admin:set-password contact@rivierematthieu.com --env=prod` (les fixtures ne posent aucun mot de passe connu)
 6. Stripe dashboard → webhook → URL `https://rivierematthieu.com/stripe/webhook` (`checkout.session.completed`, `customer.subscription.created`, `invoice.payment_failed`)
 7. SSL Let's Encrypt activé dans hPanel + vérifier `.htaccess` racine + `public/.htaccess` (HTTPS, CSP, HSTS)
 8. Créer `var/signed-quotes/` (ou le dossier de `SIGNED_QUOTES_DIR`) accessible en écriture par PHP (`chmod 750`) et l'inclure dans les **sauvegardes** — c'est l'archive légale des devis signés

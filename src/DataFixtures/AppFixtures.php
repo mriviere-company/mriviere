@@ -24,7 +24,11 @@ final class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $admin = new AdminUser($_ENV['ADMIN_EMAIL'] ?? 'contact@rivierematthieu.com');
-        $admin->setPassword($this->hasher->hashPassword($admin, 'change-me-in-prod'));
+        // No default password in the code (the repository is public): ADMIN_INITIAL_PASSWORD
+        // if set (e.g. in .env.local for dev), otherwise a random one nobody knows —
+        // then run `php bin/console app:admin:set-password <email>`.
+        $initial = trim((string) ($_ENV['ADMIN_INITIAL_PASSWORD'] ?? ''));
+        $admin->setPassword($this->hasher->hashPassword($admin, $initial !== '' ? $initial : bin2hex(random_bytes(24))));
         $manager->persist($admin);
 
         $packages = $this->createPackages();
