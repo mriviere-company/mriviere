@@ -8,6 +8,7 @@ use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Repository\QuoteRepository;
 use App\Service\MailerService;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Stripe\Event;
@@ -73,34 +74,40 @@ final class StripeWebhookController extends AbstractController
             return;
         }
 
-        $previousStatus = $quote->getStatus();
         $subscriptionId = is_string($session->subscription ?? null) ? $session->subscription : null;
         $customerId = is_string($session->customer ?? null) ? $session->customer : null;
 
-        if (in_array($previousStatus, [QuoteStatus::DepositPaid, QuoteStatus::Active], true)) {
-            $isReplay = $sessionId === $quote->getStripeCheckoutSessionId()
-                || ($subscriptionId !== null && $subscriptionId === $quote->getStripeSubscriptionId());
-            if (!$isReplay) {
-                $this->alertUnexpectedPayment($quote, $previousStatus, $sessionId, $customerId, $subscriptionId);
+        // Read-decide-write under a row lock: a concurrent delivery of the same event (Stripe retries)
+        // waits here, then sees the recorded payment and is treated as a replay.
+        $unexpectedFrom = $this->em->wrapInTransaction(function () use ($quote, $sessionId, $subscriptionId, $customerId): ?QuoteStatus {
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+            $previousStatus = $quote->getStatus();
+
+            if (in_array($previousStatus, [QuoteStatus::DepositPaid, QuoteStatus::Active], true)) {
+                // Already paid: the same session (or subscription) is a replay; another one is a second payment,
+                // flagged without touching the recorded status or Stripe ids.
+                $isReplay = $sessionId === $quote->getStripeCheckoutSessionId()
+                    || ($subscriptionId !== null && $subscriptionId === $quote->getStripeSubscriptionId());
+
+                return $isReplay ? null : $previousStatus;
             }
 
-            return;
-        }
+            $quote->setStatus(QuoteStatus::DepositPaid);
+            if ($subscriptionId !== null) {
+                $quote->setStripeSubscriptionId($subscriptionId);
+            }
+            if ($customerId !== null) {
+                $quote->setStripeCustomerId($customerId);
+            }
+            $this->em->flush();
 
-        $quote->setStatus(QuoteStatus::DepositPaid);
-        if ($subscriptionId !== null) {
-            $quote->setStripeSubscriptionId($subscriptionId);
-        }
-        if ($customerId !== null) {
-            $quote->setStripeCustomerId($customerId);
-        }
-        $this->em->flush();
+            return $previousStatus === QuoteStatus::Signed ? null : $previousStatus;
+        });
 
-        if ($previousStatus === QuoteStatus::Signed) {
-            return;
+        // After commit: the alert never holds the lock nor reports an unrecorded payment.
+        if ($unexpectedFrom !== null) {
+            $this->alertUnexpectedPayment($quote, $unexpectedFrom, $sessionId, $customerId, $subscriptionId);
         }
-
-        $this->alertUnexpectedPayment($quote, $previousStatus, $sessionId, $customerId, $subscriptionId);
     }
 
     private function alertUnexpectedPayment(Quote $quote, QuoteStatus $previousStatus, string $sessionId, ?string $customerId, ?string $subscriptionId): void

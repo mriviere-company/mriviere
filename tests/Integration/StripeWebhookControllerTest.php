@@ -8,6 +8,7 @@ use App\Config\PackageSlug;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
+use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -76,6 +77,25 @@ final class StripeWebhookControllerTest extends WebTestCase
         self::assertEmailCount(0);
     }
 
+    /** Two deliveries of the same event must not both read the pre-payment status. */
+    public function testCheckoutCompletedLocksTheQuoteRow(): void
+    {
+        $quote = $this->quote(true);
+        $this->client->enableProfiler();
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        $profile = $this->client->getProfile();
+        self::assertNotFalse($profile);
+        $collector = $profile->getCollector('db');
+        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $locking = array_filter(
+            $collector->getQueries()['default'] ?? [],
+            static fn (array $query): bool => (bool) preg_match('/\bFROM quotes\b.*\bFOR UPDATE\b/is', (string) $query['sql']),
+        );
+        self::assertNotEmpty($locking, 'The quote row must be read with SELECT … FOR UPDATE.');
+    }
+
     public function testPendingQuotePaymentIsRecordedWithAlert(): void
     {
         $quote = $this->quote(false);
@@ -135,6 +155,18 @@ final class StripeWebhookControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    public function testReplayMatchedBySubscriptionOnlyIsIgnored(): void
+    {
+        $quote = $this->quote(true);
+        $quote->setStatus(QuoteStatus::DepositPaid)->setStripeSubscriptionId('sub_123');
+        $this->em()->flush();
+        $this->post('cs_other_session_same_subscription', (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::DepositPaid, $this->reload($quote)->getStatus());
         self::assertEmailCount(0);
     }
 
