@@ -49,6 +49,15 @@ class EmailRecipient
     public function getUnsubscribedAt(): ?\DateTimeImmutable { return $this->unsubscribedAt; }
     public function isUnsubscribed(): bool { return $this->unsubscribedAt !== null; }
 
+    /**
+     * The person asked for a quote again through the public form after opting out: the new
+     * email carries a working link again, and a new confirmation records a new date.
+     */
+    public function resubscribe(): void
+    {
+        $this->unsubscribedAt = null;
+    }
+
     /** True only the first time: a second confirmation keeps the original date. */
     public function unsubscribe(\DateTimeImmutable $now): bool
     {

@@ -80,4 +80,23 @@ final class UnsubscribeListTest extends KernelTestCase
         self::assertEquals(new \DateTimeImmutable('2026-12-01 10:00'), $recipient->getUnsubscribedAt());
         self::assertTrue($recipient->isUnsubscribed());
     }
+
+    public function testAWebRequestAfterOptingOutReopensTheLink(): void
+    {
+        $recipient = $this->unsubscribed('marie@exemple.ca', '-1 day');
+
+        $this->list->linkFor($this->quote('marie@exemple.ca')); // web request made after the opt-out
+
+        self::assertFalse($recipient->isUnsubscribed(), 'the new email must carry a working link');
+        self::assertTrue($recipient->unsubscribe(new \DateTimeImmutable()), 'a second opt-out is recorded');
+        self::assertNotNull($this->list->blockedSince($this->quote('marie@exemple.ca', QuoteOrigin::Phone)));
+    }
+
+    public function testLinkForRefusesABlockedQuote(): void
+    {
+        $this->unsubscribed('marie@exemple.ca', '-1 day');
+
+        $this->expectException(\LogicException::class);
+        $this->list->linkFor($this->quote('marie@exemple.ca', QuoteOrigin::Phone));
+    }
 }

@@ -7,7 +7,7 @@ import UiField from '@/components/atoms/UiField.vue';
 import { apiClient } from '@/api/client';
 import { usePackagesStore } from '@/stores/packages';
 import { centsToDollarsInput, dollarsToCents } from '@/utils/money';
-import { parsePrefill, takePendingPrefill } from '@/utils/quotePrefill';
+import { parsePrefill, sessionStore, takePendingPrefill } from '@/utils/quotePrefill';
 import type { PackageSlug } from '@/types';
 
 /** Phone quote: created already validated, emailed with the sign-and-pay link (spec §6.1–6.2). */
@@ -36,19 +36,10 @@ function onPackageChange(): void {
   monthly.value = centsToDollarsInput(std.monthlyPrice);
 }
 
-function sessionStore(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 onMounted(async () => {
+  // The router guard already moved `#prefill=` out of the URL (stripPrefill) into session storage.
   const storage = sessionStore();
   const hash = storage ? takePendingPrefill(window.location, storage) : window.location.hash;
-  // The contact details must not stay in the address bar nor in the history entry.
-  if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
   const prefill = parsePrefill(hash);
   company.value = prefill.company ?? '';
   name.value = prefill.name ?? '';

@@ -139,7 +139,10 @@ async function accept() {
 }
 
 async function decline() {
-  if (!window.confirm('Refuser ce devis ? Le client sera averti par courriel.')) return;
+  const question = detail.value?.origin === 'phone'
+    ? 'Clore ce devis par téléphone ? Aucun courriel ne sera envoyé au client.'
+    : 'Refuser ce devis ? Le client sera averti par courriel (sauf s\'il s\'est désabonné).';
+  if (!window.confirm(question)) return;
   await submit('decline', { message: formDeclineMessage.value.trim() || null });
 }
 

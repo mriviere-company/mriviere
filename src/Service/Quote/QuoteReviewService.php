@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Quote;
 
+use App\Config\QuoteOrigin;
 use App\Entity\Package;
 use App\Entity\Quote;
 use App\Repository\QuoteSignatureRepository;
@@ -67,6 +68,12 @@ final readonly class QuoteReviewService
             $this->checkout->cancelOpenSession($quote);
             $this->em->flush();
         });
+
+        // A phone quote is closed silently (the prospect said no on the phone: « je ne peux pas
+        // donner suite à votre demande » would be wrong), and an address that opted out gets nothing.
+        if ($quote->getOrigin() === QuoteOrigin::Phone || $this->unsubscribe->blockedSince($quote) !== null) {
+            return;
+        }
 
         try {
             $this->mailer->sendQuoteDeclined($quote);

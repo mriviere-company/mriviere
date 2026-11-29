@@ -338,4 +338,29 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         $mine = array_values(array_filter($list['quotes'], static fn (array $i) => $i['id'] === (string) $q->getId()));
         self::assertTrue($mine[0]['clientUnsubscribed']);
     }
+
+    public function testDecliningAPhoneQuoteSendsNoEmail(): void
+    {
+        $q = $this->makeQuote(QuoteStatus::Accepted);
+        $q->setOrigin(QuoteOrigin::Phone);
+        static::getContainer()->get('doctrine')->getManager()->flush();
+
+        $body = $this->post($q, 'decline', []);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('declined', $body['status']);
+        self::assertEmailCount(0);
+    }
+
+    public function testDecliningAQuoteOfAnUnsubscribedAddressSendsNoEmail(): void
+    {
+        $q = $this->makeQuote();
+        $this->unsubscribe('client@example.com', '+1 hour'); // request predates the opt-out: blocked
+
+        $body = $this->post($q, 'decline', []);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('declined', $body['status']);
+        self::assertEmailCount(0);
+    }
 }

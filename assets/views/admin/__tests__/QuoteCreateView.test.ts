@@ -44,9 +44,9 @@ describe('QuoteCreateView', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('prefills from the fragment, then removes it from the address bar', async () => {
-    const hash = fragment({ v: 1, company: 'Salon Exemple', name: 'Marie Test', email: 'marie@exemple.ca', phone: '4505550100', locale: 'en' });
-    window.history.replaceState(null, '', `/admin/quotes/new${hash}`);
+  it('prefills from the value the router kept, without touching the history itself', async () => {
+    sessionStorage.setItem('mriviere.admin.prefill', fragment({ v: 1, company: 'Salon Exemple', name: 'Marie Test', email: 'marie@exemple.ca', phone: '4505550100', locale: 'en' }));
+    window.history.replaceState(null, '', '/admin/quotes/new');
     const replace = vi.spyOn(window.history, 'replaceState');
     get.mockResolvedValue({ data: { packages } });
     setActivePinia(createPinia());
@@ -58,7 +58,8 @@ describe('QuoteCreateView', () => {
     expect(value(w, 'email')).toBe('marie@exemple.ca');
     expect(value(w, 'phone')).toBe('4505550100');
     expect(value(w, 'locale')).toBe('en');
-    expect(replace).toHaveBeenCalledWith(null, '', '/admin/quotes/new');
+    expect(replace).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('mriviere.admin.prefill')).toBeNull();
   });
 
   it('resets the amounts to the chosen package prices', async () => {

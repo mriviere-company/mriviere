@@ -162,3 +162,22 @@ describe('QuoteDetailView phone quotes and unsubscribed addresses', () => {
     expect(w.find('[data-test="mail-failed"]').exists()).toBe(true);
   });
 });
+
+describe('QuoteDetailView closing a phone quote', () => {
+  beforeEach(() => {
+    get.mockReset();
+    post.mockReset();
+    route.query = {};
+  });
+
+  it('says no email will be sent before closing a phone quote', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const w = await setup(detail({ origin: 'phone', status: 'accepted' }));
+
+    await w.get('button[data-test="decline"]').trigger('click');
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Aucun courriel'));
+    expect(post).not.toHaveBeenCalled();
+  });
+});

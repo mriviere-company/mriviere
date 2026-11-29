@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PREFILL_STORAGE_KEY, loginRedirect, parsePrefill, takePendingPrefill } from '../quotePrefill';
+import { PREFILL_STORAGE_KEY, loginRedirect, parsePrefill, stripPrefill, takePendingPrefill } from '../quotePrefill';
 
 /** Same encoding as the prospecting tool: base64url of the UTF-8 JSON, without « = ». */
 function fragment(payload: unknown): string {
@@ -60,5 +60,21 @@ describe('pending prefill across the login page', () => {
     expect(loginRedirect({ fullPath: '/admin/quotes?x=1', hash: '' }, sessionStorage))
       .toEqual({ name: 'admin-login', query: { redirect: '/admin/quotes?x=1' } });
     expect(sessionStorage.getItem(PREFILL_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('stripPrefill (logged-in path)', () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it('moves the fragment to session storage and re-navigates without it, replacing the entry', () => {
+    const target = stripPrefill({ path: '/admin/quotes/new', query: {}, hash: '#prefill=abc' }, sessionStorage);
+
+    expect(target).toEqual({ path: '/admin/quotes/new', query: {}, hash: '', replace: true });
+    expect(sessionStorage.getItem(PREFILL_STORAGE_KEY)).toBe('#prefill=abc');
+  });
+
+  it('does nothing without a prefill fragment', () => {
+    expect(stripPrefill({ path: '/admin/quotes', query: {}, hash: '' }, sessionStorage)).toBeNull();
+    expect(stripPrefill({ path: '/admin/quotes', query: {}, hash: '#section' }, sessionStorage)).toBeNull();
   });
 });

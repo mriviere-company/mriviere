@@ -2,7 +2,7 @@ import { nextTick } from 'vue';
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { i18n, setLocale, type AppLocale } from '@/i18n';
-import { loginRedirect } from '@/utils/quotePrefill';
+import { loginRedirect, sessionStore, stripPrefill } from '@/utils/quotePrefill';
 
 export const supportsViewTransitions =
   typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
@@ -108,7 +108,9 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth) {
     const auth = useAuthStore();
     if (!auth.user) await auth.fetchMe();
-    if (!auth.user) return loginRedirect(to, window.sessionStorage);
+    if (!auth.user) return loginRedirect(to, sessionStore());
+    const withoutPrefill = stripPrefill(to, sessionStore());
+    if (withoutPrefill) return withoutPrefill;
   }
   return true;
 });

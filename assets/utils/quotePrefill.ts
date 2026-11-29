@@ -58,13 +58,38 @@ export function takePendingPrefill(location: Pick<Location, 'hash'>, storage: St
 }
 
 /** Login redirect of the admin guard: the prefill fragment is kept in session storage, never in the URL. */
-export function loginRedirect(to: { fullPath: string; hash: string }, storage: Storage): { name: 'admin-login'; query: { redirect: string } } {
+export function loginRedirect(to: { fullPath: string; hash: string }, storage: Storage | null): { name: 'admin-login'; query: { redirect: string } } {
   if (to.hash.startsWith(PREFIX)) {
     try {
-      storage.setItem(PREFILL_STORAGE_KEY, to.hash);
+      storage?.setItem(PREFILL_STORAGE_KEY, to.hash);
     } catch {
       /* storage unavailable: the form simply opens empty */
     }
   }
   return { name: 'admin-login', query: { redirect: to.fullPath.split('#')[0] } };
+}
+
+/**
+ * Logged-in path of the admin guard: a URL carrying `#prefill=` is re-navigated without it
+ * (`replace: true`, so neither the address bar nor the history entry keeps the contact
+ * details), the fragment being handed to the page through session storage. Done in the
+ * router rather than with history.replaceState, which Vue Router would overwrite later.
+ */
+export function stripPrefill<Q>(to: { path: string; query: Q; hash: string }, storage: Storage | null): { path: string; query: Q; hash: ''; replace: true } | null {
+  if (!to.hash.startsWith(PREFIX)) return null;
+  try {
+    storage?.setItem(PREFILL_STORAGE_KEY, to.hash);
+  } catch {
+    /* storage unavailable: the form opens empty, the fragment is still dropped */
+  }
+  return { path: to.path, query: to.query, hash: '', replace: true };
+}
+
+/** `window.sessionStorage`, or null when the browser refuses access to it. */
+export function sessionStore(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
