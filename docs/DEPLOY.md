@@ -182,6 +182,20 @@ L'application le crée elle-même (0750) à la première signature si le dossier
 
 ## 7. Initialiser la base de données
 
+### Mise en production de la validation des devis
+
+À faire **avant** de lancer les migrations de la branche `feature/devis-validation` (migration `Version20261128000100` : convertit `quotes.id` et `quote_signatures.quote_id` en `BINARY(16)`) :
+
+- [ ] **Sauvegarder** les tables `quotes` et `quote_signatures` (`mysqldump` de ces tables, ou export hPanel).
+- [ ] **MariaDB ≥ 10.10 obligatoire** : la migration utilise `RANDOM_BYTES`. Vérifier avec `SELECT VERSION();`.
+- [ ] Vérifier `SELECT @@innodb_force_primary_key;` → doit être **OFF** (`0`).
+- [ ] Lancer la migration dans une **fenêtre calme** : un `INSERT` de devis concurrent pendant la conversion des UUID pourrait recevoir un identifiant à zéro octet sur un serveur non strict.
+- [ ] Savoir que **chaque devis existant reçoit un nouvel identifiant** : les anciens liens et les `quote_id` des metadata Stripe ne résolvent plus (ils ne résolvaient déjà pas : les ids étaient corrompus par un bogue d'écriture en octets bruts dans une colonne CHAR(36), corrigé dans cette branche).
+- [ ] `var/signed-quotes/` créé, inscriptible et sauvegardé : voir §6 (archive) et §14.
+- [ ] Exécuter la vérification Stripe en mode test (tâche 14 : parcours complet, première facture = acompte + premier mois) **avant** de passer en live ; vérifier aussi que chaque `Price` Stripe est en CAD et égal au mensuel du forfait (`docs/STRIPE.md` §2.2).
+- [ ] Faire relire les CGV (`config/legal/cgv.{fr,en}.json`) par Matthieu avant la mise en ligne : texte contractuel.
+
+
 ### Si tu as un accès SSH
 
 ```bash

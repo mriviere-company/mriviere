@@ -1,21 +1,26 @@
 # Configuration Stripe — pattern acompte + abonnement (Canada)
 
-> Le projet utilise Stripe Checkout en mode `subscription` avec un acompte
-> 50 % ajouté à la première facture comme `InvoiceItem`. Compte Stripe **Canada**,
-> devise **CAD** partout.
+> Le projet utilise Stripe Checkout en mode `subscription`. L'acompte 50 % est une
+> **ligne ponctuelle** (`price_data` sans récurrence) de la session Checkout, payée
+> avec le premier mois. Compte Stripe **Canada**, devise **CAD** partout.
 
 ---
 
 ## 1. Vue d'ensemble
 
-Pour chaque commande client :
+Pour chaque devis :
 
-1. Le client soumet `/api/quotes` avec un `Quote` choisi (STARTER/STANDARD/PREMIUM).
-2. Côté serveur, on crée un **Stripe Customer** (implicite via Checkout) puis une **Stripe Checkout Session** en mode `subscription` avec uniquement le `Price` mensuel correspondant.
-3. Le client paie son premier mois via la Checkout Session.
-4. Le webhook `checkout.session.completed` détecte le paiement réussi, lit `metadata.deposit_cents` et appelle `addDepositInvoiceItem()` qui crée un **InvoiceItem** (currency `cad`) lié au customer + à la subscription.
-5. Stripe ajoute automatiquement cet `InvoiceItem` à la **première facture** de la subscription (qui n'est pas encore finalisée à ce moment).
-6. La première facture devient donc : `[acompte 50 % création]` + `[premier mois récurrent]`. Les factures suivantes ne contiennent que le récurrent.
+1. Le client envoie une demande (`POST /api/quotes`) : **aucun paiement, aucune session Stripe**.
+2. Matthieu accepte le devis (éventuellement avec un autre forfait / d'autres montants et un message) ou le refuse. À l'acceptation, le client reçoit un courriel avec un lien sécurisé (30 jours) vers `/devis/paiement/{id}`.
+3. Le client relit le devis et le signe (case + nom saisi + signature tracée) : un PDF signé (devis + CGV + bloc de preuve) est envoyé par courriel et archivé. Le devis passe à `signed`.
+4. Seulement alors, `QuoteCheckoutService` ouvre une **Checkout Session** `mode=subscription` (`CheckoutSessionParams`) avec **deux lignes** :
+   - le mensuel (récurrent) : le `Price` du forfait **uniquement si** le mensuel du devis égale le mensuel standard du forfait, sinon `price_data` avec le montant personnalisé ;
+   - l'acompte 50 % de la création : ligne **ponctuelle** `price_data` (CAD), montant = `Quote::getDepositCents()`.
+5. Le client paie. La première facture contient donc `[acompte 50 %]` + `[premier mois]`, payés ensemble. Les mensualités suivantes sont prélevées à la **date anniversaire** de ce paiement.
+6. Le webhook `checkout.session.completed` marque le devis `deposit_paid`. Aucun `InvoiceItem` n'est créé par le webhook.
+7. Le solde de 50 % de la création est facturé **à la livraison** (voir §5).
+
+> Ancienne approche (abandonnée) : le webhook ajoutait l'acompte comme `InvoiceItem` rattaché à la subscription. Stripe l'attachait alors à la **deuxième** facture, pas à la première. La ligne ponctuelle dans la session corrige ce défaut.
 
 Référence Stripe officielle : « Subscriptions with one-time setup fees » (`https://stripe.com/docs/billing/subscriptions/setup-fees`).
 
@@ -50,6 +55,8 @@ Paramètres exacts pour chaque Price :
 
 Pour qu'un Price ID soit pris en compte par les forfaits existants, il faut soit recharger les fixtures (`./start-local.sh --reset-db` en local), soit faire un `UPDATE packages SET stripe_monthly_price_id = '...' WHERE slug = 'starter'`.
 
+> ⚠ **Chaque `Price` Stripe de forfait doit être en CAD et égal à `Package.monthlyPriceCents`** (29 / 49 / 79 $). Le `Price` est utilisé tel quel quand le mensuel du devis est le mensuel standard du forfait : s'il diffère du montant en base, Stripe facture un autre montant que celui affiché et signé par le client. Vérifier après toute modification de prix.
+
 ### 2.3 Acomptes : pas de Price à créer
 
 Les acomptes 50 % ne sont **pas** des Prices Stripe. Ils sont calculés côté serveur :
@@ -60,7 +67,7 @@ Les acomptes 50 % ne sont **pas** des Prices Stripe. Ils sont calculés côté s
 | STANDARD | 599 $ CAD | **299,50 $** |
 | PREMIUM | 899 $ CAD | **449,50 $** |
 
-L'acompte est ajouté à la première facture comme `InvoiceItem` à la volée par `StripeService::addDepositInvoiceItem()` avec la description « Acompte 50 % — création STARTER » (ou autre nom de forfait).
+L'acompte est une ligne ponctuelle `price_data` de la Checkout Session (construite par `CheckoutSessionParams`), à `Quote::getDepositCents()` = `round(total de la création / 2)`. Avec des montants personnalisés ou des options, l'acompte peut varier ; il est affiché avec les cents quand ils sont non nuls.
 
 ---
 
@@ -72,7 +79,7 @@ Dashboard Stripe → **Developers → Webhooks → Add endpoint** :
 
 - **Endpoint URL** : `https://www.rivierematthieu.com/stripe/webhook`
 - **Events** :
-  - `checkout.session.completed` — déclenche la création de l'`InvoiceItem` acompte + marque le devis `deposit_paid`
+  - `checkout.session.completed` — marque le devis `deposit_paid` (si le devis était `signed`) ; tout autre statut = paiement inattendu : enregistré + courriel d'alerte à Matthieu, **jamais** de remboursement automatique ; les rejeux sont ignorés
   - `customer.subscription.created` — lie le `subscription_id` au devis et passe en `active`
   - `invoice.payment_failed` — log seulement (pour le moment)
 
@@ -114,47 +121,25 @@ Les événements simulés portent le bon format de signature, ils passeront le `
 
 ## 4. Côté code Symfony
 
-### 4.1 Création de la session (`StripeService::createCheckoutSession`)
+### 4.1 Création de la session (`CheckoutSessionParams::build` via `StripeService`)
+
+Résumé (voir `src/Service/Payment/CheckoutSessionParams.php`) :
 
 ```php
-$this->client->checkout->sessions->create([
-    'mode' => 'subscription',
-    'customer_email' => $quote->getClientEmail(),
-    'client_reference_id' => (string) $quote->getId(),
-    'line_items' => [
-        ['price' => $monthlyPriceId, 'quantity' => 1],
-    ],
-    'subscription_data' => [
-        'metadata' => [
-            'quote_id' => (string) $quote->getId(),
-            'package' => $quote->getPackage()->getSlug()->value,
-        ],
-    ],
-    'metadata' => [
-        'quote_id' => (string) $quote->getId(),
-        'deposit_cents' => (string) $depositCents,
-        'package' => $quote->getPackage()->getSlug()->value,
-    ],
-    'success_url' => $this->publicBaseUrl . '/devis/confirmation/' . $quote->getId(),
-    'cancel_url' => $this->publicBaseUrl . '/devis?cancelled=1',
-]);
+'mode' => 'subscription',
+'line_items' => [
+    $monthly,  // 'price' => stripeMonthlyPriceId, OU 'price_data' (recurring month, cad) si montant personnalisé
+    $deposit,  // 'price_data' => ['currency' => 'cad', 'unit_amount' => $quote->getDepositCents(), ...] — ponctuel
+],
+'metadata' => ['quote_id' => ..., 'package' => ...],
+'subscription_data' => ['metadata' => ...],
 ```
 
-Le `metadata.deposit_cents` est ce qui permet au webhook de retrouver le montant à facturer en plus.
+Une seule session ouverte par devis : réutilisée tant qu'elle est valide, expirée au refus et à la re-validation. Un devis non `signed` ne peut pas ouvrir de session.
 
-### 4.2 Ajout de l'`InvoiceItem` (`StripeService::addDepositInvoiceItem`)
+### 4.2 Pas d'`InvoiceItem`
 
-```php
-$this->client->invoiceItems->create([
-    'customer' => $customerId,
-    'subscription' => $subscriptionId,
-    'amount' => $depositCents,
-    'currency' => 'cad',
-    'description' => sprintf('Acompte 50 %% — création %s', $packageName),
-]);
-```
-
-L'`InvoiceItem` est rattaché à la **subscription** (pas seulement au customer), ce qui garantit qu'il sera consommé par la **prochaine facture** de cette subscription — qui est la première, encore non finalisée à ce moment.
+Le webhook n'ajoute plus rien à la facture : tout est dans la session Checkout.
 
 ### 4.3 Webhook handler (extrait)
 
@@ -239,16 +224,27 @@ Si tu veux pouvoir tester sans carter de vraies sommes après mise en prod, gard
 
 ## 8. Pièges connus
 
-- **Currency casing** : Stripe attend `'cad'` minuscule, pas `'CAD'`. Vérifié dans `addDepositInvoiceItem`.
+- **Currency casing** : Stripe attend `'cad'` minuscule, pas `'CAD'`. Toutes les lignes (`price_data`) utilisent `'cad'`.
 - **Le `customer_email` dans Checkout Session ne crée pas le customer immédiatement** — il est créé quand la session est complétée. Donc avant le webhook `checkout.session.completed`, on n'a pas de `customer_id` dans le devis.
 - **`subscription` field dans la session** : accessible après complétion seulement. Avant ça, le devis a juste le `checkout_session_id`.
-- **`metadata` est limité à 50 keys et 500 chars par valeur**. On en utilise 3, donc OK.
-- **Les `InvoiceItem` doivent être créés AVANT la finalisation de la première facture**. Stripe finalise la facture dans les secondes après `customer.subscription.created`. Notre webhook traite `checkout.session.completed` qui arrive AVANT — donc on a le temps. Mais si une lenteur réseau empêche notre webhook de répondre dans les ~5 sec, on peut rater le coche. Solution : ajouter un retry. Actuellement non implémenté.
+- **`metadata` est limité à 50 keys et 500 chars par valeur**. On en utilise 2, donc OK.
 - **Les remboursements partiels** sont possibles via le dashboard Stripe mais ne sont pas reflétés automatiquement dans le devis (le statut reste `deposit_paid`). À gérer manuellement si nécessaire.
 
 ---
 
-## 9. Logs et débogage
+## 9. Procédure de test (mode test Stripe)
+
+1. Clés `sk_test_…`, Prices test en CAD égaux à `monthlyPriceCents`, `stripe listen --forward-to localhost:8000/stripe/webhook` et `STRIPE_WEBHOOK_SECRET` du CLI.
+2. Envoyer une demande sur `/devis`, l'accepter depuis l'admin, ouvrir le lien du courriel, signer.
+3. Payer avec la carte `4242 4242 4242 4242`.
+4. Vérifier dans le Dashboard Stripe (mode test) : la **première facture** contient **deux lignes** (acompte 50 % + premier mois) pour le total affiché sur la page ; la subscription renouvelle à la date anniversaire ; devise CAD.
+5. Vérifier que le devis passe à `deposit_paid`.
+6. Cas inattendus : rejouer l'événement (`stripe events resend`) → ignoré ; payer un devis non signé → alerte courriel, pas de remboursement.
+7. Refaire avec un devis accepté à montants/forfait modifiés (mensuel personnalisé → `price_data`).
+
+---
+
+## 10. Logs et débogage
 
 `StripeWebhookController` log via Monolog (channel `request`). En cas de souci, vérifier `var/log/prod.log`.
 

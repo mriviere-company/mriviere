@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-28",
+  "version": "2026-11-28.1",
   "intro": "Applicables à toute commande passée auprès de Matthieu Rivière, travailleur autonome au Québec (Canada), via le site rivierematthieu.com.",
   "sections": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "title": "3. Paiement",
-      "body": "Un acompte de 50 % est dû à la commande, prélevé via Stripe au moment de la signature. Le solde est facturé à la livraison du site. L'abonnement mensuel est prélevé le 1ᵉʳ de chaque mois et inclut la première mensualité dans la première facture."
+      "body": "Après validation et signature du devis, l'acompte de 50 % de la création et la première mensualité sont payés ensemble en ligne, via Stripe. Les mensualités suivantes sont prélevées à la date anniversaire de ce paiement. Le solde de la création (50 %) est facturé à la livraison du site."
     },
     {
       "title": "4. Délais",

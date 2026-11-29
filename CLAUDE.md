@@ -16,7 +16,7 @@ Stack :
 | Architecture back | Symfony orienté **SOLID** : controllers fins, services à responsabilité unique, DTOs validés, repositories Doctrine, dépendances injectées par interface quand pertinent |
 | Build | `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets uniquement, pas de templating Twig pour la SPA) |
 | Styles | SCSS + CSS custom properties (zéro framework CSS externe), **mobile-first** |
-| Paiement | Stripe Checkout (mode `subscription` + `add_invoice_items` pour l'acompte) — devise **CAD ($)** |
+| Paiement | Stripe Checkout (mode `subscription` ; acompte 50 % en ligne ponctuelle de la session) — devise **CAD ($)** |
 | PDF | `dompdf/dompdf` 3 — gabarits Twig `templates/pdf/` (devis signé), police DejaVu Sans embarquée, `isRemoteEnabled=false` |
 | Hébergement | Hostinger mutualisé (PHP + MariaDB) |
 | Tests | PHPUnit 11, Vitest 2, Playwright |
@@ -24,7 +24,7 @@ Stack :
 Périmètre fonctionnel :
 
 - **Vitrine publique bilingue** (URLs canoniques en FR, locale persistée en `localStorage`) : accueil, forfaits (STARTER 399 $ + 29 $/mois, STANDARD 599 $ + 49 $/mois, PREMIUM 899 $ + 79 $/mois), profil, contact, devis multi-étapes, mentions légales, CGV.
-- **Devis structuré** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, redirection Stripe Checkout en CAD.
+- **Devis structuré et validé avant paiement** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, **aucun paiement à l'envoi**. Matthieu accepte (forfait/montants modifiables + message) ou refuse depuis l'admin ; accepté → courriel avec lien sécurisé (30 jours) vers `/devis/paiement/{id}` (« Votre devis ») → signature électronique (case + nom saisi + signature tracée) → PDF signé envoyé et archivé → paiement Stripe Checkout en CAD.
 - **Réservation d'appel** (`CallbackRequest`) : modal accessible depuis l'accueil et la page contact, créneau via `<input type="datetime-local">`, e-mail facultatif, anti-spam honeypot.
 - **Stripe** : acompte 50 % intégré comme `invoice_item` à la première facture de l'abonnement mensuel (devise `cad`).
 - **Back-office** (français uniquement, usage perso) : auth Symfony Security, dashboard, devis, messages contact, demandes d'appel, abonnements (lecture seule via API Stripe), édition du contenu profil.
@@ -122,6 +122,8 @@ npm run test:watch
 
 # E2E Playwright (9 tests, requiert Symfony server actif)
 APP_ENV=prod symfony server:start --port=8000 --no-tls --daemon
+# Fixtures E2E (devis pending/accepted avec jeton connu) à charger avant Playwright
+php bin/console doctrine:fixtures:load --group=e2e --append --no-interaction
 npx playwright test
 ```
 
@@ -225,8 +227,12 @@ assets/
 ```
 AdminUser              (1 unique seed via fixtures, ROLE_ADMIN)
 Package                (slug enum, prix en cents CAD, features json, stripeMonthlyPriceId, sortOrder)
-Quote                  (UUID v7, FK package, infos client, options json, totaux, status enum,
-                       IDs Stripe, locale fr|en — choisi le template d'email + ?locale en success_url)
+Quote                  (UUID v7 en BINARY(16), FK package, infos client, options json, totaux, status enum
+                       pending|accepted|signed|declined|deposit_paid|active|cancelled, paymentTokenHash,
+                       paymentTokenExpiresAt (30 j), acceptedAt, adminMessage, IDs Stripe,
+                       locale fr|en — choisi le template d'email + ?locale en success_url)
+QuoteSignature         (FK Quote, nom saisi, image de signature, horodatage/IP/UA, version des CGV,
+                       chemin + SHA-256 du PDF archivé ; invalidée à la re-validation du devis)
 ContactMessage         (status enum unread/read/archived)
 ProfileContent         (singleton, bio + stack + links + photoUrl)
 CallbackRequest        (name, email opt., phone, preferredSlot, message, status enum)
@@ -237,17 +243,21 @@ SiteDailyStats         (FK ManagedSite, day unique, pageViews, uniqueVisitors, t
 
 ### Stripe — pattern acompte + abonnement (Canada)
 
-Stripe Checkout en mode `subscription` n'autorise qu'un seul `Price` récurrent par session. Pour facturer l'acompte 50 % en plus de la première mensualité :
+Stripe Checkout en mode `subscription` n'autorise qu'un seul `Price` récurrent par session, mais accepte des lignes ponctuelles en plus. L'acompte 50 % est donc **une ligne ponctuelle de la session** (plus d'`InvoiceItem` ajouté par le webhook : il tombait sur la 2ᵉ facture) :
 
-1. `StripeService::createCheckoutSession()` ouvre une session `mode=subscription` avec uniquement le `Price` mensuel et embarque `quote_id` + `deposit_cents` dans les `metadata`.
-2. Le webhook `checkout.session.completed` lit `deposit_cents` et appelle `addDepositInvoiceItem()` qui crée un `InvoiceItem` (`currency=cad`) lié au customer + à la subscription.
-3. La première facture émise comprend donc `[acompte] + [premier mois]`. Les factures suivantes ne comportent que le récurrent.
+1. Seul un devis `signed` ouvre une session (`QuoteCheckoutService` → `CheckoutSessionParams`, `mode=subscription`) avec deux `line_items` : le mensuel (`Price` du forfait **uniquement** si le mensuel du devis égale le mensuel standard du forfait, sinon `price_data` au montant du devis) et l'acompte (`price_data` ponctuel, `Quote::getDepositCents()`).
+2. La première facture comprend `[acompte] + [premier mois]`, payés ensemble ; les mensualités suivantes sont prélevées à la date anniversaire de ce paiement ; le solde de 50 % de la création est facturé à la livraison.
+3. Le webhook `checkout.session.completed` passe le devis `signed` à `deposit_paid`. Paiement sur un devis non `signed` = inattendu : enregistré + alerte courriel, **jamais** de remboursement automatique ; les rejeux sont ignorés.
 
-**Important** : tous les `Price` Stripe doivent être créés en CAD, sur un compte Stripe Canada.
+**Important** : tous les `Price` Stripe doivent être créés en CAD, sur un compte Stripe Canada, et égaux à `Package.monthlyPriceCents`, sinon Stripe facture un montant différent de celui affiché.
 
 `success_url` Stripe pointe vers `/devis/confirmation/{id}` (URL plate, pas de préfixe locale — la SPA charge la locale depuis `localStorage`).
 
 Détails complets et procédure de mise en production dans **`docs/STRIPE.md`**.
+
+### CGV — source unique
+
+Le texte des CGV vit dans `config/legal/cgv.{fr,en}.json` (champ `version` identique dans les deux fichiers, à incrémenter à chaque modification). Lu par `CgvProvider` : alimente la page `/cgv` et l'annexe du PDF signé. Texte contractuel : relu par Matthieu avant mise en production.
 
 ### Devis signés — PDF et archive
 

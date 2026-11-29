@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-28",
+  "version": "2026-11-28.1",
   "intro": "Applicable to any order placed with Matthieu Rivière, freelance in Québec (Canada), through the website rivierematthieu.com.",
   "sections": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "title": "3. Payment",
-      "body": "A 50 % deposit is due on order, charged via Stripe at signature. The balance is invoiced on delivery. The monthly subscription is debited on the 1st of each month and the first month is included in the first invoice."
+      "body": "Once the quote has been validated and signed, the 50% deposit on the build and the first monthly payment are paid together online, via Stripe. Following monthly payments are charged on the anniversary date of that payment. The balance of the build (50%) is invoiced on delivery."
     },
     {
       "title": "4. Timeline",

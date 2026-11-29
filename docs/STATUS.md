@@ -5,7 +5,15 @@
 > qu'il reste à attaquer**. Les autres docs (`DEPLOY.md`, `STRIPE.md`,
 > `CENTRAL_DASHBOARD_BRIEF.md`) sont des approfondissements thématiques.
 
-Date du snapshot : **2026-05-10**.
+Date du snapshot : **2026-05-10** (entrée 2026-11-28 ci-dessous).
+
+> **2026-11-28 — validation des devis avant paiement** (branche `feature/devis-validation`) :
+> - Parcours : demande sans paiement → Matthieu accepte (forfait/montants modifiables + message) ou refuse → courriel avec lien sécurisé 30 jours vers `/devis/paiement/{id}` → signature électronique (case + nom + tracé) → PDF signé (devis + CGV + preuve) envoyé et archivé dans `var/signed-quotes/` → paiement Stripe.
+> - Stripe : acompte 50 % = ligne ponctuelle de la session Checkout (corrige l'ancien `InvoiceItem` qui tombait sur la 2e facture) ; mensuel via `Price` du forfait seulement si égal au standard, sinon `price_data`. Webhook : paiement inattendu (devis non `signed`) enregistré + alerte courriel, jamais de remboursement ; rejeux ignorés.
+> - CGV dans `config/legal/cgv.{fr,en}.json` (source unique page `/cgv` + PDF, champ `version`, ici `2026-11-28.1`). **Les modifications de l'article 3 sont du texte contractuel : Matthieu doit les relire avant la mise en production.**
+> - Bogue corrigé : ids de devis écrits en 16 octets bruts dans une colonne CHAR(36) ; migration `Version20261128000100` (BINARY(16)). Checklist de mise en prod dans `docs/DEPLOY.md` §7.
+> - Fixtures E2E : `src/DataFixtures/E2eFixtures.php` (`doctrine:fixtures:load --group=e2e --append --no-interaction`).
+> - **Suivis connus** : (1) `composer audit` signale des avis préexistants sur des paquets `symfony/*` / `twig` qui font échouer l'étape d'audit de `deploy.sh` : mise à jour des dépendances nécessaire, hors périmètre de cette branche ; (2) vérification manuelle en mode test Stripe en attente (tâche 14, procédure dans `docs/STRIPE.md` §9) ; (3) relecture des CGV par Matthieu.
 État : **MVP fonctionnel local** — pas encore déployé en prod.
 
 > Refacto 2026-05-10 : front réorganisé en **Atomic Design** (`atoms/molecules/organisms`) avec design system formalisé sur les composants `Ui*`. Shell Twig SPA supprimé : la SPA est totalement autonome, le HTML d'amorçage est émis en PHP par `SpaController` via `Pentatrion\ViteBundle\Service\EntrypointRenderer`. Twig ne sert plus qu'aux templates d'emails. Les services backend explicitent les principes **SOLID**.
@@ -20,7 +28,7 @@ Date du snapshot : **2026-05-10**.
 - **Domaine cible production** : `https://www.rivierematthieu.com` (à swap quand prêt)
 - **Showcase / site d'exemple** : `https://exemple.rivierematthieu.com` (lien dans le header)
 - **Public visé** : artisans, commerces et PME québécoises qui veulent un site sur-mesure
-- **Modèle commercial** : 3 forfaits (STARTER 399 $ + 29 $/mois, STANDARD 599 $ + 49 $/mois, PREMIUM 899 $ + 79 $/mois). Engagement 12 mois. Acompte 50 % via Stripe. TPS/TVQ non applicable (petit fournisseur).
+- **Modèle commercial** : 3 forfaits (STARTER 399 $ + 29 $/mois, STANDARD 599 $ + 49 $/mois, PREMIUM 899 $ + 79 $/mois). Engagement 12 mois. Acompte 50 % payé en ligne via Stripe après validation et signature du devis. TPS/TVQ non applicable (petit fournisseur).
 
 ---
 
@@ -148,7 +156,7 @@ src/
 ├── Security/                JsonAuth handlers (success/failure)
 └── Service/                 (services SOLID, 1 responsabilité chacun, autowiring par interface)
     ├── MailerService.php
-    ├── StripeService.php    (currency 'cad', subscription + add_invoice_items)
+    ├── StripeService.php    (currency 'cad', subscription + acompte en ligne ponctuelle)
     ├── RequestPayloadDeserializer.php
     └── SuperAdmin/
         ├── JwtSigner.php       (EdDSA via libsodium, 5 tests passants)
@@ -288,7 +296,7 @@ Compte Stripe **Canada**, devise **CAD**. 3 Prices récurrents pré-créés (dé
 | STANDARD | `STRIPE_PRICE_STANDARD` | 49 $/mois |
 | PREMIUM | `STRIPE_PRICE_PREMIUM` | 79 $/mois |
 
-**Pattern utilisé** : Stripe Checkout en mode `subscription` (un seul Price récurrent par session). L'acompte 50 % est ajouté à la première facture comme `InvoiceItem` côté webhook (`StripeService::addDepositInvoiceItem`, currency `'cad'`). Référence Stripe : « Subscriptions with one-time setup fees ».
+**Pattern utilisé** : Stripe Checkout en mode `subscription` (un seul Price récurrent par session). L'acompte 50 % est une ligne ponctuelle `price_data` (CAD) de la session Checkout, payée avec le premier mois (plus d'`InvoiceItem` ajouté par le webhook). Voir `docs/STRIPE.md`.
 
 Webhook : `/stripe/webhook`, événements `checkout.session.completed`, `customer.subscription.created`, `invoice.payment_failed`. Validation signature obligatoire (`Webhook::constructEvent`).
 
@@ -407,7 +415,7 @@ php bin/console doctrine:fixtures:load --no-interaction      # purge + recharge
 - [x] Auth admin Symfony Security (json_login, ROLE_ADMIN)
 - [x] Rate limiter (contact 5/h, quote 3/h, callback 3/h)
 - [x] Anti-spam : honeypot sur tous les formulaires publics
-- [x] Stripe service (subscription + add_invoice_items, CAD)
+- [x] Stripe service (subscription + acompte en ligne ponctuelle, CAD)
 - [x] Webhook Stripe avec validation signature
 - [x] Mailer service (3 use cases : contact, quote, callback) + 6 templates Twig
 

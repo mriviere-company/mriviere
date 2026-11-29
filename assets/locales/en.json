@@ -39,7 +39,7 @@
     "ctaPricing": "View pricing",
     "ctaTalk": "Discuss a project",
     "metaDelay": "{days} days average delivery",
-    "metaDeposit": "50 % deposit on order",
+    "metaDeposit": "50% deposit once the quote is validated",
     "metaTax": "GST/QST not applicable (small supplier)",
     "featuresEyebrow": "Why me",
     "featuresTitle": "Your website's code is as polished as its showcase.",
@@ -68,7 +68,7 @@
     "ctaCardCallbackDelay": "I'll call you back at your preferred slot",
     "ctaCardCallbackAction": "Pick a slot",
     "ctaCardQuoteTitle": "Order my site",
-    "ctaCardQuoteDelay": "4 steps · 50 % deposit paid on Stripe",
+    "ctaCardQuoteDelay": "4 steps · no payment before your quote is validated",
     "ctaCardQuoteAction": "Start the order",
     "ctaFooter": "Based in Brossard (Québec) · NEQ 2279489522"
   },
@@ -109,7 +109,7 @@
     "faq4Q": "What if I need more than 8 pages?",
     "faq4A": "Additional pages are billed individually ($80 to $150 CAD depending on complexity), then included in the subscription.",
     "faq5Q": "How does payment work?",
-    "faq5A": "50 % deposit on signature (Stripe), balance at delivery. The monthly subscription starts the month following go-live."
+    "faq5A": "Nothing to pay when you send the request. Once your quote is validated and signed, you pay online (Stripe) the 50% deposit on the build together with the first month. Following monthly payments are charged on the anniversary date of that payment, and the balance of the build is invoiced at delivery."
   },
   "package": {
     "eyebrow": "Plan",
@@ -224,7 +224,7 @@
     "perMonth": "{amount}/month",
     "commitment": "Commitment",
     "commitmentValue": "12 months",
-    "deposit": "50 % deposit on the build",
+    "deposit": "50% deposit on the build",
     "firstMonth": "First month of subscription",
     "dueNow": "Due online after signing",
     "balance": "Build balance, due on delivery",

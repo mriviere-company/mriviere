@@ -39,7 +39,7 @@
     "ctaPricing": "Voir les forfaits",
     "ctaTalk": "Discuter d'un projet",
     "metaDelay": "{days} jours de délai moyen",
-    "metaDeposit": "Acompte 50 % à la commande",
+    "metaDeposit": "Acompte 50 % après validation du devis",
     "metaTax": "TPS/TVQ non applicable (petit fournisseur)",
     "featuresEyebrow": "Pourquoi moi",
     "featuresTitle": "Le code de votre site est aussi soigné que sa vitrine.",
@@ -68,7 +68,7 @@
     "ctaCardCallbackDelay": "Je vous rappelle au créneau choisi",
     "ctaCardCallbackAction": "Choisir un créneau",
     "ctaCardQuoteTitle": "Commander mon site",
-    "ctaCardQuoteDelay": "4 étapes · acompte 50 % réglé sur Stripe",
+    "ctaCardQuoteDelay": "4 étapes · aucun paiement avant la validation du devis",
     "ctaCardQuoteAction": "Démarrer la commande",
     "ctaFooter": "Basé à Brossard (Québec) · NEQ 2279489522"
   },
@@ -109,7 +109,7 @@
     "faq4Q": "Et si j'ai besoin de plus que 8 pages ?",
     "faq4A": "Les pages additionnelles sont facturables à l'unité (entre 80 $ et 150 $ selon la complexité), incluses ensuite dans l'abonnement.",
     "faq5Q": "Comment ça se passe pour le paiement ?",
-    "faq5A": "Acompte de 50 % à la signature (Stripe), solde à la livraison. L'abonnement mensuel démarre le mois suivant la mise en ligne."
+    "faq5A": "Aucun paiement à l'envoi de la demande. Une fois votre devis validé et signé, vous réglez en ligne (Stripe) l'acompte de 50 % de la création et le premier mois ensemble. Les mensualités suivantes sont prélevées à la date anniversaire de ce paiement, et le solde de la création est facturé à la livraison."
   },
   "package": {
     "eyebrow": "Forfait",
