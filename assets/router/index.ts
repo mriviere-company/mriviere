@@ -2,6 +2,7 @@ import { nextTick } from 'vue';
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { i18n, setLocale, type AppLocale } from '@/i18n';
+import { loginRedirect } from '@/utils/quotePrefill';
 
 export const supportsViewTransitions =
   typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
@@ -71,6 +72,8 @@ export const router = createRouter({
         { path: '', redirect: '/admin/dashboard' },
         { path: 'dashboard', name: 'admin-dashboard', component: () => import('@/views/admin/DashboardView.vue') },
         { path: 'quotes', name: 'admin-quotes', component: () => import('@/views/admin/QuotesView.vue') },
+        // Before 'quotes/:id'. Prefilled by the prospecting tool through #prefill= (never sent to the server).
+        { path: 'quotes/new', name: 'admin-quote-new', component: () => import('@/views/admin/QuoteCreateView.vue') },
         { path: 'quotes/:id', name: 'admin-quote', component: () => import('@/views/admin/QuoteDetailView.vue') },
         { path: 'callbacks', name: 'admin-callbacks', component: () => import('@/views/admin/CallbacksView.vue') },
         { path: 'sites', name: 'admin-sites', component: () => import('@/views/admin/SitesView.vue') },
@@ -105,7 +108,7 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth) {
     const auth = useAuthStore();
     if (!auth.user) await auth.fetchMe();
-    if (!auth.user) return { name: 'admin-login', query: { redirect: to.fullPath } };
+    if (!auth.user) return loginRedirect(to, window.sessionStorage);
   }
   return true;
 });

@@ -9,7 +9,7 @@ import { apiClient, call } from '@/api/client';
 import { formatMoney } from '@/i18n';
 import { usePackagesStore } from '@/stores/packages';
 import { centsToDollarsInput, dollarsToCents } from '@/utils/money';
-import type { PackageSlug, QuoteStatus } from '@/types';
+import type { PackageSlug, QuoteOrigin, QuoteStatus } from '@/types';
 
 interface QuoteSignature {
   id: number;
@@ -40,6 +40,8 @@ interface QuoteDetail {
   acceptedAt: string | null;
   paymentLinkExpiresAt: string | null;
   paymentLinkExpired: boolean;
+  origin?: QuoteOrigin;
+  clientUnsubscribedAt?: string | null;
   signatures: QuoteSignature[];
 }
 
@@ -72,7 +74,8 @@ const formDeclineMessage = ref('');
 const submitting = ref(false);
 const error = ref('');
 /** The last acceptance email failed: the client has no link until the quote is re-validated. */
-const mailFailed = ref(false);
+/** The creation page sends `?courriel=echec` when the new phone quote's email did not go out. */
+const mailFailed = ref(route.query?.courriel === 'echec');
 
 const reviewable = computed(() => !!detail.value && ['pending', 'accepted', 'signed'].includes(detail.value.status));
 const showExpiry = computed(() => !!detail.value && ['accepted', 'signed'].includes(detail.value.status));
@@ -156,6 +159,8 @@ function fmtDate(iso: string) {
       <header>
         <h1 class="heading-section">Devis {{ detail.id.slice(0, 8) }}</h1>
         <UiTag>{{ STATUS_LABELS[detail.status] }}</UiTag>
+        <UiTag v-if="detail.origin === 'phone'">téléphone</UiTag>
+        <UiTag v-if="detail.clientUnsubscribedAt" variant="danger">désabonné le {{ fmtDate(detail.clientUnsubscribedAt) }}</UiTag>
       </header>
 
       <UiCard padding="md">

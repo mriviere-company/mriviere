@@ -15,7 +15,8 @@ vi.mock('@/api/client', () => ({
     }
   },
 }));
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: 'q1' } }), RouterLink: { template: '<a><slot /></a>' } }));
+const route = vi.hoisted(() => ({ params: { id: 'q1' }, query: {} as Record<string, string> }));
+vi.mock('vue-router', () => ({ useRoute: () => route, RouterLink: { template: '<a><slot /></a>' } }));
 
 import QuoteDetailView from '../QuoteDetailView.vue';
 
@@ -137,5 +138,27 @@ describe('QuoteDetailView review panel', () => {
   it('ignores paymentLinkExpired on declined quotes', async () => {
     const w = await setup(detail({ status: 'declined', paymentLinkExpired: true }));
     expect(w.text()).not.toContain('expiré');
+  });
+});
+
+describe('QuoteDetailView phone quotes and unsubscribed addresses', () => {
+  beforeEach(() => {
+    get.mockReset();
+    post.mockReset();
+    route.query = {};
+  });
+
+  it('flags a phone quote and an unsubscribed address', async () => {
+    const w = await setup(detail({ origin: 'phone', clientUnsubscribedAt: '2026-12-01T10:00:00+00:00' }));
+
+    expect(w.text()).toContain('téléphone');
+    expect(w.text()).toContain('désabonné');
+  });
+
+  it('says the email did not go out when the creation page reports it', async () => {
+    route.query = { courriel: 'echec' };
+    const w = await setup(detail({ origin: 'phone', status: 'accepted', clientUnsubscribedAt: null }));
+
+    expect(w.find('[data-test="mail-failed"]').exists()).toBe(true);
   });
 });

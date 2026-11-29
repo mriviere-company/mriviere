@@ -90,7 +90,11 @@ export interface AdminQuoteListItem {
   totalMonthly: number;
   createdAt: string;
   paymentLinkExpired: boolean;
+  origin: QuoteOrigin;
+  clientUnsubscribed: boolean;
 }
+
+export type QuoteOrigin = 'web' | 'phone';
 
 export interface ContactMessageDto {
   id: number;

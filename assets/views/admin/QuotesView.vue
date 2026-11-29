@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import UiButton from '@/components/atoms/UiButton.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { apiClient, call } from '@/api/client';
 import { formatMoney } from '@/i18n';
@@ -54,9 +55,12 @@ function statusLabel(s: AdminQuoteListItem['status']) {
 
 <template>
   <div class="quotes-admin">
-    <header>
-      <h1 class="heading-section">Devis</h1>
-      <p class="text-muted">{{ items.length }} demande(s) au total.</p>
+    <header class="quotes-admin__head">
+      <div>
+        <h1 class="heading-section">Devis</h1>
+        <p class="text-muted">{{ items.length }} demande(s) au total.</p>
+      </div>
+      <UiButton to="/admin/quotes/new" data-test="new-quote">Nouveau devis</UiButton>
     </header>
 
     <div class="quotes-admin__filters">
@@ -98,6 +102,8 @@ function statusLabel(s: AdminQuoteListItem['status']) {
           <td>{{ fmt(q.totalMonthly) }}/mois</td>
           <td><UiTag :variant="statusVariant(q.status)">{{ statusLabel(q.status) }}</UiTag>
             <UiTag v-if="isLinkExpired(q)" variant="danger">lien expiré</UiTag>
+            <UiTag v-if="q.origin === 'phone'">téléphone</UiTag>
+            <UiTag v-if="q.clientUnsubscribed" variant="danger">désabonné</UiTag>
           </td>
           <td class="text-muted">{{ new Date(q.createdAt).toLocaleDateString('fr-CA') }}</td>
         </tr>
@@ -114,6 +120,14 @@ function statusLabel(s: AdminQuoteListItem['status']) {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
 
   &__filters {
     display: flex;
