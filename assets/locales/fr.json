@@ -307,6 +307,7 @@
     "confirm": "Confirmer",
     "done": "C'est fait : je ne vous enverrai plus de courriel de devis à cette adresse.",
     "invalid": "Ce lien n'est pas valide.",
-    "error": "Une erreur est survenue, réessayez plus tard."
+    "error": "Une erreur est survenue. Réessayez dans un instant.",
+    "retry": "Réessayer"
   }
 }

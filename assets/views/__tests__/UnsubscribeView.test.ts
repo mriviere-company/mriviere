@@ -65,4 +65,33 @@ describe('UnsubscribeView', () => {
 
     expect(wrapper.text()).toContain(t('unsubscribe.error'));
   });
+
+  it('offers to try again after a network error, then shows the page', async () => {
+    vi.mocked(fetchUnsubscribe)
+      .mockResolvedValueOnce({ ok: false, error: 'Network Error' })
+      .mockResolvedValueOnce({ ok: true, data: { maskedEmail: 'm•••@exemple.ca', unsubscribed: false } });
+    const wrapper = await mountView();
+
+    await wrapper.findAll('button').find((b) => b.text().includes(t('unsubscribe.retry')))!.trigger('click');
+    await flushPromises();
+
+    expect(fetchUnsubscribe).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain(t('unsubscribe.lead', { email: 'm•••@exemple.ca' }));
+  });
+
+  it('re-reads the state when Confirmer failed, so a recorded opt-out shows as done', async () => {
+    vi.mocked(fetchUnsubscribe)
+      .mockResolvedValueOnce({ ok: true, data: { maskedEmail: 'm•••@exemple.ca', unsubscribed: false } })
+      .mockResolvedValueOnce({ ok: true, data: { maskedEmail: 'm•••@exemple.ca', unsubscribed: true } });
+    vi.mocked(confirmUnsubscribe).mockResolvedValue({ ok: false, error: 'Network Error' });
+    const wrapper = await mountView();
+    await wrapper.findAll('button').find((b) => b.text().includes(t('unsubscribe.confirm')))!.trigger('click');
+    await flushPromises();
+
+    await wrapper.findAll('button').find((b) => b.text().includes(t('unsubscribe.retry')))!.trigger('click');
+    await flushPromises();
+
+    expect(confirmUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain(t('unsubscribe.done'));
+  });
 });

@@ -307,6 +307,7 @@
     "confirm": "Confirm",
     "done": "Done: I will not send quote emails to this address anymore.",
     "invalid": "This link is not valid.",
-    "error": "Something went wrong, please try again later."
+    "error": "Something went wrong. Please try again in a moment.",
+    "retry": "Try again"
   }
 }

@@ -29,9 +29,12 @@ function apply(res: ApiResult<UnsubscribeState>): void {
 }
 
 // Opening the page only reads: the opt-out happens on « Confirmer » (mail scanners open links on their own).
-onMounted(async () => {
+async function load(): Promise<void> {
+  state.value = 'loading';
   apply(await fetchUnsubscribe(id, signature));
-});
+}
+
+onMounted(load);
 
 async function confirm(): Promise<void> {
   submitting.value = true;
@@ -55,7 +58,11 @@ async function confirm(): Promise<void> {
 
     <p v-else-if="state === 'done'" class="unsubscribe__message" role="status">{{ t('unsubscribe.done') }}</p>
     <p v-else-if="state === 'invalid'" class="unsubscribe__message">{{ t('unsubscribe.invalid') }}</p>
-    <p v-else class="unsubscribe__message">{{ t('unsubscribe.error') }}</p>
+    <div v-else class="unsubscribe__card">
+      <p class="unsubscribe__message" role="alert">{{ t('unsubscribe.error') }}</p>
+      <!-- Re-reads rather than re-posts: a « Confirmer » whose answer got lost shows as done. -->
+      <UiButton variant="outline" @click="load">{{ t('unsubscribe.retry') }}</UiButton>
+    </div>
   </div>
 </template>
 
