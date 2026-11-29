@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Entity;
 
 use App\Config\PackageSlug;
+use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
 use App\Entity\Package;
 use App\Entity\Quote;
@@ -179,5 +180,16 @@ final class QuoteTest extends TestCase
         $quote->setStripeCheckoutSessionId('cs_1');
         $quote->clearCheckoutSession();
         $this->assertNull($quote->getStripeCheckoutSessionId());
+    }
+
+    public function testOriginDefaultsToWebAndCanBePhone(): void
+    {
+        $package = new Package(PackageSlug::Starter, 'STARTER');
+        $package->setOneShotPriceCents(119900)->setMonthlyPriceCents(2900)->setMaxPages(3);
+        $quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief de projet.');
+
+        $this->assertSame(QuoteOrigin::Web, $quote->getOrigin());
+        $quote->setOrigin(QuoteOrigin::Phone);
+        $this->assertSame(QuoteOrigin::Phone, $quote->getOrigin());
     }
 }

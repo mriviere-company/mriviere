@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
 use App\Repository\QuoteRepository;
 use App\Exception\InvalidQuoteTransition;
@@ -52,6 +53,9 @@ class Quote
 
     #[ORM\Column(type: 'string', length: 32, enumType: QuoteStatus::class)]
     private QuoteStatus $status = QuoteStatus::Pending;
+
+    #[ORM\Column(type: 'string', length: 16, enumType: QuoteOrigin::class, options: ['default' => 'web'])]
+    private QuoteOrigin $origin = QuoteOrigin::Web;
 
     #[ORM\Column(type: 'string', length: 128, name: 'stripe_customer_id', nullable: true)]
     private ?string $stripeCustomerId = null;
@@ -141,6 +145,8 @@ class Quote
     public function getUpdatedAt(): \DateTimeImmutable { return $this->updatedAt; }
     public function getIp(): ?string { return $this->ip; }
     public function setIp(?string $v): self { $this->ip = $v; return $this; }
+    public function getOrigin(): QuoteOrigin { return $this->origin; }
+    public function setOrigin(QuoteOrigin $o): self { $this->origin = $o; return $this; }
     public function getLocale(): string { return $this->locale; }
     public function setLocale(string $v): self { $this->locale = in_array($v, ['fr', 'en'], true) ? $v : 'fr'; return $this; }
 

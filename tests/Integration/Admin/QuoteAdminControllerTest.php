@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Admin;
 
 use App\Config\PackageSlug;
+use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
@@ -192,5 +193,21 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         $this->client->request('GET', sprintf('/api/admin/quotes/%s/signatures/999999999/pdf', $q->getId()));
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testDetailAndListExposeOrigin(): void
+    {
+        $q = $this->makeQuote();
+        $q->setOrigin(QuoteOrigin::Phone);
+        static::getContainer()->get('doctrine')->getManager()->flush();
+
+        $this->client->request('GET', sprintf('/api/admin/quotes/%s', $q->getId()));
+        $detail = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('phone', $detail['origin']);
+
+        $this->client->request('GET', '/api/admin/quotes');
+        $list = json_decode($this->client->getResponse()->getContent(), true);
+        $mine = array_values(array_filter($list['quotes'], static fn (array $i) => $i['id'] === (string) $q->getId()));
+        self::assertSame('phone', $mine[0]['origin']);
     }
 }
