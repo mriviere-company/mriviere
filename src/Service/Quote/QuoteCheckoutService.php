@@ -8,9 +8,11 @@ use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Exception\InvalidPaymentLink;
 use App\Exception\InvalidQuoteTransition;
+use App\Exception\PaymentAlreadyInProgress;
 use App\Exception\PaymentLinkExpired;
 use App\Service\Payment\CheckoutGateway;
 use App\Service\Payment\CheckoutSessionParams;
+use App\Service\Payment\CheckoutSessionStatus;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -28,6 +30,9 @@ final readonly class QuoteCheckoutService
     /**
      * Returns the URL of the single open Checkout session of a signed quote,
      * creating it when none is open. Checks: token, then status, then expiry.
+     *
+     * @throws PaymentAlreadyInProgress when the stored session is already paid but its webhook
+     *                                  has not landed: a new session would charge the client twice
      */
     public function checkoutUrl(Quote $quote, string $rawToken): string
     {
@@ -47,9 +52,12 @@ final readonly class QuoteCheckoutService
 
             $storedId = $quote->getStripeCheckoutSessionId();
             if ($storedId !== null) {
-                $openUrl = $this->gateway->openUrl($storedId);
-                if ($openUrl !== null) {
-                    return $openUrl;
+                $state = $this->gateway->sessionState($storedId);
+                if ($state->status === CheckoutSessionStatus::Open && $state->url !== null) {
+                    return $state->url;
+                }
+                if ($state->status === CheckoutSessionStatus::Complete) {
+                    throw new PaymentAlreadyInProgress('A payment for this quote is being confirmed.');
                 }
             }
 
@@ -69,7 +77,11 @@ final readonly class QuoteCheckoutService
         });
     }
 
-    /** Expires the stored session, if any. The caller flushes. */
+    /**
+     * Expires the stored session if it is still open, then forgets it. A completed session
+     * (client paid, webhook pending) is neither expired nor forgotten: the late webhook still
+     * matches it and records the payment with an alert. The caller flushes.
+     */
     public function cancelOpenSession(Quote $quote): void
     {
         $sessionId = $quote->getStripeCheckoutSessionId();
@@ -77,7 +89,13 @@ final readonly class QuoteCheckoutService
             return;
         }
 
-        $this->gateway->expire($sessionId);
+        $status = $this->gateway->sessionState($sessionId)->status;
+        if ($status === CheckoutSessionStatus::Complete) {
+            return;
+        }
+        if ($status === CheckoutSessionStatus::Open) {
+            $this->gateway->expire($sessionId);
+        }
         $quote->clearCheckoutSession();
     }
 }

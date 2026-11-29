@@ -9,6 +9,7 @@ use App\Entity\Package;
 use App\Entity\Quote;
 use App\Exception\InvalidPaymentLink;
 use App\Exception\InvalidQuoteTransition;
+use App\Exception\PaymentAlreadyInProgress;
 use App\Exception\PaymentLinkExpired;
 use App\Service\Payment\CheckoutSessionParams;
 use App\Service\Quote\PaymentLinkTokens;
@@ -110,14 +111,57 @@ final class QuoteCheckoutServiceTest extends TestCase
         $this->service->checkoutUrl($this->quote(true, '2026-11-27 10:00:00'), self::RAW);
     }
 
+    public function testCompletedSessionRefusesASecondCheckout(): void
+    {
+        $quote = $this->quote();
+        $this->service->checkoutUrl($quote, self::RAW);
+        // The client paid on Stripe; the webhook has not landed yet.
+        $this->gateway->markComplete('cs_test_fake_1');
+
+        try {
+            $this->service->checkoutUrl($quote, self::RAW);
+            $this->fail('A completed session must not lead to a second checkout.');
+        } catch (PaymentAlreadyInProgress) {
+        }
+
+        $this->assertCount(1, $this->gateway->created);
+        $this->assertSame('cs_test_fake_1', $quote->getStripeCheckoutSessionId());
+        $this->assertSame([], $this->gateway->expired);
+    }
+
     public function testCancelOpenSessionExpiresAndClears(): void
     {
         $quote = $this->quote();
         $quote->setStripeCheckoutSessionId('cs_x');
+        $this->gateway->open['cs_x'] = 'https://checkout.test/x';
 
         $this->service->cancelOpenSession($quote);
 
         $this->assertSame(['cs_x'], $this->gateway->expired);
+        $this->assertNull($quote->getStripeCheckoutSessionId());
+    }
+
+    public function testCancelOpenSessionLeavesACompletedSessionAlone(): void
+    {
+        $quote = $this->quote();
+        $quote->setStripeCheckoutSessionId('cs_paid');
+        $this->gateway->markComplete('cs_paid');
+
+        $this->service->cancelOpenSession($quote);
+
+        $this->assertSame([], $this->gateway->expired);
+        // Kept so the late webhook still matches it and a new checkout stays refused.
+        $this->assertSame('cs_paid', $quote->getStripeCheckoutSessionId());
+    }
+
+    public function testCancelOpenSessionForgetsAGoneSessionWithoutCallingStripe(): void
+    {
+        $quote = $this->quote();
+        $quote->setStripeCheckoutSessionId('cs_test_from_test_mode');
+
+        $this->service->cancelOpenSession($quote);
+
+        $this->assertSame([], $this->gateway->expired);
         $this->assertNull($quote->getStripeCheckoutSessionId());
     }
 

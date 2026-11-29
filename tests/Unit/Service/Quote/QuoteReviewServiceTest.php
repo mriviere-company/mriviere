@@ -119,6 +119,7 @@ final class QuoteReviewServiceTest extends TestCase
     {
         $quote = $this->quote();
         $quote->setStripeCheckoutSessionId('cs_old');
+        $this->gateway->open['cs_old'] = 'https://checkout.test/old';
 
         $this->service->accept($quote, $this->package, 59900, 4900, null);
 
@@ -141,6 +142,7 @@ final class QuoteReviewServiceTest extends TestCase
     {
         $quote = $this->quote();
         $quote->setStripeCheckoutSessionId('cs_old');
+        $this->gateway->open['cs_old'] = 'https://checkout.test/old';
 
         $this->service->decline($quote, 'Désolé');
 

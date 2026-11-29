@@ -164,6 +164,22 @@ final class QuoteControllerTest extends WebTestCase
         self::assertSame('https://checkout.test/1', $checkout['checkoutUrl']);
     }
 
+    public function testCheckoutWhilePreviousSessionIsCompletingIs409(): void
+    {
+        [$quote, $raw] = $this->acceptedQuote();
+        $quote->markSigned();
+        $quote->setStripeCheckoutSessionId('cs_test_paid_waiting_webhook');
+        $this->em()->flush();
+        // The client paid this session; checkout.session.completed has not been processed yet.
+        $this->gateway()->markComplete('cs_test_paid_waiting_webhook');
+
+        $body = $this->call('POST', sprintf('/api/quotes/%s/checkout', $quote->getId()), ['t' => $raw]);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['error' => 'payment_processing'], $body);
+        self::assertSame([], $this->gateway()->created);
+    }
+
     public function testDoubleSignIs409(): void
     {
         [$quote, $raw] = $this->acceptedQuote();

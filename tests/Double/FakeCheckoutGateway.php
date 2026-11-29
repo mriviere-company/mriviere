@@ -6,6 +6,7 @@ namespace App\Tests\Double;
 
 use App\Service\Payment\CheckoutGateway;
 use App\Service\Payment\CheckoutSessionRef;
+use App\Service\Payment\CheckoutSessionState;
 
 final class FakeCheckoutGateway implements CheckoutGateway
 {
@@ -15,8 +16,11 @@ final class FakeCheckoutGateway implements CheckoutGateway
     /** @var list<string> */
     public array $expired = [];
 
-    /** @var array<string, string> */
+    /** @var array<string, string> open sessions: id => url */
     public array $open = [];
+
+    /** @var list<string> sessions the client finished paying (webhook not processed yet) */
+    public array $complete = [];
 
     public function createSession(array $params): CheckoutSessionRef
     {
@@ -28,9 +32,20 @@ final class FakeCheckoutGateway implements CheckoutGateway
         return $ref;
     }
 
-    public function openUrl(string $sessionId): ?string
+    /** Simulates the client paying the session on Stripe's page. */
+    public function markComplete(string $sessionId): void
     {
-        return $this->open[$sessionId] ?? null;
+        unset($this->open[$sessionId]);
+        $this->complete[] = $sessionId;
+    }
+
+    public function sessionState(string $sessionId): CheckoutSessionState
+    {
+        if (isset($this->open[$sessionId])) {
+            return CheckoutSessionState::open($this->open[$sessionId]);
+        }
+
+        return in_array($sessionId, $this->complete, true) ? CheckoutSessionState::complete() : CheckoutSessionState::gone();
     }
 
     public function expire(string $sessionId): void

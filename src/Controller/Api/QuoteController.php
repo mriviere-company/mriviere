@@ -9,6 +9,7 @@ use App\Entity\Quote;
 use App\Repository\PackageRepository;
 use App\Exception\InvalidPaymentLink;
 use App\Exception\InvalidQuoteTransition;
+use App\Exception\PaymentAlreadyInProgress;
 use App\Exception\PaymentLinkExpired;
 use App\Repository\QuoteRepository;
 use App\Repository\QuoteSignatureRepository;
@@ -186,6 +187,8 @@ final class QuoteController extends AbstractController
             return $this->json(['error' => 'link_expired'], 410);
         } catch (InvalidQuoteTransition) {
             return $this->json(['error' => 'not_payable', 'status' => $quote->getStatus()->value], 409);
+        } catch (PaymentAlreadyInProgress) {
+            return $this->json(['error' => 'payment_processing'], 409);
         }
 
         return $this->json(['checkoutUrl' => $url]);

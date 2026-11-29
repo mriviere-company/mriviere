@@ -6,6 +6,8 @@ namespace App\Service;
 
 use App\Service\Payment\CheckoutGateway;
 use App\Service\Payment\CheckoutSessionRef;
+use App\Service\Payment\CheckoutSessionState;
+use App\Service\Payment\CheckoutSessionStatus;
 use Stripe\Exception\InvalidRequestException;
 use Stripe\StripeClient;
 
@@ -30,19 +32,25 @@ final readonly class StripeService implements CheckoutGateway
         return new CheckoutSessionRef((string) $session->id, (string) $session->url);
     }
 
-    public function openUrl(string $sessionId): ?string
+    public function sessionState(string $sessionId): CheckoutSessionState
     {
         try {
             $session = $this->client->checkout->sessions->retrieve($sessionId);
         } catch (InvalidRequestException $e) {
-            if ($e->getStripeCode() === 'resource_missing') {
-                return null;
+            if (self::isMissing($e)) {
+                return CheckoutSessionState::gone();
             }
 
             throw $e;
         }
 
-        return $session->status === 'open' && $session->url !== null ? (string) $session->url : null;
+        $url = $session->url;
+
+        return match (true) {
+            $session->status === 'open' && is_string($url) && $url !== '' => CheckoutSessionState::open($url),
+            $session->status === 'complete' => CheckoutSessionState::complete(),
+            default => CheckoutSessionState::gone(),
+        };
     }
 
     public function expire(string $sessionId): void
@@ -50,13 +58,12 @@ final readonly class StripeService implements CheckoutGateway
         try {
             $this->client->checkout->sessions->expire($sessionId);
         } catch (InvalidRequestException $e) {
-            // Only acceptable when the session is no longer open (already complete or expired).
-            try {
-                $session = $this->client->checkout->sessions->retrieve($sessionId);
-            } catch (InvalidRequestException) {
-                throw $e;
+            // Unknown to this account (test-mode id with live keys…): nothing to expire.
+            if (self::isMissing($e)) {
+                return;
             }
-            if ($session->status === 'open') {
+            // Otherwise only acceptable when the session is no longer open (already complete or expired).
+            if ($this->sessionState($sessionId)->status === CheckoutSessionStatus::Open) {
                 throw $e;
             }
         }
@@ -65,5 +72,10 @@ final readonly class StripeService implements CheckoutGateway
     public function getClient(): StripeClient
     {
         return $this->client;
+    }
+
+    private static function isMissing(InvalidRequestException $e): bool
+    {
+        return $e->getStripeCode() === 'resource_missing';
     }
 }

@@ -12,9 +12,11 @@ interface CheckoutGateway
     public function createSession(array $params): CheckoutSessionRef;
 
     /**
-     * URL of the session if it is still open, null otherwise (closed or unknown).
+     * Current state of a session: open (with its URL), complete (paid, webhook possibly pending)
+     * or gone (expired or unknown to the account).
      */
-    public function openUrl(string $sessionId): ?string;
+    public function sessionState(string $sessionId): CheckoutSessionState;
 
+    /** Expires an open session. A session that is already closed or unknown is left as is. */
     public function expire(string $sessionId): void;
 }
