@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Quote;
 
 use App\Config\PackageSlug;
+use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
 use App\Entity\EmailRecipient;
 use App\Entity\Package;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
+use App\Exception\RecipientUnsubscribed;
 use App\Repository\EmailRecipientRepository;
 use App\Repository\QuoteSignatureRepository;
 use App\Service\MailerService;
@@ -36,6 +38,7 @@ final class QuoteReviewServiceTest extends TestCase
     /** @var list<RawMessage> */
     private array $sent = [];
     private bool $mailFails = false;
+    private ?\DateTimeImmutable $optedOutAt = null;
     private QuoteReviewService $service;
     private ?QuoteSignature $currentSignature = null;
     private LoggerInterface $logger;
@@ -67,7 +70,14 @@ final class QuoteReviewServiceTest extends TestCase
         $signatures->method('findCurrentFor')->willReturnCallback(fn () => $this->currentSignature);
         $this->logger = $this->createMock(LoggerInterface::class);
         $recipients = $this->createMock(EmailRecipientRepository::class);
-        $recipients->method('findByEmail')->willReturnCallback(static fn (string $email) => new EmailRecipient($email));
+        $recipients->method('findByEmail')->willReturnCallback(function (string $email): EmailRecipient {
+            $recipient = new EmailRecipient($email);
+            if ($this->optedOutAt !== null) {
+                $recipient->unsubscribe($this->optedOutAt);
+            }
+
+            return $recipient;
+        });
 
         $this->service = new QuoteReviewService(
             $checkout,
@@ -180,6 +190,21 @@ final class QuoteReviewServiceTest extends TestCase
             $this->fail('Expected a transition exception.');
         } catch (\DomainException|\LogicException|\RuntimeException) {
         }
+        $this->assertSame([], $this->sent);
+    }
+
+    public function testAcceptRefusesAnAddressThatUnsubscribed(): void
+    {
+        $this->optedOutAt = new \DateTimeImmutable('2026-11-20 09:00');
+        $quote = $this->quote()->setOrigin(QuoteOrigin::Phone);
+
+        try {
+            $this->service->accept($quote, $this->package, 59900, 4900, null);
+            $this->fail('Expected RecipientUnsubscribed.');
+        } catch (RecipientUnsubscribed $e) {
+            $this->assertEquals($this->optedOutAt, $e->since);
+        }
+        $this->assertSame(QuoteStatus::Pending, $quote->getStatus());
         $this->assertSame([], $this->sent);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Service\Quote;
 use App\Config\QuoteOrigin;
 use App\Entity\Package;
 use App\Entity\Quote;
+use App\Exception\RecipientUnsubscribed;
 use App\Repository\QuoteSignatureRepository;
 use App\Service\MailerService;
 use App\Service\Unsubscribe\UnsubscribeList;
@@ -31,12 +32,18 @@ final readonly class QuoteReviewService
     /**
      * @return bool whether the acceptance email went out: the raw payment-link token exists only
      *              in that email, so the admin must re-validate (new link) when it did not
+     *
+     * @throws RecipientUnsubscribed when the address opted out: the quote is left untouched
      */
     public function accept(Quote $quote, Package $package, int $oneShotCents, int $monthlyCents, ?string $message): bool
     {
         $issued = $this->em->wrapInTransaction(function () use ($quote, $package, $oneShotCents, $monthlyCents, $message): IssuedToken {
             // Row lock: serialises with a concurrent client signature or checkout.
             $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+            $since = $this->unsubscribe->blockedSince($quote);
+            if ($since !== null) {
+                throw new RecipientUnsubscribed($since);
+            }
             $now = $this->tokens->now();
             $issued = $this->tokens->issue();
 

@@ -11,6 +11,7 @@ use App\Entity\EmailRecipient;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Exception\InvalidQuoteTransition;
+use App\Exception\RecipientUnsubscribed;
 use App\Repository\EmailRecipientRepository;
 use App\Repository\PackageRepository;
 use App\Repository\QuoteRepository;
@@ -84,12 +85,11 @@ final class QuoteAdminController extends AbstractController
         if ($package === null || !$package->isActive()) {
             return $this->json(['error' => 'Champs invalides.', 'fields' => ['package' => 'Forfait inactif ou introuvable.']], 400);
         }
-        $since = $this->unsubscribe->unsubscribedAt($dto->clientEmail);
-        if ($since !== null) {
-            return $this->unsubscribed($since);
+        try {
+            ['quote' => $q, 'mailSent' => $mailSent] = $this->phoneQuotes->issue($dto, $package);
+        } catch (RecipientUnsubscribed $e) {
+            return $this->unsubscribed($e->since);
         }
-
-        ['quote' => $q, 'mailSent' => $mailSent] = $this->phoneQuotes->issue($dto, $package);
 
         return $this->json([...$this->detail($q), 'mailSent' => $mailSent], 201);
     }
@@ -129,15 +129,12 @@ final class QuoteAdminController extends AbstractController
         if ($package === null || !$package->isActive()) {
             return $this->json(['error' => 'Champs invalides.', 'fields' => ['package' => 'Forfait inactif ou introuvable.']], 400);
         }
-        $since = $this->unsubscribe->blockedSince($q);
-        if ($since !== null) {
-            return $this->unsubscribed($since);
-        }
-
         try {
             $mailSent = $this->review->accept($q, $package, $dto->totalOneShot, $dto->totalMonthly, $this->clean($dto->message));
         } catch (InvalidQuoteTransition) {
             return $this->conflict($q);
+        } catch (RecipientUnsubscribed $e) {
+            return $this->unsubscribed($e->since);
         }
 
         return $this->json([...$this->detail($q), 'mailSent' => $mailSent]);

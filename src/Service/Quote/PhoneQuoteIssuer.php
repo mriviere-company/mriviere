@@ -8,6 +8,7 @@ use App\Config\QuoteOrigin;
 use App\Dto\CreatePhoneQuoteRequest;
 use App\Entity\Package;
 use App\Entity\Quote;
+use App\Exception\RecipientUnsubscribed;
 use App\Service\MailerService;
 use App\Service\Unsubscribe\UnsubscribeList;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,9 +26,17 @@ final readonly class PhoneQuoteIssuer
     ) {
     }
 
-    /** @return array{quote: Quote, mailSent: bool} */
+    /**
+     * @return array{quote: Quote, mailSent: bool}
+     *
+     * @throws RecipientUnsubscribed when the address opted out: nothing is created
+     */
     public function issue(CreatePhoneQuoteRequest $dto, Package $package): array
     {
+        $since = $this->unsubscribe->unsubscribedAt($dto->clientEmail);
+        if ($since !== null) {
+            throw new RecipientUnsubscribed($since);
+        }
         $message = $dto->message === null ? null : trim($dto->message);
         [$quote, $issued] = $this->em->wrapInTransaction(function () use ($dto, $package, $message): array {
             $quote = new Quote($package, trim($dto->clientName), trim($dto->clientEmail), trim($dto->clientPhone), trim($dto->projectDescription));
