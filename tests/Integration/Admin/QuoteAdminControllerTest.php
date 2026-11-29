@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Admin;
 use App\Config\PackageSlug;
 use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
+use App\Entity\EmailRecipient;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Repository\PackageRepository;
@@ -224,5 +225,117 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         $email = self::getMailerMessage();
         self::assertEmailHtmlBodyContains($email, 'Suite à notre conversation téléphonique');
         self::assertEmailHtmlBodyContains($email, '/desabonnement/');
+    }
+
+    /** @param array<string, mixed> $override */
+    private function createPhone(array $override = []): array
+    {
+        $payload = array_merge([
+            'package' => 'standard', 'clientCompany' => 'Salon Exemple', 'clientName' => 'Marie Test',
+            'clientEmail' => 'marie@exemple.ca', 'clientPhone' => '450 555 0100', 'locale' => 'fr',
+            'projectDescription' => 'Site vitrine de cinq pages.', 'totalOneShot' => 209900, 'totalMonthly' => 4900,
+            'message' => 'Comme convenu au téléphone.',
+        ], $override);
+        $this->client->request('POST', '/api/admin/quotes', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($payload));
+
+        return json_decode($this->client->getResponse()->getContent(), true);
+    }
+
+    private function unsubscribe(string $email, string $when): void
+    {
+        $recipient = new EmailRecipient($email);
+        $recipient->unsubscribe(new \DateTimeImmutable($when));
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $em->persist($recipient);
+        $em->flush();
+    }
+
+    private function countQuotes(): int
+    {
+        return (int) static::getContainer()->get('doctrine')->getConnection()->fetchOne('SELECT COUNT(*) FROM quotes');
+    }
+
+    public function testCreatePhoneQuoteIssuesAcceptedQuoteAndEmail(): void
+    {
+        $body = $this->createPhone();
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('accepted', $body['status']);
+        self::assertSame('phone', $body['origin']);
+        self::assertSame('Salon Exemple', $body['clientCompany']);
+        self::assertSame(209900, $body['totalOneShot']);
+        self::assertSame('Comme convenu au téléphone.', $body['adminMessage']);
+        self::assertTrue($body['mailSent']);
+        self::assertNotNull($body['paymentLinkExpiresAt']);
+        self::assertEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertEmailAddressContains($email, 'To', 'marie@exemple.ca');
+        self::assertEmailHtmlBodyContains($email, 'Suite à notre conversation téléphonique');
+    }
+
+    public function testCreatePhoneQuoteValidatesFields(): void
+    {
+        $before = $this->countQuotes();
+
+        $body = $this->createPhone(['clientEmail' => 'pas-un-courriel', 'projectDescription' => 'court', 'totalOneShot' => 0, 'locale' => 'es']);
+
+        self::assertResponseStatusCodeSame(400);
+        foreach (['clientEmail', 'projectDescription', 'totalOneShot', 'locale'] as $field) {
+            self::assertArrayHasKey($field, $body['fields'], $field);
+        }
+        self::assertSame($before, $this->countQuotes());
+        self::assertEmailCount(0);
+    }
+
+    public function testCreatePhoneQuoteRefusesUnsubscribedAddressWhateverTheCase(): void
+    {
+        $this->unsubscribe('marie@exemple.ca', '-1 hour');
+        $before = $this->countQuotes();
+
+        $body = $this->createPhone(['clientEmail' => 'Marie@Exemple.ca']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('désabonnée', $body['error']);
+        self::assertSame($before, $this->countQuotes());
+        self::assertEmailCount(0);
+    }
+
+    public function testAcceptRefusesOldWebQuoteOfUnsubscribedAddress(): void
+    {
+        $q = $this->makeQuote();
+        $this->unsubscribe('client@example.com', '+1 hour'); // the request predates the unsubscription
+
+        $body = $this->post($q, 'accept', ['package' => 'starter', 'totalOneShot' => 119900, 'totalMonthly' => 2900]);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('désabonnée', $body['error']);
+        self::assertSame(QuoteStatus::Pending, $q->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    public function testAcceptAllowsWebQuoteRequestedAfterUnsubscribing(): void
+    {
+        $this->unsubscribe('client@example.com', '-1 day');
+        $q = $this->makeQuote();
+
+        $this->post($q, 'accept', ['package' => 'starter', 'totalOneShot' => 119900, 'totalMonthly' => 2900]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertEmailCount(1);
+    }
+
+    public function testDetailAndListShowUnsubscribed(): void
+    {
+        $this->unsubscribe('client@example.com', '-1 day');
+        $q = $this->makeQuote();
+
+        $this->client->request('GET', sprintf('/api/admin/quotes/%s', $q->getId()));
+        $detail = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertNotNull($detail['clientUnsubscribedAt']);
+
+        $this->client->request('GET', '/api/admin/quotes');
+        $list = json_decode($this->client->getResponse()->getContent(), true);
+        $mine = array_values(array_filter($list['quotes'], static fn (array $i) => $i['id'] === (string) $q->getId()));
+        self::assertTrue($mine[0]['clientUnsubscribed']);
     }
 }

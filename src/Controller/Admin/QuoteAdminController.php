@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Dto\AcceptQuoteRequest;
+use App\Dto\CreatePhoneQuoteRequest;
 use App\Dto\DeclineQuoteRequest;
+use App\Entity\EmailRecipient;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Exception\InvalidQuoteTransition;
+use App\Repository\EmailRecipientRepository;
 use App\Repository\PackageRepository;
 use App\Repository\QuoteRepository;
 use App\Repository\QuoteSignatureRepository;
 use App\Service\Pdf\SignedQuoteArchive;
 use App\Service\Quote\PaymentLinkTokens;
+use App\Service\Quote\PhoneQuoteIssuer;
 use App\Service\Quote\QuoteReviewService;
 use App\Service\RequestPayloadDeserializer;
+use App\Service\Unsubscribe\UnsubscribeList;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -37,6 +42,9 @@ final class QuoteAdminController extends AbstractController
         private readonly RequestPayloadDeserializer $deserializer,
         private readonly PaymentLinkTokens $tokens,
         private readonly SignedQuoteArchive $archive,
+        private readonly PhoneQuoteIssuer $phoneQuotes,
+        private readonly UnsubscribeList $unsubscribe,
+        private readonly EmailRecipientRepository $recipients,
     ) {
     }
 
@@ -44,6 +52,8 @@ final class QuoteAdminController extends AbstractController
     public function list(): JsonResponse
     {
         $now = $this->tokens->now();
+        $quotes = $this->quotes->findRecent();
+        $unsubscribed = $this->recipients->unsubscribedAmong(array_map(static fn (Quote $q) => $q->getClientEmail(), $quotes));
         $items = array_map(fn (Quote $q) => [
             'id' => (string) $q->getId(),
             'package' => $q->getPackage()->getSlug()->value,
@@ -55,9 +65,33 @@ final class QuoteAdminController extends AbstractController
             'totalMonthly' => $q->getTotalMonthlyCents(),
             'paymentLinkExpired' => $q->isPaymentLinkExpired($now),
             'createdAt' => $q->getCreatedAt()->format(\DateTimeInterface::ATOM),
-        ], $this->quotes->findRecent());
+            'clientUnsubscribed' => isset($unsubscribed[EmailRecipient::normalize($q->getClientEmail())]),
+        ], $quotes);
 
         return $this->json(['quotes' => $items]);
+    }
+
+    #[Route('', name: 'create', methods: ['POST'])]
+    public function create(Request $request): JsonResponse
+    {
+        [$dto, $errors] = $this->deserializer->deserializeAndValidate($request, CreatePhoneQuoteRequest::class);
+        if ($errors !== []) {
+            return $this->json(['error' => 'Champs invalides.', 'fields' => $errors], 400);
+        }
+        \assert($dto instanceof CreatePhoneQuoteRequest && $dto->package !== null);
+
+        $package = $this->packages->findOneBySlug($dto->package);
+        if ($package === null || !$package->isActive()) {
+            return $this->json(['error' => 'Champs invalides.', 'fields' => ['package' => 'Forfait inactif ou introuvable.']], 400);
+        }
+        $since = $this->unsubscribe->unsubscribedAt($dto->clientEmail);
+        if ($since !== null) {
+            return $this->unsubscribed($since);
+        }
+
+        ['quote' => $q, 'mailSent' => $mailSent] = $this->phoneQuotes->issue($dto, $package);
+
+        return $this->json([...$this->detail($q), 'mailSent' => $mailSent], 201);
     }
 
     #[Route('/{id}', name: 'show', methods: ['GET'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
@@ -94,6 +128,10 @@ final class QuoteAdminController extends AbstractController
         $package = $this->packages->findOneBySlug($dto->package);
         if ($package === null || !$package->isActive()) {
             return $this->json(['error' => 'Champs invalides.', 'fields' => ['package' => 'Forfait inactif ou introuvable.']], 400);
+        }
+        $since = $this->unsubscribe->blockedSince($q);
+        if ($since !== null) {
+            return $this->unsubscribed($since);
         }
 
         try {
@@ -168,6 +206,11 @@ final class QuoteAdminController extends AbstractController
         return $message === '' ? null : $message;
     }
 
+    private function unsubscribed(\DateTimeImmutable $since): JsonResponse
+    {
+        return $this->json(['error' => sprintf('Cette adresse s\'est désabonnée le %s : aucun devis ne peut lui être envoyé par courriel.', $since->format('Y-m-d'))], 409);
+    }
+
     private function conflict(Quote $q): JsonResponse
     {
         return $this->json(['error' => sprintf('Transition impossible depuis le statut %s.', $q->getStatus()->value)], 409);
@@ -189,6 +232,7 @@ final class QuoteAdminController extends AbstractController
             'totalMonthly' => $q->getTotalMonthlyCents(),
             'status' => $q->getStatus()->value,
             'origin' => $q->getOrigin()->value,
+            'clientUnsubscribedAt' => $this->unsubscribe->unsubscribedAt($q->getClientEmail())?->format(\DateTimeInterface::ATOM),
             'createdAt' => $q->getCreatedAt()->format(\DateTimeInterface::ATOM),
             'stripeCheckoutSessionId' => $q->getStripeCheckoutSessionId(),
             'stripeSubscriptionId' => $q->getStripeSubscriptionId(),
