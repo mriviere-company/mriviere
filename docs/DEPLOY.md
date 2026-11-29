@@ -196,6 +196,8 @@ printf 'Require all denied\n' > var/signed-quotes/.htaccess
 
 L'application crée le dossier elle-même (0750) à la première signature si le dossier parent est accessible en écriture, mais le créer à la main permet de vérifier les droits avant la première vraie signature. Ce dossier contient les PDF signés (preuve contractuelle) : il doit faire partie des **sauvegardes** (§14) ; s'il reste sous `var/`, il est **exclu du `rsync --delete`** de `deploy.sh` (un dossier hors de `public_html` n'est de toute façon jamais touché par le déploiement).
 
+**Cloudflare (proxy devant le site)** : le DNS et le trafic passent par Cloudflare. `TRUSTED_PROXIES` (défini dans `.env`, plages officielles de Cloudflare) permet à Symfony de retrouver l'IP réelle du visiteur via `X-Forwarded-For` : IP enregistrée dans la preuve de signature et limites de débit par visiteur (sans ça, tous les visiteurs passant par le même nœud Cloudflare partageraient la même limite). Si Cloudflare publie de nouvelles plages (https://www.cloudflare.com/ips/), mettre la liste à jour ; si le site quitte Cloudflare, surcharger `TRUSTED_PROXIES=` (vide) dans `.env.local`.
+
 ---
 
 ## 7. Initialiser la base de données

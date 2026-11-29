@@ -1,5 +1,10 @@
 framework:
     secret: '%env(APP_SECRET)%'
+    # The site sits behind Cloudflare: trust only Cloudflare's ranges so
+    # Request::getClientIp() returns the visitor's IP (signature proof, rate
+    # limiters). A spoofed X-Forwarded-For from any other address is ignored.
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
     session:
         cookie_secure: 'auto'
         cookie_samesite: lax

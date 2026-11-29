@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Api;
 use App\Config\PackageSlug;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
+use App\Repository\QuoteSignatureRepository;
 use App\Service\Quote\PaymentLinkTokens;
 use App\Service\Quote\QuoteReviewService;
 use App\Tests\Double\FakeCheckoutGateway;
@@ -260,5 +261,39 @@ final class QuoteControllerTest extends WebTestCase
 
         $this->call('GET', sprintf('/api/quotes/%s/signed-pdf?t=wrong', $quote->getId()));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testSignatureRecordsTheClientIpBehindCloudflare(): void
+    {
+        [$quote, $raw] = $this->acceptedQuote();
+
+        $this->signFrom($quote, $raw, '173.245.48.10', '203.0.113.7');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('203.0.113.7', $this->signatureIp($quote));
+    }
+
+    public function testForwardedForFromANonCloudflareAddressIsIgnored(): void
+    {
+        [$quote, $raw] = $this->acceptedQuote();
+
+        $this->signFrom($quote, $raw, '198.51.100.9', '203.0.113.7');
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('198.51.100.9', $this->signatureIp($quote));
+    }
+
+    private function signFrom(Quote $quote, string $raw, string $remoteAddr, string $forwardedFor): void
+    {
+        $this->client->request('POST', sprintf('/api/quotes/%s/sign', $quote->getId()), [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'REMOTE_ADDR' => $remoteAddr,
+            'HTTP_X_FORWARDED_FOR' => $forwardedFor,
+        ], json_encode($this->signBody($raw)));
+    }
+
+    private function signatureIp(Quote $quote): ?string
+    {
+        return static::getContainer()->get(QuoteSignatureRepository::class)->findCurrentFor($quote)?->getIp();
     }
 }
