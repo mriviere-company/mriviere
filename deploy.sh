@@ -198,8 +198,8 @@ if [ \"${PRUNE_STALE}\" -eq 1 ]; then
   done
 fi
 
-# --no-scripts: Hostinger disables proc_open, which Flex's auto-scripts (cache:clear)
-# need; the cache is cleared explicitly below instead.
+# --no-scripts: Hostinger disables proc_open, required by the Flex auto-scripts
+# (cache:clear); the cache is cleared explicitly below instead.
 # Install vendor for prod on the remote — uses the server'\''s PHP 8.4 so the
 # autoloader and any platform checks match the runtime exactly.
 # APP_ENV=prod is forced so the post-install cache:clear runs in prod and does
