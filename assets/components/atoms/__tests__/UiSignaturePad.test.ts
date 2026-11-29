@@ -87,6 +87,28 @@ describe('UiSignaturePad', () => {
     expect(canvas.style.getPropertyValue('touch-action')).toBe('none');
   });
 
+  it('sizes the bitmap to the box times the pixel ratio, capped at 2', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 180));
+    vi.stubGlobal('devicePixelRatio', 3);
+
+    const canvas = mountPad().get('canvas').element as HTMLCanvasElement;
+
+    expect([canvas.width, canvas.height]).toEqual([800, 360]);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the bitmap within the server pixel limits (2000 × 1000) on a very wide pad', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1500, 180));
+    vi.stubGlobal('devicePixelRatio', 2);
+
+    const canvas = mountPad().get('canvas').element as HTMLCanvasElement;
+
+    expect(canvas.width).toBeLessThanOrEqual(2000);
+    expect(canvas.height).toBeLessThanOrEqual(1000);
+    expect(canvas.width).toBe(2000);
+    vi.unstubAllGlobals();
+  });
+
   it('labels the drawing area for assistive technologies', () => {
     const wrapper = mountPad();
 

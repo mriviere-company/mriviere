@@ -13,6 +13,9 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 // Beyond 2x the PNG only gets heavier (the server caps it at 200 kB) without
 // making the signature printed on the PDF any sharper.
 const MAX_PIXEL_RATIO = 2;
+// Mirrors the server pixel caps (SignatureImage::MAX_WIDTH / MAX_HEIGHT).
+const MAX_BITMAP_WIDTH = 2000;
+const MAX_BITMAP_HEIGHT = 1000;
 const LINE_WIDTH = 2.5;
 
 type Point = { x: number; y: number };
@@ -28,7 +31,12 @@ let resizeObserver: ResizeObserver | null = null;
 /** Sizes the bitmap to the rendered box × device pixel ratio. Resizing a canvas wipes it. */
 function setup(el: HTMLCanvasElement): void {
   const rect = el.getBoundingClientRect();
-  const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_PIXEL_RATIO);
+  const ratio = Math.min(
+    Math.max(window.devicePixelRatio || 1, 1),
+    MAX_PIXEL_RATIO,
+    rect.width > 0 ? MAX_BITMAP_WIDTH / rect.width : MAX_PIXEL_RATIO,
+    rect.height > 0 ? MAX_BITMAP_HEIGHT / rect.height : MAX_PIXEL_RATIO,
+  );
   size = { width: rect.width, height: rect.height };
   el.width = Math.round(rect.width * ratio);
   el.height = Math.round(rect.height * ratio);

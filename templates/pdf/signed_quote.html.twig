@@ -32,7 +32,8 @@
     .cgv { font-size: 8.5pt; }
     .cgv h3 { font-size: 8.5pt; }
     .proof { page-break-inside: avoid; border: 0.8pt solid #0F2A5F; padding: 4mm; margin-top: 4mm; }
-    .proof img { width: 240px; }
+    /* Auto size bounded on both axes: dompdf keeps the aspect ratio (SignatureImage caps the pixels). */
+    .proof img { max-width: 240px; max-height: 120px; }
     .proof table { table-layout: fixed; }
     .proof .label { width: 34%; }
     .signature-box { border-bottom: 0.6pt solid #0A0E1A; padding-bottom: 1mm; margin: 2mm 0 3mm 0; }
