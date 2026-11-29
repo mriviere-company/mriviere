@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Command;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+
+final class MailPreviewCommandTest extends KernelTestCase
+{
+    private CommandTester $tester;
+
+    protected function setUp(): void
+    {
+        $application = new Application(self::bootKernel());
+        $this->tester = new CommandTester($application->find('app:mail:preview'));
+    }
+
+    public function testSendsTheReceiptToTheGivenAddressWithoutPersistingAnything(): void
+    {
+        $quotesBefore = $this->countQuotes();
+
+        $status = $this->tester->execute(['type' => 'receipt', 'to' => 'preview@example.com']);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertEmailCount(1);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertSame(['preview@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $message->getTo()));
+        self::assertSame($quotesBefore, $this->countQuotes());
+    }
+
+    public function testEnglishLocaleSendsTheEnglishTemplate(): void
+    {
+        $status = $this->tester->execute(['type' => 'receipt', 'to' => 'preview@example.com', '--locale' => 'en']);
+
+        self::assertSame(Command::SUCCESS, $status);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertStringContainsString('Your quote request', (string) $message->getSubject());
+    }
+
+    public function testRejectsAnUnknownType(): void
+    {
+        $status = $this->tester->execute(['type' => 'newsletter', 'to' => 'preview@example.com']);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertEmailCount(0);
+    }
+
+    private function countQuotes(): int
+    {
+        return (int) self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM quotes');
+    }
+}

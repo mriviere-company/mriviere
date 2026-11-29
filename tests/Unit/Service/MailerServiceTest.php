@@ -11,10 +11,16 @@ use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Service\MailerService;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Bridge\Twig\Mime\WrappedTemplatedEmail;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\RawMessage;
+use Twig\Environment;
+use Twig\Extra\CssInliner\CssInlinerExtension;
+use Twig\Extra\Inky\InkyExtension;
+use Twig\Loader\FilesystemLoader;
 
 final class MailerServiceTest extends TestCase
 {
@@ -54,6 +60,64 @@ final class MailerServiceTest extends TestCase
     private function signature(Quote $quote): QuoteSignature
     {
         return new QuoteSignature($quote, 'Foo Bar', 'data', 'foo@example.com', '127.0.0.1', 'UA', 'v1', $quote->getLocale(), str_repeat('a', 64), new \DateTimeImmutable('2026-11-29 15:00:00'));
+    }
+
+    /** Twig configured like the app for emails: templates, @images/@styles namespaces, money + Inky + CSS inliner. */
+    private function twig(): Environment
+    {
+        $root = dirname(__DIR__, 3);
+        $loader = new FilesystemLoader($root . '/templates');
+        $loader->addPath($root . '/public/img', 'images');
+        $loader->addPath($root . '/templates/emails/styles', 'styles');
+        $twig = new Environment($loader, ['strict_variables' => true]);
+        $twig->addExtension(new \App\Twig\MoneyExtension());
+        $twig->addExtension(new InkyExtension());
+        $twig->addExtension(new CssInlinerExtension());
+
+        return $twig;
+    }
+
+    /** @param array<string, mixed> $ctx */
+    private function renderHtml(string $template, array $ctx): string
+    {
+        $twig = $this->twig();
+        $ctx['email'] = new WrappedTemplatedEmail($twig, new TemplatedEmail());
+
+        return $twig->render('emails/' . $template, $ctx);
+    }
+
+    public function testReceiptUsesTheBrandLayout(): void
+    {
+        $html = $this->renderHtml('quote_client.html.twig', ['quote' => $this->quote()]);
+
+        self::assertStringContainsString('#0F2A5F', $html);
+        self::assertStringContainsString('cid:', $html);
+        self::assertStringContainsString('Merci pour votre demande de devis', $html);
+        self::assertMatchesRegularExpression('/599(\s|&nbsp;)\$(\s|&nbsp;)CAD/u', $html);
+        self::assertStringContainsString('Création', $html);
+    }
+
+    public function testReceiptEmbedsTheLogo(): void
+    {
+        $this->service->sendQuoteClientReceipt($this->quote());
+        $email = $this->sent[0];
+        (new BodyRenderer($this->twig()))->render($email);
+
+        $inline = array_values(array_filter(
+            $email->getAttachments(),
+            static fn ($part) => $part->getPreparedHeaders()->getHeaderBody('Content-Disposition') === 'inline'
+                || str_contains((string) $part->getPreparedHeaders()->get('Content-Disposition')?->getBodyAsString(), 'inline'),
+        ));
+        self::assertCount(1, $inline, 'the logo must travel inside the email');
+        self::assertSame('image/png', $inline[0]->getMediaType() . '/' . $inline[0]->getMediaSubtype());
+        self::assertStringContainsString('cid:' . $inline[0]->getContentId(), (string) $email->getHtmlBody());
+    }
+
+    public function testReceiptHtmlStaysUnderGmailClipLimit(): void
+    {
+        $html = $this->renderHtml('quote_client.html.twig', ['quote' => $this->quote()]);
+
+        self::assertLessThan(90000, strlen($html), 'Gmail clips HTML bodies above 102 KB');
     }
 
     public function testAcceptedEmailIsLocalized(): void
@@ -125,14 +189,14 @@ final class MailerServiceTest extends TestCase
 
     public function testAllTemplatesRender(): void
     {
-        $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 3) . '/templates'), ['strict_variables' => true]);
-        $twig->addExtension(new \App\Twig\MoneyExtension());
+        $twig = $this->twig();
         $quote = $this->quote();
         $ctx = [
             'quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/devis/abc',
             'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
             'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
         ];
+        $ctx['email'] = new WrappedTemplatedEmail($twig, new TemplatedEmail());
         foreach (glob(dirname(__DIR__, 3) . '/templates/emails/{quote,payment}_*.twig', GLOB_BRACE) as $file) {
             $out = $twig->render('emails/' . basename($file), $ctx);
             self::assertNotSame('', trim($out), basename($file));

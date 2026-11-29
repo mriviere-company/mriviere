@@ -1,0 +1,75 @@
+{#
+  Shared HTML email layout (Inky → tables, CSS inlined). Child templates fill:
+  title, preheader (hidden inbox preview), content, cta (optional button), footer (default: contact + legal).
+  Variable `lang` ('fr' by default) switches the footer language.
+#}
+{% set lang = lang|default('fr') %}
+{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'), source('@styles/brand.css')) %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>{% block title %}{% endblock %}</title>
+  <style>
+    @media only screen and (max-width: 596px) {
+      table.body .container { width: 95% !important; }
+      table.body .column, table.body .columns { width: auto !important; display: block !important; box-sizing: border-box; padding-left: 16px !important; padding-right: 16px !important; }
+      table.body img.logo { width: 200px !important; height: 50px !important; }
+    }
+  </style>
+</head>
+<body>
+  <span class="preheader">{% block preheader %}{% endblock %}</span>
+  <table class="body" data-made-with-foundation>
+    <tr>
+      <td class="float-center" align="center" valign="top">
+        <center>
+          <spacer size="24"></spacer>
+          <container>
+            <wrapper class="header">
+              <row>
+                <columns small="12" large="12">
+                  <spacer size="20"></spacer>
+                  <img class="logo" src="{{ email.image('@images/mriviere-wordmark-dark-180.png') }}" width="240" height="60" alt="Matthieu Rivière — Studio de développement web">
+                  <spacer size="20"></spacer>
+                </columns>
+              </row>
+            </wrapper>
+            <wrapper class="content">
+              <row>
+                <columns small="12" large="12">
+                  <spacer size="28"></spacer>
+                  {% block content %}{% endblock %}
+                  {% block cta %}{% endblock %}
+                  <spacer size="12"></spacer>
+                </columns>
+              </row>
+            </wrapper>
+            <wrapper class="footer">
+              <row>
+                <columns small="12" large="12">
+                  <spacer size="16"></spacer>
+                  {% block footer %}
+                    <p>
+                      {% if lang == 'en' %}Web development studio — Matthieu Rivière{% else %}Studio de développement web — Matthieu Rivière{% endif %}<br>
+                      <a href="mailto:contact@rivierematthieu.com">contact@rivierematthieu.com</a> · <a href="tel:+14383678089">+1 438 367 8089</a> · <a href="https://rivierematthieu.com">rivierematthieu.com</a><br>
+                      3915 Croissant Olivier, Brossard (Québec) J4Y 2L2 — NEQ 2279489522
+                    </p>
+                  {% endblock %}
+                  <spacer size="8"></spacer>
+                </columns>
+              </row>
+            </wrapper>
+          </container>
+          <spacer size="24"></spacer>
+        </center>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+{% endapply %}

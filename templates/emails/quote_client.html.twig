@@ -1,23 +1,20 @@
-<!DOCTYPE html>
-<html lang="fr">
-<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
-    <h1 style="font-size: 24px; margin-bottom: 12px;">Bonjour {{ quote.clientName }},</h1>
-    <p>Merci pour votre demande de devis. Je l’ai bien reçue et je l’étudie.</p>
+{% extends 'emails/_layout.html.twig' %}
 
-    <div style="background: #fafafa; padding: 20px; border-radius: 12px; margin: 20px 0;">
-        <p style="margin: 0;"><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
-        <p style="margin: 8px 0 0;"><strong>Création&nbsp;:</strong> {{ quote.totalOneShotCents|cad('fr') }}</p>
-        <p style="margin: 8px 0 0;"><strong>Abonnement&nbsp;:</strong> {{ quote.totalMonthlyCents|cad('fr') }}/mois</p>
-    </div>
+{% block title %}Votre demande de devis{% endblock %}
 
-    <p>Je vous réponds par courriel sous <strong>24 h ouvrées</strong>. Les montants ci-dessus sont <strong>indicatifs</strong> : ils seront confirmés dans votre devis validé.</p>
-    <p>Aucun paiement n’est demandé à ce stade.</p>
+{% block preheader %}Merci pour votre demande de devis. Je l’ai bien reçue et je l’étudie.{% endblock %}
 
-    <p style="margin-top: 32px;">
-        À très vite,<br />
-        <strong>Matthieu Rivière</strong><br />
-        <a href="mailto:contact@rivierematthieu.com" style="color: #2B5BD7;">contact@rivierematthieu.com</a> · <a href="tel:+14383678089" style="color: #2B5BD7;">+1 438 367 8089</a><br />
-        <span style="color: #707070; font-size: 13px;">3915 Croissant Olivier, Brossard (Québec) J4Y 2L2 — NEQ 2279489522</span>
-    </p>
-</body>
-</html>
+{% block content %}
+  <h1>Bonjour {{ quote.clientName }},</h1>
+  <p>Merci pour votre demande de devis. Je l’ai bien reçue et je l’étudie.</p>
+
+  <callout class="amounts">
+    <p><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
+    <p><strong>Création&nbsp;:</strong> {{ quote.totalOneShotCents|cad('fr') }}</p>
+    <p><strong>Abonnement&nbsp;:</strong> {{ quote.totalMonthlyCents|cad('fr') }}/mois</p>
+  </callout>
+
+  <p>Je vous réponds par courriel sous <strong>24 h ouvrées</strong>. Les montants ci-dessus sont <strong>indicatifs</strong> : ils seront confirmés dans votre devis validé.</p>
+  <p>Aucun paiement n’est demandé à ce stade.</p>
+  <p>À très vite,<br><strong>Matthieu Rivière</strong></p>
+{% endblock %}

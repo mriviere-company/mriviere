@@ -1,5 +1,9 @@
 twig:
     file_name_pattern: '*.twig'
+    paths:
+        # Email assets: logo embedded with email.image('@images/…'), CSS inlined with source('@styles/…').
+        '%kernel.project_dir%/public/img': images
+        '%kernel.project_dir%/templates/emails/styles': styles
 
 when@test:
     twig:
