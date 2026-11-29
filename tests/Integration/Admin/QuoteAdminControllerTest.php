@@ -66,6 +66,26 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         self::assertArrayHasKey('totalOneShot', $body['fields']);
     }
 
+    /** Stripe's unit_amount tops out at 99 999 999 cents. */
+    public function testAcceptRejectsAmountsAboveTheStripeMaximum(): void
+    {
+        $q = $this->makeQuote();
+        $body = $this->post($q, 'accept', ['package' => 'starter', 'totalOneShot' => 100_000_000, 'totalMonthly' => 100_000_000]);
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertArrayHasKey('totalOneShot', $body['fields']);
+        self::assertArrayHasKey('totalMonthly', $body['fields']);
+    }
+
+    public function testAcceptAllowsTheStripeMaximum(): void
+    {
+        $q = $this->makeQuote();
+        $body = $this->post($q, 'accept', ['package' => 'starter', 'totalOneShot' => 99_999_999, 'totalMonthly' => 99_999_999]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(99_999_999, $body['totalOneShot']);
+    }
+
     public function testAcceptOnPaidQuoteIs409(): void
     {
         $q = $this->makeQuote(QuoteStatus::DepositPaid);
