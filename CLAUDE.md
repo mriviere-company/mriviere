@@ -233,9 +233,12 @@ Package                (slug enum, prix en cents CAD, features json, stripeMonth
 Quote                  (UUID v7 en BINARY(16), FK package, infos client, options json, totaux, status enum
                        pending|accepted|signed|declined|deposit_paid|active|cancelled, paymentTokenHash,
                        paymentTokenExpiresAt (30 j), acceptedAt, adminMessage, IDs Stripe,
-                       locale fr|en — choisi le template d'email + ?locale en success_url)
+                       locale fr|en — choisi le template d'email + ?locale en success_url,
+                       origin web|phone — phone = créé depuis l'admin après un appel, courriel « Suite à notre appel »)
 QuoteSignature         (FK Quote, nom saisi, image de signature, horodatage/IP/UA, version des CGV,
                        chemin + SHA-256 du PDF archivé ; invalidée à la re-validation du devis)
+EmailRecipient         (une ligne par adresse ayant reçu un devis : cible du lien de désabonnement signé
+                       HMAC dérivé d'APP_SECRET, unsubscribedAt = exclusion LCAP permanente ; survit à app:quotes:delete)
 ContactMessage         (status enum unread/read/archived)
 ProfileContent         (singleton, bio + stack + links + photoUrl)
 CallbackRequest        (name, email opt., phone, preferredSlot, message, status enum)

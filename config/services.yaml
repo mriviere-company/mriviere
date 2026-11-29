@@ -47,6 +47,11 @@ services:
         arguments:
             $stripeSecretKey: '%app.stripe.secret_key%'
 
+    # HMAC key of the unsubscribe links, derived from APP_SECRET (no extra secret on the server).
+    App\Service\Unsubscribe\UnsubscribeLinks:
+        arguments:
+            $secret: '%kernel.secret%'
+
     App\Controller\StripeWebhookController:
         arguments:
             $stripeWebhookSecret: '%app.stripe.webhook_secret%'
