@@ -153,6 +153,38 @@ final class MailerServiceTest extends TestCase
         self::assertStringContainsString('href="' . htmlspecialchars($url, ENT_QUOTES) . '"', $html);
     }
 
+    public function testClientEmailsWithAmountsCarryTheTaxNote(): void
+    {
+        $quote = $this->quote();
+        $ctx = ['quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/p', 'expiresAt' => null];
+        foreach (['quote_client', 'quote_accepted', 'quote_signed_client'] as $name) {
+            self::assertStringContainsString('TPS/TVQ non applicable — petit fournisseur', $this->renderHtml("$name.html.twig", $ctx), $name);
+            self::assertStringContainsString('GST/QST not applicable — small supplier', $this->renderHtml("{$name}_en.html.twig", $ctx), "{$name}_en");
+        }
+        self::assertStringNotContainsString('TPS/TVQ', $this->renderHtml('quote_declined.html.twig', $ctx), 'no amounts, no tax note');
+    }
+
+    public function testHeaderLogoIsOpaqueAndHasALightAltText(): void
+    {
+        $html = $this->renderHtml('quote_client.html.twig', ['quote' => $this->quote()]);
+
+        self::assertMatchesRegularExpression('/<img[^>]*class="logo"[^>]*style="[^"]*color: ?#FFFFFF/i', $html, 'alt text must stay readable on navy');
+        $png = imagecreatefrompng(dirname(__DIR__, 3) . '/public/img/mriviere-wordmark-email-180.png');
+        self::assertNotFalse($png);
+        foreach ([[0, 0], [imagesx($png) - 1, imagesy($png) - 1]] as [$x, $y]) {
+            $c = imagecolorsforindex($png, imagecolorat($png, $x, $y));
+            self::assertSame([0x0F, 0x2A, 0x5F, 0], [$c['red'], $c['green'], $c['blue'], $c['alpha']], 'logo background must be opaque navy');
+        }
+    }
+
+    public function testLayoutKeepsTheHtml5Doctype(): void
+    {
+        $html = $this->renderHtml('quote_client.html.twig', ['quote' => $this->quote()]);
+
+        self::assertMatchesRegularExpression('/^\s*<!DOCTYPE html>/i', $html);
+        self::assertStringNotContainsString('HTML 4.0', $html);
+    }
+
     public function testAcceptedEmailIsLocalized(): void
     {
         $this->service->sendQuoteAccepted($this->quote('en'), 'https://ex.test/devis/abc');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use Psr\Log\LoggerInterface;
 use App\Dto\ContactRequest;
 use App\Entity\ContactMessage;
 use App\Service\MailerService;
@@ -23,6 +24,7 @@ final class ContactController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly MailerService $mailer,
         private readonly RateLimiterFactory $contactLimiter,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -47,8 +49,9 @@ final class ContactController extends AbstractController
 
         try {
             $this->mailer->sendContactNotification($msg);
-        } catch (\Throwable) {
-            // Persisting succeeded — surface the message in the back-office even if email fails.
+        } catch (\Throwable $e) {
+            // Persisting succeeded — surface the message in the back-office even if email fails, and log why.
+            $this->logger->error('Envoi de la notification de contact impossible : ' . $e->getMessage(), ['exception' => $e]);
         }
 
         return $this->json(['ok' => true]);

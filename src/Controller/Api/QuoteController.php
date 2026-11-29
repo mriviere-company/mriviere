@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use Psr\Log\LoggerInterface;
 use App\Dto\QuoteRequest;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
@@ -46,6 +47,7 @@ final class QuoteController extends AbstractController
         private readonly QuoteSignatureService $signatureService,
         private readonly QuoteCheckoutService $checkoutService,
         private readonly CgvProvider $cgv,
+        private readonly LoggerInterface $logger,
         private readonly SignedQuoteArchive $archive,
     ) {
     }
@@ -88,8 +90,9 @@ final class QuoteController extends AbstractController
         try {
             $this->mailer->sendQuoteClientReceipt($quote);
             $this->mailer->sendQuoteAdminNotification($quote);
-        } catch (\Throwable) {
-            // Persistance OK, mail facultatif.
+        } catch (\Throwable $e) {
+            // Persistance OK : la demande reste visible dans l'admin, mais l'échec doit laisser une trace.
+            $this->logger->error('Envoi des courriels de demande de devis impossible : ' . $e->getMessage(), ['quote' => (string) $quote->getId(), 'exception' => $e]);
         }
 
         return $this->json([

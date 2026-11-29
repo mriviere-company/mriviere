@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use Psr\Log\LoggerInterface;
 use App\Dto\CallbackRequestPayload;
 use App\Entity\CallbackRequest;
 use App\Service\MailerService;
@@ -23,6 +24,7 @@ final class CallbackController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly MailerService $mailer,
         private readonly RateLimiterFactory $callbackLimiter,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -66,8 +68,9 @@ final class CallbackController extends AbstractController
 
         try {
             $this->mailer->sendCallbackNotification($callback);
-        } catch (\Throwable) {
-            // Persistance OK, l'email est best-effort.
+        } catch (\Throwable $e) {
+            // Persistance OK, l'email est best-effort — mais l'échec est journalisé.
+            $this->logger->error('Envoi de la notification de rappel impossible : ' . $e->getMessage(), ['exception' => $e]);
         }
 
         return $this->json(['ok' => true]);

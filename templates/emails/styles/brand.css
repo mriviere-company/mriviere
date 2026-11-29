@@ -51,6 +51,10 @@ img.logo {
   width: 240px;
   height: 60px;
   border: 0;
+  /* Alt text shown when images are blocked: keep it readable on the navy band. */
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 table.wrapper.content {

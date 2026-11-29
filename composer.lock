@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "564ee05e5f4381e6a620497628c04246",
+    "content-hash": "0a10a1607d27ba7b7e58e0271c17b609",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -10465,7 +10465,9 @@
         "ext-ctype": "*",
         "ext-gd": "*",
         "ext-iconv": "*",
-        "ext-intl": "*"
+        "ext-intl": "*",
+        "ext-dom": "*",
+        "ext-xsl": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

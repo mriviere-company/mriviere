@@ -1,11 +1,13 @@
 {#
   Shared HTML email layout (Inky → tables, CSS inlined). Child templates fill:
   title, preheader (hidden inbox preview), content, cta (optional button), footer (default: contact + legal).
-  Variable `lang` ('fr' by default) switches the footer language.
+  Variables: `lang` ('fr' by default) switches the footer language; `tax_note` (false by default)
+  adds the « TPS/TVQ non applicable » line — set it in client emails that show amounts.
 #}
 {% set lang = lang|default('fr') %}
-{% apply inky_to_html|inline_css(source('@styles/foundation-emails.css'), source('@styles/brand.css')) %}
+{% apply inline_css(source('@styles/foundation-emails.css'), source('@styles/brand.css')) %}
 <!DOCTYPE html>
+{% apply inky_to_html %}
 <html lang="{{ lang }}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
@@ -34,7 +36,7 @@
               <row>
                 <columns small="12" large="12">
                   <spacer size="20"></spacer>
-                  <img class="logo" src="{{ email.image('@images/mriviere-wordmark-dark-180.png') }}" width="240" height="60" alt="Matthieu Rivière — Studio de développement web">
+                  <img class="logo" src="{{ email.image('@images/mriviere-wordmark-email-180.png') }}" width="240" height="60" alt="Matthieu Rivière — Studio de développement web">
                   <spacer size="20"></spacer>
                 </columns>
               </row>
@@ -58,6 +60,7 @@
                       {% if lang == 'en' %}Web development studio — Matthieu Rivière{% else %}Studio de développement web — Matthieu Rivière{% endif %}<br>
                       <a href="mailto:contact@rivierematthieu.com">contact@rivierematthieu.com</a> · <a href="tel:+14383678089">+1 438 367 8089</a> · <a href="https://rivierematthieu.com">rivierematthieu.com</a><br>
                       {% if lang == 'en' %}3915 Croissant Olivier, Brossard, Québec J4Y 2L2{% else %}3915 Croissant Olivier, Brossard (Québec) J4Y 2L2{% endif %} — NEQ 2279489522
+                      {% if tax_note|default(false) %}<br>{% if lang == 'en' %}GST/QST not applicable — small supplier{% else %}TPS/TVQ non applicable — petit fournisseur{% endif %}{% endif %}
                     </p>
                   {% endblock %}
                   <spacer size="8"></spacer>
@@ -72,4 +75,5 @@
   </table>
 </body>
 </html>
+{% endapply %}
 {% endapply %}
