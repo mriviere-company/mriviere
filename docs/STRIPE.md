@@ -135,7 +135,7 @@ Résumé (voir `src/Service/Payment/CheckoutSessionParams.php`) :
 'subscription_data' => ['metadata' => ...],
 ```
 
-Une seule session ouverte par devis : réutilisée tant qu'elle est valide, expirée au refus et à la re-validation. Un devis non `signed` ne peut pas ouvrir de session.
+Une seule session ouverte par devis : réutilisée tant qu'elle est valide, expirée au refus et à la re-validation. Un devis non `signed` ne peut pas ouvrir de session. `StripeService::sessionState()` rapporte l'état de la session stockée : `open` (réutilisée), `complete` (le client a payé, webhook pas encore traité → `POST /api/quotes/{id}/checkout` répond 409 `payment_processing` au lieu d'ouvrir une deuxième session ; au refus/re-validation elle n'est ni expirée ni oubliée, pour que le webhook tardif la retrouve), `gone` (expirée, ou inconnue du compte : `resource_missing`, p. ex. un id `cs_test_…` lu avec les clés live → une nouvelle session est créée, rien à expirer).
 
 ### 4.2 Pas d'`InvoiceItem`
 
@@ -238,9 +238,14 @@ Si tu veux pouvoir tester sans carter de vraies sommes après mise en prod, gard
 2. Envoyer une demande sur `/devis`, l'accepter depuis l'admin, ouvrir le lien du courriel, signer.
 3. Payer avec la carte `4242 4242 4242 4242`.
 4. Vérifier dans le Dashboard Stripe (mode test) : la **première facture** contient **deux lignes** (acompte 50 % + premier mois) pour le total affiché sur la page ; la subscription renouvelle à la date anniversaire ; devise CAD.
-5. Vérifier que le devis passe à `deposit_paid`.
-6. Cas inattendus : rejouer l'événement (`stripe events resend`) → ignoré ; payer un devis non signé → alerte courriel, pas de remboursement.
-7. Refaire avec un devis accepté à montants/forfait modifiés (mensuel personnalisé → `price_data`).
+5. **Obligatoire — deuxième facture = mensuel seul.** Les *test clocks* ne s'attachent pas à un customer créé par Checkout : on ne peut pas avancer le temps sur ce parcours. Vérifier à la place l'**aperçu de la prochaine facture** de la subscription créée à l'étape 3 :
+   - Dashboard Stripe (mode test) → **Abonnements** → la subscription → section **Prochaine facture** (*Upcoming invoice*) ;
+   - ou en CLI : `stripe invoices upcoming --subscription sub_…` (sur une version d'API récente où cet endpoint a été retiré : `stripe invoices create_preview --subscription sub_…`).
+
+   Attendu : **une seule ligne**, le mensuel du devis (`totalMonthly`, en CAD), **aucune ligne d'acompte**, datée de l'anniversaire du paiement. Une ligne d'acompte dans cet aperçu signifie qu'un `InvoiceItem` traîne sur le customer : ne pas passer en live.
+6. Vérifier que le devis passe à `deposit_paid`.
+7. Cas inattendus : rejouer l'événement (`stripe events resend`) → ignoré ; payer un devis non signé → alerte courriel, pas de remboursement ; recliquer « Payer » juste après avoir payé, avant l'arrivée du webhook (par ex. `stripe listen` coupé) → message « paiement en cours de confirmation », aucune nouvelle session.
+8. Refaire avec un devis accepté à montants/forfait modifiés (mensuel personnalisé → `price_data`), y compris l'aperçu de la deuxième facture (étape 5).
 
 ---
 
