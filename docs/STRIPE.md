@@ -204,7 +204,14 @@ Ajouter un endpoint admin `POST /api/admin/quotes/{id}/charge-balance` qui :
    STRIPE_PRICE_PREMIUM=price_<id-stripe-premium>
    STRIPE_DASHBOARD_BASE=https://dashboard.stripe.com   (sans /test)
    ```
-5. `UPDATE packages SET stripe_monthly_price_id = '...' WHERE slug = ...` pour chaque forfait avec les Price IDs live
+   ⚠ Les `STRIPE_PRICE_*` ne servent qu'au **premier** chargement des fixtures. Le site lit le Price de chaque forfait dans la table `packages` : changer `.env.local` ne suffit pas.
+5. Associer chaque forfait à son Price **live** (jamais de SQL direct) :
+   ```bash
+   php bin/console app:packages:set-stripe-price starter  price_<id-live-starter>  --env=prod
+   php bin/console app:packages:set-stripe-price standard price_<id-live-standard> --env=prod
+   php bin/console app:packages:set-stripe-price premium  price_<id-live-premium>  --env=prod
+   ```
+   La commande affiche l'ancien et le nouvel identifiant. `--clear` retire le Price d'un forfait (le paiement utilise alors un `price_data` au montant du devis).
 6. `php bin/console cache:clear --env=prod`
 7. Test avec une **vraie carte** (idéalement la tienne) sur un parcours complet → si tout passe, bravo
 

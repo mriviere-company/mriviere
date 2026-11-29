@@ -152,7 +152,8 @@ openssl pkey -in var/keys/super_admin_private.pem -pubout -out var/keys/super_ad
 
 ```
 src/
-├── Command/            # app:health:check-all (cron 5 min), app:stats:sync-yesterday (cron 04h)
+├── Command/            # app:health:check-all (cron 5 min), app:stats:sync-yesterday (cron 04h),
+│                       # app:packages:set-stripe-price (Price Stripe live d'un forfait)
 ├── Config/             # Enums (PackageSlug, QuoteStatus, MessageStatus)
 ├── Controller/
 │   ├── Api/            # Endpoints publics (/api/packages, /api/quotes, /api/contact,
