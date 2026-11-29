@@ -21,6 +21,8 @@ const KEY_BY_ERROR = new Map<string, string>([
   ['not_signable', 'notSignable'],
   ['not_payable', 'notPayable'],
   ['invalid_signature', 'invalidSignature'],
+  // A previous Checkout session was paid; the webhook has not confirmed it yet.
+  ['payment_processing', 'paymentProcessing'],
 ]);
 
 // Used when the body carries no known code (e.g. a framework 404 for a malformed id).

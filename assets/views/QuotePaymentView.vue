@@ -12,7 +12,7 @@ import { formatMoney } from '@/i18n';
 import { localePath } from '@/router';
 import type { QuotePaymentView } from '@/types';
 
-type FailureState = 'invalid' | 'expired' | 'error';
+type FailureState = 'invalid' | 'expired' | 'processing' | 'error';
 type State = 'loading' | FailureState | 'paid' | 'declined' | 'sign' | 'pay';
 
 // Mirrors the server rule (QuoteSignatureService::NAME_MIN).
@@ -66,6 +66,8 @@ interface Notice {
 const notices: Partial<Record<State, Notice>> = {
   invalid: { icon: Link2Off, title: 'payment.states.invalidTitle', lead: 'payment.states.invalidLead' },
   expired: { icon: Hourglass, title: 'payment.states.expiredTitle', lead: 'payment.states.expiredLead' },
+  // Terminal on purpose: no pay button, so the client cannot open a second Checkout session.
+  processing: { icon: Hourglass, title: 'payment.states.processingTitle', lead: 'payment.errors.paymentProcessing' },
   paid: { icon: CheckCircle2, title: 'payment.states.paidTitle', lead: 'payment.states.paidLead' },
   declined: { icon: XCircle, title: 'payment.states.declinedTitle', lead: 'payment.states.declinedLead' },
   error: { icon: TriangleAlert, title: 'payment.states.errorTitle', lead: 'payment.errors.generic' },
@@ -84,6 +86,7 @@ function failureFor(error: string | undefined, status: number | undefined): Fail
   const key = paymentErrorKey(error, status);
   if (key === 'payment.errors.linkInvalid') return 'invalid';
   if (key === 'payment.errors.linkExpired') return 'expired';
+  if (key === 'payment.errors.paymentProcessing') return 'processing';
   return null;
 }
 
@@ -170,8 +173,8 @@ onBeforeUnmount(() => {
       <component :is="notice.icon" :size="40" class="payment__notice-icon" aria-hidden="true" />
       <h1 class="heading-section">{{ t(notice.title) }}</h1>
       <p class="text-soft payment__notice-lead">{{ t(notice.lead) }}</p>
-      <UiButton v-if="state === 'paid'" variant="primary" :to="localePath('quote-confirmation', id)">
-        {{ t('payment.states.paidCta') }}
+      <UiButton v-if="state === 'paid' || state === 'processing'" variant="primary" :to="localePath('quote-confirmation', id)">
+        {{ t(state === 'paid' ? 'payment.states.paidCta' : 'payment.states.processingCta') }}
         <template #icon-right><ArrowRight :size="16" /></template>
       </UiButton>
       <UiButton v-else variant="primary" :to="localePath('contact')">

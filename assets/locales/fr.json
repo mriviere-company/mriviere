@@ -253,6 +253,8 @@
       "paidTitle": "Ce devis est déjà payé.",
       "paidLead": "Merci ! L'acompte a bien été reçu.",
       "paidCta": "Voir la confirmation",
+      "processingTitle": "Paiement en cours de confirmation.",
+      "processingCta": "Voir l'état du devis",
       "declinedTitle": "Ce devis n'est plus disponible.",
       "declinedLead": "Pour en discuter ou repartir sur une nouvelle demande, contactez-moi.",
       "errorTitle": "Impossible d'afficher le devis."
@@ -263,6 +265,7 @@
       "notSignable": "Ce devis a changé d'état et ne peut plus être signé.",
       "notPayable": "Ce devis ne peut pas être payé pour le moment.",
       "invalidSignature": "La signature n'a pas pu être enregistrée. Vérifiez la case, votre nom et votre tracé, puis réessayez.",
+      "paymentProcessing": "Un paiement pour ce devis est déjà en cours de confirmation : inutile de payer à nouveau. Vous recevrez un courriel dès qu'il sera confirmé ; sinon, revenez sur cette page dans quelques minutes.",
       "generic": "Une erreur est survenue. Réessayez dans un instant ou contactez-moi."
     }
   },

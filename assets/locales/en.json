@@ -253,6 +253,8 @@
       "paidTitle": "This quote is already paid.",
       "paidLead": "Thank you! The deposit has been received.",
       "paidCta": "See the confirmation",
+      "processingTitle": "Payment being confirmed.",
+      "processingCta": "See the quote status",
       "declinedTitle": "This quote is no longer available.",
       "declinedLead": "To discuss it or start a new request, contact me.",
       "errorTitle": "Couldn't display the quote."
@@ -263,6 +265,7 @@
       "notSignable": "This quote's status has changed and it can no longer be signed.",
       "notPayable": "This quote can't be paid right now.",
       "invalidSignature": "The signature couldn't be saved. Check the box, your name and your drawing, then try again.",
+      "paymentProcessing": "A payment for this quote is already being confirmed, so there's no need to pay again. You'll receive an email as soon as it's confirmed; otherwise, check back on this page in a few minutes.",
       "generic": "Something went wrong. Try again in a moment or contact me."
     }
   },

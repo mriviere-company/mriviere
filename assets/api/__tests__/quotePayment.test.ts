@@ -81,6 +81,7 @@ describe('paymentErrorKey', () => {
     ['not_signable', 409, 'payment.errors.notSignable'],
     ['not_payable', 409, 'payment.errors.notPayable'],
     ['invalid_signature', 400, 'payment.errors.invalidSignature'],
+    ['payment_processing', 409, 'payment.errors.paymentProcessing'],
   ])('maps %s (%i) to %s', (error, status, key) => {
     expect(paymentErrorKey(error, status)).toBe(key);
   });
@@ -97,7 +98,7 @@ describe('paymentErrorKey', () => {
   });
 
   it('only returns keys that exist in both locales', () => {
-    const keys = ['link_invalid', 'link_expired', 'not_signable', 'not_payable', 'invalid_signature', 'boom'].map((e) => paymentErrorKey(e));
+    const keys = ['link_invalid', 'link_expired', 'not_signable', 'not_payable', 'invalid_signature', 'payment_processing', 'boom'].map((e) => paymentErrorKey(e));
     for (const key of keys) {
       expect(hasKey(fr, key), `fr: ${key}`).toBe(true);
       expect(hasKey(en, key), `en: ${key}`).toBe(true);
