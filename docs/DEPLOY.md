@@ -164,19 +164,29 @@ SUPER_ADMIN_PRIVATE_KEY=%kernel.project_dir%/var/keys/super_admin_private.pem
 
 LOCK_DSN=flock
 
-# Optionnel — archive des devis signés (PDF). Vide/absent = var/signed-quotes
-# SIGNED_QUOTES_DIR=/home/uXXX/signed-quotes
+# Archive des devis signés (PDF). Chemin ABSOLU, HORS de public_html (voir ci-dessous).
+# Vide/absent = <projet>/var/signed-quotes, donc DANS public_html avec ce plan d'hébergement.
+SIGNED_QUOTES_DIR=/home/uXXXX/signed-quotes
 ```
 
 Penser à uploader **`var/keys/`** avec la paire Ed25519 si on veut le central dashboard. `chmod 600` sur la clé privée.
 
-**Archive des devis signés** : créer le dossier avec droits d'écriture pour PHP (même utilisateur que celui qui exécute PHP chez Hostinger), hors de la racine web :
+**Archive des devis signés** : avec le déploiement documenté ici (projet entier dans `public_html/`, cf. §5 « Variante simple », cron §10 et `HOSTINGER_REMOTE_PATH` §15), le dossier par défaut `var/signed-quotes/` se trouve **à l'intérieur de `public_html/`** : il n'est pas hors de la racine web. Seul le `RewriteRule` du `.htaccess` racine l'empêche d'être servi ; si cette règle saute (mod_rewrite désactivé, `.htaccess` écrasé), les PDF signés deviennent téléchargeables. **Recommandé** : définir `SIGNED_QUOTES_DIR` sur un chemin **absolu hors de `public_html`** (ex. `/home/uXXXX/signed-quotes`, `uXXXX` = ton utilisateur Hostinger, `echo $HOME` en SSH) et créer le dossier avec droits d'écriture pour PHP (même utilisateur que celui qui exécute PHP chez Hostinger) :
+
+```bash
+mkdir -p ~/signed-quotes && chmod 750 ~/signed-quotes
+```
+
+`SIGNED_QUOTES_DIR` doit être un chemin absolu : l'application refuse un chemin relatif (il se résoudrait par rapport à `public/`, le dossier de travail de PHP sous Apache). `%kernel.project_dir%` est accepté et résolu.
+
+**À défaut** (garder `var/signed-quotes/` dans `public_html/`), ajouter au minimum un `.htaccess` qui interdit tout accès direct au dossier :
 
 ```bash
 mkdir -p var/signed-quotes && chmod 750 var/signed-quotes
+printf 'Require all denied\n' > var/signed-quotes/.htaccess
 ```
 
-L'application le crée elle-même (0750) à la première signature si le dossier parent est accessible en écriture, mais le créer à la main permet de vérifier les droits avant la première vraie signature. Ce dossier contient les PDF signés (preuve contractuelle) : il est **exclu du `rsync --delete`** de `deploy.sh` et doit faire partie des **sauvegardes** (§14). Si `SIGNED_QUOTES_DIR` pointe ailleurs, appliquer les mêmes règles à ce dossier.
+L'application crée le dossier elle-même (0750) à la première signature si le dossier parent est accessible en écriture, mais le créer à la main permet de vérifier les droits avant la première vraie signature. Ce dossier contient les PDF signés (preuve contractuelle) : il doit faire partie des **sauvegardes** (§14) ; s'il reste sous `var/`, il est **exclu du `rsync --delete`** de `deploy.sh` (un dossier hors de `public_html` n'est de toute façon jamais touché par le déploiement).
 
 ---
 
@@ -191,7 +201,7 @@ L'application le crée elle-même (0750) à la première signature si le dossier
 - [ ] Vérifier `SELECT @@innodb_force_primary_key;` → doit être **OFF** (`0`).
 - [ ] Lancer la migration dans une **fenêtre calme** : un `INSERT` de devis concurrent pendant la conversion des UUID pourrait recevoir un identifiant à zéro octet sur un serveur non strict.
 - [ ] Savoir que **chaque devis existant reçoit un nouvel identifiant** : les anciens liens et les `quote_id` des metadata Stripe ne résolvent plus (ils ne résolvaient déjà pas : les ids étaient corrompus par un bogue d'écriture en octets bruts dans une colonne CHAR(36), corrigé dans cette branche).
-- [ ] `var/signed-quotes/` créé, inscriptible et sauvegardé : voir §6 (archive) et §14.
+- [ ] Dossier d'archive des devis signés créé **hors de `public_html`** (`SIGNED_QUOTES_DIR` absolu, ex. `/home/uXXXX/signed-quotes`), inscriptible et sauvegardé : voir §6 (archive) et §14.
 - [ ] Exécuter la vérification Stripe en mode test (procédure : `docs/STRIPE.md` §9 ; parcours complet, première facture = acompte + premier mois) **avant** de passer en live ; vérifier aussi que chaque `Price` Stripe est en CAD et égal au mensuel du forfait (`docs/STRIPE.md` §2.2).
 - [ ] Faire relire les CGV (`config/legal/cgv.{fr,en}.json`) par Matthieu avant la mise en ligne : texte contractuel.
 
@@ -348,9 +358,9 @@ En complément, faire un dump manuel après chaque release majeure :
 mysqldump -u uXXX_app -p uXXX_mriviere > backup_$(date +%F).sql
 ```
 
-**À sauvegarder impérativement** : la base de données **et** le dossier des devis signés `var/signed-quotes/` (ou celui de `SIGNED_QUOTES_DIR`). Les PDF signés n'existent que sur le serveur (jamais dans git, jamais synchronisés par `deploy.sh`) ; la base ne stocke que leur chemin et leur empreinte SHA-256. Copie manuelle possible :
+**À sauvegarder impérativement** : la base de données **et** le dossier des devis signés (celui de `SIGNED_QUOTES_DIR`, ex. `~/signed-quotes`, ou `var/signed-quotes/` par défaut). Les PDF signés n'existent que sur le serveur (jamais dans git, jamais synchronisés par `deploy.sh`) ; la base ne stocke que leur chemin et leur empreinte SHA-256. Copie manuelle possible :
 ```bash
-tar czf signed-quotes_$(date +%F).tar.gz -C var signed-quotes
+tar czf signed-quotes_$(date +%F).tar.gz -C ~ signed-quotes        # ou : -C var signed-quotes (dossier par défaut)
 ```
 
 ---

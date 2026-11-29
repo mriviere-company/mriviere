@@ -73,6 +73,21 @@ final class SignedQuoteArchiveTest extends TestCase
         $this->archive->read('sub/x.pdf');
     }
 
+    /** A relative directory resolves against PHP's working directory (public/ under the web server). */
+    public function testRejectsARelativeDirectory(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new SignedQuoteArchive('var/signed-quotes');
+    }
+
+    public function testRejectsAnEmptyDirectory(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new SignedQuoteArchive('');
+    }
+
     public function testExistsIsFalseForMissingOrInvalidNames(): void
     {
         self::assertFalse($this->archive->exists('missing.pdf'));

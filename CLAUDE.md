@@ -263,7 +263,7 @@ Le texte des CGV vit dans `config/legal/cgv.{fr,en}.json` (champ `version` ident
 
 À la signature (`QuoteSignatureService::sign()`), le serveur rend le devis signé en PDF (`SignedQuotePdfRenderer`, gabarit `templates/pdf/signed_quote.html.twig` : devis, montants via `Quote::getDepositCents()`, CGV intégrales en annexe, bloc de preuve avec empreinte SHA-256 du contenu signé), puis l'archive via `SignedQuoteArchive` :
 
-- Dossier `var/signed-quotes/` par défaut, surchargeable par la variable d'environnement `SIGNED_QUOTES_DIR` (paramètre `app.signed_quotes_dir`). En test : `var/cache/test/signed-quotes` (`config/services_test.yaml`).
+- Dossier `var/signed-quotes/` par défaut, surchargeable par la variable d'environnement `SIGNED_QUOTES_DIR` (paramètre `app.signed_quotes_dir`, **chemin absolu obligatoire** : `SignedQuoteArchive` refuse un chemin relatif, qui se résoudrait sous `public/`). En prod Hostinger le projet vit dans `public_html/` : pointer `SIGNED_QUOTES_DIR` hors de `public_html` (`docs/DEPLOY.md` §6). En test : `var/cache/test/signed-quotes` (`config/services_test.yaml`).
 - Hors de `public/`, gitignored (`/var/`), **exclu du `rsync --delete` de `deploy.sh`** — ne jamais retirer cette exclusion.
 - Un fichier n'est jamais écrasé (`{quoteId}-{YmdHis}-{8 hex}.pdf`, ouverture en mode `x`) ; le chemin et le SHA-256 du fichier sont stockés dans `QuoteSignature`.
 - Accès uniquement via `GET /api/admin/quotes/{id}/signatures/{signatureId}/pdf` (admin) ou l'endpoint client protégé par le jeton.

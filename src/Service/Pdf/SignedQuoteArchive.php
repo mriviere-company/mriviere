@@ -12,8 +12,16 @@ use App\Entity\Quote;
  */
 final readonly class SignedQuoteArchive
 {
+    /**
+     * @throws \InvalidArgumentException when the directory is not an absolute path: a relative one
+     *                                   resolves against PHP's working directory, i.e. public/ under
+     *                                   the web server, and would publish the signed PDFs
+     */
     public function __construct(private string $signedQuotesDir)
     {
+        if (!str_starts_with($signedQuotesDir, '/')) {
+            throw new \InvalidArgumentException(sprintf('The signed quotes directory must be an absolute path (SIGNED_QUOTES_DIR), "%s" given.', $signedQuotesDir));
+        }
     }
 
     /** @return string the file name, relative to the archive directory */
