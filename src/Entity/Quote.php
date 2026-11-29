@@ -180,12 +180,15 @@ class Quote
         $this->updatedAt = $now;
     }
 
+    /**
+     * The payment link (token hash and expiry) is kept on purpose: the client's
+     * link must keep opening the quote page, which then shows the refusal (§5.6).
+     * Signing and paying stay impossible: both require another status.
+     */
     public function decline(?string $adminMessage, \DateTimeImmutable $now): void
     {
         $this->assertStatusIn([QuoteStatus::Pending, QuoteStatus::Accepted, QuoteStatus::Signed], 'decline');
         $this->adminMessage = $adminMessage;
-        $this->paymentTokenHash = null;
-        $this->paymentTokenExpiresAt = null;
         $this->status = QuoteStatus::Declined;
         $this->updatedAt = $now;
     }

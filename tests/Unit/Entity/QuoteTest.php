@@ -116,16 +116,19 @@ final class QuoteTest extends TestCase
         $this->acceptQuote($quote, new \DateTimeImmutable());
     }
 
-    public function testDeclineClearsToken(): void
+    public function testDeclineKeepsTheLinkSoTheClientSeesTheRefusal(): void
     {
         $now = new \DateTimeImmutable('2026-11-28 10:00:00');
         $quote = $this->makeQuote();
         $this->acceptQuote($quote, $now);
+        $hash = $quote->getPaymentTokenHash();
+        $expiresAt = $quote->getPaymentTokenExpiresAt();
         $quote->decline('Désolé', $now);
 
         $this->assertSame(QuoteStatus::Declined, $quote->getStatus());
-        $this->assertNull($quote->getPaymentTokenHash());
-        $this->assertNull($quote->getPaymentTokenExpiresAt());
+        $this->assertNotNull($hash);
+        $this->assertSame($hash, $quote->getPaymentTokenHash());
+        $this->assertEquals($expiresAt, $quote->getPaymentTokenExpiresAt());
         $this->assertSame('Désolé', $quote->getAdminMessage());
     }
 

@@ -8,6 +8,7 @@ use App\Config\PackageSlug;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
 use App\Service\Quote\PaymentLinkTokens;
+use App\Service\Quote\QuoteReviewService;
 use App\Tests\Double\FakeCheckoutGateway;
 use App\Tests\Double\SignaturePng;
 use Doctrine\ORM\EntityManagerInterface;
@@ -192,6 +193,28 @@ final class QuoteControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(409);
         self::assertSame('not_payable', $body['error']);
         self::assertSame('accepted', $body['status']);
+        self::assertSame([], $this->gateway()->created);
+    }
+
+    public function testDeclinedQuoteLinkShowsTheRefusalAndCannotBeSignedOrPaid(): void
+    {
+        [$quote, $raw] = $this->acceptedQuote();
+        static::getContainer()->get(QuoteReviewService::class)->decline($quote, 'Hors périmètre');
+
+        $body = $this->call('GET', sprintf('/api/quotes/%s/payment?t=%s', $quote->getId(), $raw));
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('declined', $body['status']);
+        self::assertSame('Hors périmètre', $body['adminMessage']);
+
+        $body = $this->call('POST', sprintf('/api/quotes/%s/sign', $quote->getId()), $this->signBody($raw));
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('not_signable', $body['error']);
+        self::assertSame('declined', $body['status']);
+
+        $body = $this->call('POST', sprintf('/api/quotes/%s/checkout', $quote->getId()), ['t' => $raw]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('not_payable', $body['error']);
+        self::assertSame('declined', $body['status']);
         self::assertSame([], $this->gateway()->created);
     }
 
