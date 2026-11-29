@@ -120,6 +120,39 @@ final class MailerServiceTest extends TestCase
         self::assertLessThan(90000, strlen($html), 'Gmail clips HTML bodies above 102 KB');
     }
 
+    public function testEveryHtmlEmailUsesTheLayoutAndStaysSmall(): void
+    {
+        $quote = $this->quote();
+        $ctx = [
+            'quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/devis/paiement/abc?t=T&locale=fr',
+            'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
+            'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
+            'message' => new \App\Entity\ContactMessage('Jean Test', 'jean@example.ca', "Bonjour,\nun message."),
+            'callback' => new \App\Entity\CallbackRequest('Jean Test', 'jean@example.ca', '514 555 0100', new \DateTimeImmutable('2026-12-01 10:00')),
+        ];
+        $files = glob(dirname(__DIR__, 3) . '/templates/emails/*.html.twig');
+        self::assertNotEmpty($files);
+        foreach ($files as $file) {
+            $name = basename($file);
+            if ($name === '_layout.html.twig') {
+                continue;
+            }
+            $html = $this->renderHtml($name, $ctx);
+            self::assertStringContainsString('#0F2A5F', $html, "$name must use the brand layout");
+            self::assertStringContainsString('cid:', $html, "$name must embed the logo");
+            self::assertLessThan(90000, strlen($html), "$name exceeds the Gmail clip budget");
+        }
+    }
+
+    public function testAcceptedEmailKeepsThePaymentLinkIntact(): void
+    {
+        $url = 'https://ex.test/devis/paiement/abc?t=TOKEN_123&locale=fr';
+
+        $html = $this->renderHtml('quote_accepted.html.twig', ['quote' => $this->quote(), 'paymentUrl' => $url, 'expiresAt' => '28 décembre 2026']);
+
+        self::assertStringContainsString('href="' . htmlspecialchars($url, ENT_QUOTES) . '"', $html);
+    }
+
     public function testAcceptedEmailIsLocalized(): void
     {
         $this->service->sendQuoteAccepted($this->quote('en'), 'https://ex.test/devis/abc');

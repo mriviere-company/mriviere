@@ -1,30 +1,28 @@
-<!DOCTYPE html>
-<html lang="fr">
-<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
-    <h1 style="font-size: 24px; margin-bottom: 12px;">Bonjour {{ quote.clientName }},</h1>
-    <p>Bonne nouvelle : j’ai étudié votre demande et votre devis est validé. Voici le détail :</p>
+{% extends 'emails/_layout.html.twig' %}
 
-    <div style="background: #fafafa; padding: 20px; border-radius: 12px; margin: 20px 0;">
-        <p style="margin: 0;"><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
-        <p style="margin: 8px 0 0;"><strong>Création&nbsp;:</strong> {{ quote.totalOneShotCents|cad('fr') }}</p>
-        <p style="margin: 8px 0 0;"><strong>Abonnement&nbsp;:</strong> {{ quote.totalMonthlyCents|cad('fr') }}/mois</p>
-        <p style="margin: 8px 0 0;"><strong>Acompte&nbsp;50&nbsp;%&nbsp;:</strong> {{ quote.depositCents|cad('fr') }}</p>
-    </div>
+{% block title %}Votre devis est validé{% endblock %}
 
-    {% if quote.adminMessage %}
-    <p><strong>Message de Matthieu</strong></p>
-    <pre style="white-space: pre-wrap; font-family: inherit; background: #fafafa; padding: 16px; border-radius: 8px; line-height: 1.6;">{{ quote.adminMessage }}</pre>
-    {% endif %}
+{% block preheader %}Bonne nouvelle : j’ai étudié votre demande et votre devis est validé.{% endblock %}
 
-    <p>Pour poursuivre : ouvrez la page « Votre devis », signez-le électroniquement, puis réglez l’acompte et le premier mois d’abonnement.</p>
-    <p style="margin: 24px 0;"><a href="{{ paymentUrl }}" style="background: #2B5BD7; color: #ffffff; padding: 12px 20px; border-radius: 8px; text-decoration: none; display: inline-block;">Voir mon devis, le signer puis payer</a></p>
-    {% if expiresAt %}<p style="color: #707070; font-size: 13px;">Ce lien est valide jusqu’au {{ expiresAt }}.</p>{% endif %}
+{% block content %}
+  <h1>Bonjour {{ quote.clientName }},</h1>
+  <p>Bonne nouvelle : j’ai étudié votre demande et votre devis est validé. Voici le détail :</p>
 
-    <p style="margin-top: 32px;">
-        À très vite,<br />
-        <strong>Matthieu Rivière</strong><br />
-        <a href="mailto:contact@rivierematthieu.com" style="color: #2B5BD7;">contact@rivierematthieu.com</a> · <a href="tel:+14383678089" style="color: #2B5BD7;">+1 438 367 8089</a><br />
-        <span style="color: #707070; font-size: 13px;">3915 Croissant Olivier, Brossard (Québec) J4Y 2L2 — NEQ 2279489522</span>
-    </p>
-</body>
-</html>
+  <callout class="amounts">
+    <p><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
+    <p><strong>Création&nbsp;:</strong> {{ quote.totalOneShotCents|cad('fr') }}</p>
+    <p><strong>Abonnement&nbsp;:</strong> {{ quote.totalMonthlyCents|cad('fr') }}/mois</p>
+    <p><strong>Acompte&nbsp;50&nbsp;%&nbsp;:</strong> {{ quote.depositCents|cad('fr') }}</p>
+  </callout>
+
+  {% if quote.adminMessage %}
+  <p><strong>Message de Matthieu</strong></p>
+  <pre class="message">{{ quote.adminMessage }}</pre>
+  {% endif %}
+
+  <p>Pour poursuivre : ouvrez la page « Votre devis », signez-le électroniquement, puis réglez l’acompte et le premier mois d’abonnement.</p>
+  <button class="radius" href="{{ paymentUrl }}">Voir mon devis, le signer puis payer</button>
+  {% if expiresAt %}<p class="note">Ce lien est valide jusqu’au {{ expiresAt }}.</p>{% endif %}
+
+  <p>À très vite,<br><strong>Matthieu Rivière</strong></p>
+{% endblock %}

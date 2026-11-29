@@ -1,28 +1,29 @@
-<!DOCTYPE html>
-<html lang="fr">
-<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
-    <h1 style="font-size: 20px; margin-bottom: 12px;">Devis signé — {{ quote.package.name }}</h1>
-    <p>Référence&nbsp;: <code>{{ quote.id }}</code></p>
+{% extends 'emails/_layout.html.twig' %}
 
-    <h2 style="font-size: 16px; margin-top: 20px;">Client</h2>
-    <p>
-        <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br />
-        {{ quote.clientEmail }} · {{ quote.clientPhone }}
-    </p>
+{% block title %}Devis signé — {{ quote.package.name }}{% endblock %}
 
-    <h2 style="font-size: 16px; margin-top: 20px;">Signature</h2>
-    <p>
-        Signé par <strong>{{ signature.signerName }}</strong> le {{ signature.signedAt|date('Y-m-d H:i', 'America/Toronto') }} (heure de Montréal)
-    </p>
+{% block preheader %}Signé par {{ signature.signerName }}{% endblock %}
 
-    <h2 style="font-size: 16px; margin-top: 20px;">Montants</h2>
-    <p>
-        Création&nbsp;: <strong>{{ quote.totalOneShotCents|cad('fr') }}</strong><br />
-        Abonnement&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}/mois</strong><br />
-        Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ quote.depositCents|cad('fr') }}</strong>
-    </p>
+{% block content %}
+  <h1>Devis signé — {{ quote.package.name }}</h1>
+  <p>Référence&nbsp;: <code>{{ quote.id }}</code></p>
 
-    <p>Le PDF signé est en pièce jointe.</p>
-    <p><a href="{{ adminUrl }}" style="color: #2B5BD7;">Ouvrir la fiche du devis</a></p>
-</body>
-</html>
+  <h2>Client</h2>
+  <p>
+    <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br>
+    {{ quote.clientEmail }} · {{ quote.clientPhone }}
+  </p>
+
+  <h2>Signature</h2>
+  <p>Signé par <strong>{{ signature.signerName }}</strong> le {{ signature.signedAt|date('Y-m-d H:i', 'America/Toronto') }} (heure de Montréal)</p>
+
+  <h2>Montants</h2>
+  <callout class="amounts">
+    <p>Création&nbsp;: <strong>{{ quote.totalOneShotCents|cad('fr') }}</strong></p>
+    <p>Abonnement&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}/mois</strong></p>
+    <p>Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ quote.depositCents|cad('fr') }}</strong></p>
+  </callout>
+
+  <p>Le PDF signé est en pièce jointe.</p>
+  <button class="radius" href="{{ adminUrl }}">Ouvrir la fiche du devis</button>
+{% endblock %}

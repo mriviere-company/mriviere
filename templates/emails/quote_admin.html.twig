@@ -1,26 +1,29 @@
-<!DOCTYPE html>
-<html lang="fr">
-<body style="font-family: -apple-system, system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #0a0a0a;">
-    <h1 style="font-size: 20px; margin-bottom: 12px;">Nouveau devis — {{ quote.package.name }}</h1>
-    <p>Référence&nbsp;: <code>{{ quote.id }}</code></p>
+{% extends 'emails/_layout.html.twig' %}
 
-    <h2 style="font-size: 16px; margin-top: 20px;">Client</h2>
-    <p>
-        <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br />
-        {{ quote.clientEmail }} · {{ quote.clientPhone }}<br />
-        {% if quote.clientAddress %}{{ quote.clientAddress }}{% endif %}
-    </p>
+{% block title %}Nouveau devis — {{ quote.package.name }}{% endblock %}
 
-    <h2 style="font-size: 16px; margin-top: 20px;">Brief</h2>
-    <pre style="white-space: pre-wrap; font-family: inherit; background: #fafafa; padding: 16px; border-radius: 8px; line-height: 1.6;">{{ quote.projectDescription }}</pre>
+{% block preheader %}{{ quote.clientName }} — {{ quote.package.name }}{% endblock %}
 
-    <h2 style="font-size: 16px; margin-top: 20px;">Montants</h2>
-    <p>
-        Création&nbsp;: <strong>{{ quote.totalOneShotCents|cad('fr') }}</strong><br />
-        Abonnement&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}/mois</strong><br />
-        Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ quote.depositCents|cad('fr') }}</strong>
-    </p>
+{% block content %}
+  <h1>Nouveau devis — {{ quote.package.name }}</h1>
+  <p>Référence&nbsp;: <code>{{ quote.id }}</code></p>
 
-    <p><a href="{{ adminUrl }}" style="color: #2B5BD7;">Ouvrir la fiche du devis</a></p>
-</body>
-</html>
+  <h2>Client</h2>
+  <p>
+    <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br>
+    {{ quote.clientEmail }} · {{ quote.clientPhone }}<br>
+    {% if quote.clientAddress %}{{ quote.clientAddress }}{% endif %}
+  </p>
+
+  <h2>Brief</h2>
+  <pre class="message">{{ quote.projectDescription }}</pre>
+
+  <h2>Montants</h2>
+  <callout class="amounts">
+    <p>Création&nbsp;: <strong>{{ quote.totalOneShotCents|cad('fr') }}</strong></p>
+    <p>Abonnement&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}/mois</strong></p>
+    <p>Acompte&nbsp;50&nbsp;%&nbsp;: <strong>{{ quote.depositCents|cad('fr') }}</strong></p>
+  </callout>
+
+  <button class="radius" href="{{ adminUrl }}">Ouvrir la fiche du devis</button>
+{% endblock %}
