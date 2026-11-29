@@ -92,8 +92,9 @@ final class QuoteReviewServiceTest extends TestCase
     {
         $quote = $this->quote();
 
-        $this->service->accept($quote, $this->package, 59900, 4900, 'Bienvenue');
+        $mailSent = $this->service->accept($quote, $this->package, 59900, 4900, 'Bienvenue');
 
+        $this->assertTrue($mailSent);
         $this->assertSame(QuoteStatus::Accepted, $quote->getStatus());
         $this->assertCount(1, $this->sent);
         $this->assertInstanceOf(TemplatedEmail::class, $this->sent[0]);
@@ -127,14 +128,16 @@ final class QuoteReviewServiceTest extends TestCase
         $this->assertNull($quote->getStripeCheckoutSessionId());
     }
 
-    public function testMailFailureDoesNotThrow(): void
+    public function testMailFailureDoesNotThrowAndIsReported(): void
     {
         $this->mailFails = true;
         $this->logger->expects($this->once())->method('error');
         $quote = $this->quote();
 
-        $this->service->accept($quote, $this->package, 59900, 4900, null);
+        // The raw token only exists in that email: the admin must know it was not sent.
+        $mailSent = $this->service->accept($quote, $this->package, 59900, 4900, null);
 
+        $this->assertFalse($mailSent);
         $this->assertSame(QuoteStatus::Accepted, $quote->getStatus());
     }
 

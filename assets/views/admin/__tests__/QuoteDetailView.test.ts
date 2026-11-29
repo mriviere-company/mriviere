@@ -58,6 +58,22 @@ describe('QuoteDetailView review panel', () => {
     });
   });
 
+  it('warns when the acceptance email could not be sent', async () => {
+    post.mockResolvedValue({ data: { ...detail({ status: 'accepted' }), mailSent: false } });
+    const w = await setup(detail());
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.get('[data-test="mail-failed"]').text()).toBe('Courriel non envoyé — re-valider pour renvoyer un lien');
+  });
+
+  it('shows no email warning when the acceptance email went out', async () => {
+    post.mockResolvedValue({ data: { ...detail({ status: 'accepted' }), mailSent: true } });
+    const w = await setup(detail());
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    expect(w.find('[data-test="mail-failed"]').exists()).toBe(false);
+  });
+
   it('declines after confirm', async () => {
     post.mockResolvedValue({ data: detail({ status: 'declined' }) });
     vi.stubGlobal('confirm', vi.fn(() => true));

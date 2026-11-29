@@ -43,6 +43,11 @@ interface QuoteDetail {
   signatures: QuoteSignature[];
 }
 
+/** `POST …/accept` also says whether the email carrying the payment link went out. */
+interface AcceptResponse extends QuoteDetail {
+  mailSent: boolean;
+}
+
 const STATUS_LABELS: Record<QuoteStatus, string> = {
   pending: 'À examiner',
   accepted: 'Accepté — attente signature',
@@ -64,6 +69,8 @@ const formMonthly = ref('');
 const formMessage = ref('');
 const submitting = ref(false);
 const error = ref('');
+/** The last acceptance email failed: the client has no link until the quote is re-validated. */
+const mailFailed = ref(false);
 
 const reviewable = computed(() => !!detail.value && ['pending', 'accepted', 'signed'].includes(detail.value.status));
 const showExpiry = computed(() => !!detail.value && ['accepted', 'signed'].includes(detail.value.status));
@@ -94,17 +101,19 @@ function onPackageChange() {
   formMonthly.value = centsToDollarsInput(std.monthlyPrice);
 }
 
-async function submit(path: 'accept' | 'decline', body: Record<string, unknown>) {
+async function submit<T extends QuoteDetail>(path: 'accept' | 'decline', body: Record<string, unknown>): Promise<T | null> {
   submitting.value = true;
   error.value = '';
-  const res = await call<QuoteDetail>(() => apiClient.post(`/admin/quotes/${route.params.id}/${path}`, body));
+  mailFailed.value = false;
+  const res = await call<T>(() => apiClient.post(`/admin/quotes/${route.params.id}/${path}`, body));
   submitting.value = false;
-  if (res.ok) {
-    detail.value = res.data;
-    fillForm(res.data);
-  } else {
+  if (!res.ok) {
     error.value = res.error;
+    return null;
   }
+  detail.value = res.data;
+  fillForm(res.data);
+  return res.data;
 }
 
 async function accept() {
@@ -114,12 +123,13 @@ async function accept() {
     error.value = 'Les montants doivent être des nombres strictement positifs.';
     return;
   }
-  await submit('accept', {
+  const res = await submit<AcceptResponse>('accept', {
     package: formPackage.value,
     totalOneShot,
     totalMonthly,
     message: formMessage.value.trim() || null,
   });
+  mailFailed.value = res?.mailSent === false;
 }
 
 async function decline() {
@@ -178,6 +188,9 @@ function fmtDate(iso: string) {
 
       <UiCard v-if="reviewable" padding="md">
         <h2>{{ detail.status === 'pending' ? 'Examiner la demande' : 'Re-valider le devis' }}</h2>
+        <p v-if="mailFailed" class="quote-admin-detail__error" role="alert" data-test="mail-failed">
+          Courriel non envoyé — re-valider pour renvoyer un lien
+        </p>
         <p v-if="detail.status === 'signed'" class="quote-admin-detail__warn" role="alert">
           Attention : ce devis est signé. Le re-valider annule la signature et impose une nouvelle signature.
         </p>

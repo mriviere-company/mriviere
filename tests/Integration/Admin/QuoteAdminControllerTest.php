@@ -41,6 +41,7 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame('accepted', $body['status']);
+        self::assertTrue($body['mailSent']);
         self::assertEmailCount(1);
     }
 

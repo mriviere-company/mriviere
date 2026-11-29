@@ -25,7 +25,11 @@ final readonly class QuoteReviewService
     ) {
     }
 
-    public function accept(Quote $quote, Package $package, int $oneShotCents, int $monthlyCents, ?string $message): void
+    /**
+     * @return bool whether the acceptance email went out: the raw payment-link token exists only
+     *              in that email, so the admin must re-validate (new link) when it did not
+     */
+    public function accept(Quote $quote, Package $package, int $oneShotCents, int $monthlyCents, ?string $message): bool
     {
         $issued = $this->em->wrapInTransaction(function () use ($quote, $package, $oneShotCents, $monthlyCents, $message): IssuedToken {
             // Row lock: serialises with a concurrent client signature or checkout.
@@ -46,7 +50,11 @@ final readonly class QuoteReviewService
             $this->mailer->sendQuoteAccepted($quote, $this->tokens->url($quote, $issued->raw));
         } catch (\Throwable $e) {
             $this->logger->error('Quote accepted email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
+
+            return false;
         }
+
+        return true;
     }
 
     public function decline(Quote $quote, ?string $message): void

@@ -96,12 +96,12 @@ final class QuoteAdminController extends AbstractController
         }
 
         try {
-            $this->review->accept($q, $package, $dto->totalOneShot, $dto->totalMonthly, $this->clean($dto->message));
+            $mailSent = $this->review->accept($q, $package, $dto->totalOneShot, $dto->totalMonthly, $this->clean($dto->message));
         } catch (InvalidQuoteTransition) {
             return $this->conflict($q);
         }
 
-        return $this->json($this->detail($q));
+        return $this->json([...$this->detail($q), 'mailSent' => $mailSent]);
     }
 
     #[Route('/{id}/decline', name: 'decline', methods: ['POST'], requirements: ['id' => '[0-9a-fA-F-]{36}'])]
