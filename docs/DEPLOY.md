@@ -359,6 +359,15 @@ Si pas de SSH : faire les migrations via un dump SQL incrémental.
 
 ---
 
+### Supprimer un devis de test
+
+```bash
+php bin/console app:quotes:delete --env=prod                 # liste les devis (identifiant complet, client, statut)
+php bin/console app:quotes:delete <identifiant> --env=prod   # affiche le devis et demande confirmation
+```
+
+Garde-fous : un devis lié à Stripe exige `--allow-stripe` (annuler/rembourser dans Stripe d'abord) ; un devis signé exige `--allow-signed`. Les PDF signés ne sont jamais effacés par la commande (archive en écriture unique) : elle liste leurs fichiers, à supprimer à la main dans `SIGNED_QUOTES_DIR` si c'était un test. `--force` saute la confirmation (obligatoire en non interactif).
+
 ## 14. Backup
 
 hPanel → **Sauvegarde** → activer les backups automatiques quotidiens. Les backups Hostinger couvrent fichiers + DB.
