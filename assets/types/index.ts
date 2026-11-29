@@ -112,3 +112,9 @@ export interface AdminUserDto {
   email: string;
   roles: string[];
 }
+
+/** Public unsubscribe page (`GET|POST /api/unsubscribe/{id}/{signature}`). */
+export interface UnsubscribeState {
+  maskedEmail: string;
+  unsubscribed: boolean;
+}

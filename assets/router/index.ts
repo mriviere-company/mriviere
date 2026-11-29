@@ -45,6 +45,8 @@ const publicRoutes: RouteRecordRaw[] = [
   { path: '/profil', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { titleKey: 'nav.profile' } },
   { path: '/devis', name: 'quote', component: () => import('@/views/QuoteView.vue'), meta: { titleKey: 'nav.quote' } },
   { path: '/devis/confirmation/:id', name: 'quote-confirmation', component: () => import('@/views/QuoteConfirmationView.vue'), meta: { titleKey: 'quote.eyebrow' } },
+  // Signed CASL unsubscribe link from quote emails: not in the sitemap nor in any menu.
+  { path: '/desabonnement/:id/:signature', name: 'unsubscribe', component: () => import('@/views/UnsubscribeView.vue'), meta: { titleKey: 'unsubscribe.title' } },
   // Link sent by email once the quote is accepted (?t=token). Not indexed, not in the sitemap.
   { path: '/devis/paiement/:id', name: 'quote-payment', component: () => import('@/views/QuotePaymentView.vue'), meta: { titleKey: 'payment.title' } },
   { path: '/contact', name: 'contact', component: () => import('@/views/ContactView.vue'), meta: { titleKey: 'nav.contact' } },

@@ -299,5 +299,14 @@
     "eyebrow": "Terms",
     "title1": "Terms",
     "title2": "and conditions."
+  },
+  "unsubscribe": {
+    "title": "Stop receiving emails",
+    "loading": "Loading…",
+    "lead": "Address: {email}",
+    "confirm": "Confirm",
+    "done": "Done: I will not send quote emails to this address anymore.",
+    "invalid": "This link is not valid.",
+    "error": "Something went wrong, please try again later."
   }
 }

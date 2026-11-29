@@ -299,5 +299,14 @@
     "eyebrow": "CGV",
     "title1": "Conditions",
     "title2": "générales de vente."
+  },
+  "unsubscribe": {
+    "title": "Ne plus recevoir de courriels",
+    "loading": "Chargement…",
+    "lead": "Adresse concernée : {email}",
+    "confirm": "Confirmer",
+    "done": "C'est fait : je ne vous enverrai plus de courriel de devis à cette adresse.",
+    "invalid": "Ce lien n'est pas valide.",
+    "error": "Une erreur est survenue, réessayez plus tard."
   }
 }
