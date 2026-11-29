@@ -1,0 +1,5 @@
+# Scripts run directly by bash/php must keep LF line endings, even on a
+# checkout with core.autocrlf=true (Windows/WSL): a CRLF shebang fails with
+# "bash\r: Permission denied" / "php\r: not found".
+*.sh    text eol=lf
+bin/*   text eol=lf
