@@ -6,15 +6,19 @@ namespace App\Tests\Unit\Service\Quote;
 
 use App\Config\PackageSlug;
 use App\Config\QuoteStatus;
+use App\Entity\EmailRecipient;
 use App\Entity\Package;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
+use App\Repository\EmailRecipientRepository;
 use App\Repository\QuoteSignatureRepository;
 use App\Service\MailerService;
 use App\Service\Payment\CheckoutSessionParams;
 use App\Service\Quote\PaymentLinkTokens;
 use App\Service\Quote\QuoteCheckoutService;
 use App\Service\Quote\QuoteReviewService;
+use App\Service\Unsubscribe\UnsubscribeLinks;
+use App\Service\Unsubscribe\UnsubscribeList;
 use App\Tests\Double\FakeCheckoutGateway;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -62,6 +66,8 @@ final class QuoteReviewServiceTest extends TestCase
         $signatures = $this->createMock(QuoteSignatureRepository::class);
         $signatures->method('findCurrentFor')->willReturnCallback(fn () => $this->currentSignature);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $recipients = $this->createMock(EmailRecipientRepository::class);
+        $recipients->method('findByEmail')->willReturnCallback(static fn (string $email) => new EmailRecipient($email));
 
         $this->service = new QuoteReviewService(
             $checkout,
@@ -70,6 +76,7 @@ final class QuoteReviewServiceTest extends TestCase
             $signatures,
             $em,
             $this->logger,
+            new UnsubscribeList($em, $recipients, new UnsubscribeLinks('test-secret', 'https://ex.test')),
         );
         $this->package = (new Package(PackageSlug::Standard, 'STANDARD'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
