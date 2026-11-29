@@ -147,8 +147,10 @@ final class QuoteSignatureServiceTest extends KernelTestCase
         foreach ([0, 1] as $index) {
             $email = self::getMailerMessage($index);
             self::assertInstanceOf(Email::class, $email);
-            self::assertCount(1, $email->getAttachments());
-            self::assertSame('application/pdf', $email->getAttachments()[0]->getContentType());
+            // The signed PDF, plus the brand logo embedded inline by the email layout.
+            $types = array_map(static fn ($part) => $part->getContentType(), $email->getAttachments());
+            self::assertSame(1, count(array_keys($types, 'application/pdf', true)), 'exactly one signed PDF');
+            self::assertContains('image/png', $types, 'the brand logo is embedded');
         }
     }
 
