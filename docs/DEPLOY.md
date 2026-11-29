@@ -69,11 +69,21 @@ APP_ENV=prod APP_DEBUG=0 php bin/console cache:warmup --no-interaction
 1. hPanel → **Emails → Comptes email** → créer `contact@rivierematthieu.com`
 2. Définir un mot de passe fort
 3. Récupérer config SMTP : `smtp.hostinger.com:465` SSL
-4. `MAILER_DSN` :
-   ```
-   smtp://contact%40rivierematthieu.com:STRONG_PWD@smtp.hostinger.com:465?encryption=ssl
-   ```
-   Note le `%40` pour le `@` dans l'URL.
+4. La boîte sert à **recevoir** (réponses clients, notifications admin). L'**envoi** passe par Brevo (ci-dessous).
+
+### Envoi des courriels — Brevo (API)
+
+Le site envoie via l'API HTTPS de Brevo (`symfony/brevo-mailer`) :
+
+```ini
+MAILER_DSN=brevo+api://CLE_API_BREVO@default
+```
+
+- **IP autorisées** : si la restriction d'IP est active sur le compte Brevo (Sécurité → IP autorisées), y ajouter l'IP **sortante** du serveur, IPv4 **et** IPv6 (`curl -4 https://api.ipify.org` et `curl -6 https://api64.ipify.org` en SSH). Sinon chaque envoi est refusé (401 « unrecognised IP address ») et aucun courriel ne part.
+- **Domaine authentifié** dans Brevo (DKIM + DMARC dans la zone DNS hPanel) pour que `contact@rivierematthieu.com` soit un expéditeur valide et que les courriels n'arrivent pas en spam.
+- Test après configuration : `php bin/console mailer:test contact@rivierematthieu.com --env=prod`.
+
+Alternative SMTP Brevo (sans paquet) : `MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587`.
 
 ### Stripe webhook
 
@@ -146,7 +156,7 @@ APP_SECRET=GENERATE_WITH_OPENSSL_RAND_BASE64_32
 
 DATABASE_URL="mysql://uXXX_app:STRONG_PWD@srvXXX.hstgr.io:3306/uXXX_mriviere?serverVersion=10.11-MariaDB&charset=utf8mb4"
 
-MAILER_DSN=smtp://contact%40rivierematthieu.com:STRONG_PWD@smtp.hostinger.com:465?encryption=ssl
+MAILER_DSN=brevo+api://CLE_API_BREVO@default
 
 PUBLIC_BASE_URL=https://www.rivierematthieu.com
 FROM_EMAIL=contact@rivierematthieu.com
