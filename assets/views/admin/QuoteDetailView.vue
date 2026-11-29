@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import UiCard from '@/components/molecules/UiCard.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import UiButton from '@/components/atoms/UiButton.vue';
@@ -61,6 +61,7 @@ const STATUS_LABELS: Record<QuoteStatus, string> = {
 };
 
 const route = useRoute();
+const router = useRouter();
 const packages = usePackagesStore();
 const detail = ref<QuoteDetail | null>(null);
 const loading = ref(true);
@@ -73,9 +74,16 @@ const formMessage = ref('');
 const formDeclineMessage = ref('');
 const submitting = ref(false);
 const error = ref('');
-/** The last acceptance email failed: the client has no link until the quote is re-validated. */
-/** The creation page sends `?courriel=echec` when the new phone quote's email did not go out. */
+/**
+ * The last acceptance email failed: the client has no link until the quote is re-validated.
+ * The creation page sends `?courriel=echec` when the new phone quote's email did not go out;
+ * it leaves the address at once, so reloading the page later does not show a stale notice.
+ */
 const mailFailed = ref(route.query?.courriel === 'echec');
+if (mailFailed.value) {
+  const { courriel: _notice, ...query } = route.query;
+  void router.replace({ query });
+}
 
 const reviewable = computed(() => !!detail.value && ['pending', 'accepted', 'signed'].includes(detail.value.status));
 const showExpiry = computed(() => !!detail.value && ['accepted', 'signed'].includes(detail.value.status));

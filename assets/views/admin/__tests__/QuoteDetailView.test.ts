@@ -16,7 +16,8 @@ vi.mock('@/api/client', () => ({
   },
 }));
 const route = vi.hoisted(() => ({ params: { id: 'q1' }, query: {} as Record<string, string> }));
-vi.mock('vue-router', () => ({ useRoute: () => route, RouterLink: { template: '<a><slot /></a>' } }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace }), RouterLink: { template: '<a><slot /></a>' } }));
 
 import QuoteDetailView from '../QuoteDetailView.vue';
 
@@ -160,6 +161,21 @@ describe('QuoteDetailView phone quotes and unsubscribed addresses', () => {
     const w = await setup(detail({ origin: 'phone', status: 'accepted', clientUnsubscribedAt: null }));
 
     expect(w.find('[data-test="mail-failed"]').exists()).toBe(true);
+  });
+
+  it('drops ?courriel from the address, so a reload does not show the notice again', async () => {
+    replace.mockReset();
+    route.query = { courriel: 'echec', autre: '1' };
+    await setup(detail({ origin: 'phone', status: 'accepted' }));
+
+    expect(replace).toHaveBeenCalledWith({ query: { autre: '1' } });
+  });
+
+  it('leaves the address alone without the notice', async () => {
+    replace.mockReset();
+    await setup(detail());
+
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 
