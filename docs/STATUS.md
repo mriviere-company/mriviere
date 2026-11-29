@@ -37,7 +37,7 @@ Date du snapshot : **2026-05-10** (entrée 2026-11-28 ci-dessous).
 | Domaine | Version |
 |---|---|
 | PHP | **8.4.x** (testé 8.4.19) |
-| Symfony | **8.0.x LTS** (framework-bundle 8.0.10) |
+| Symfony | **8.2.x** (framework-bundle 8.2.0) — passé de 8.0 à 8.2 le 2026-11-28, la branche 8.0 ne reçoit plus de correctifs de sécurité |
 | Doctrine ORM | 3.6.x |
 | MariaDB | 10.11+ |
 | Vue | 3.5.x |

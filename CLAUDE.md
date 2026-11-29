@@ -10,7 +10,7 @@ Stack :
 
 | Domaine | Outils |
 |---|---|
-| Backend | PHP 8.4, **Symfony 8.0**, Doctrine ORM 3, MariaDB 10.11+ |
+| Backend | PHP 8.4, **Symfony 8.2**, Doctrine ORM 3, MariaDB 10.11+ |
 | Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 10**, Vite 5 |
 | Architecture front | **Atomic Design** (`atoms/molecules/organisms`) + design system maison (tokens SCSS + composants `Ui*`) |
 | Architecture back | Symfony orienté **SOLID** : controllers fins, services à responsabilité unique, DTOs validés, repositories Doctrine, dépendances injectées par interface quand pertinent |
