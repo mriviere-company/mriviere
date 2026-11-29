@@ -61,7 +61,7 @@ final class UnsubscribeControllerTest extends WebTestCase
         $this->client->request('GET', $this->path($this->recipient()));
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['maskedEmail' => 'm***@exemple.ca', 'unsubscribed' => false], $this->json());
+        self::assertSame(['maskedEmail' => 'm•••@exemple.ca', 'unsubscribed' => false], $this->json());
         self::assertStringNotContainsString('marie@exemple.ca', (string) $this->client->getResponse()->getContent());
     }
 
@@ -82,7 +82,7 @@ final class UnsubscribeControllerTest extends WebTestCase
 
         $this->client->request('POST', $path);
         self::assertResponseStatusCodeSame(200);
-        self::assertSame(['maskedEmail' => 'm***@exemple.ca', 'unsubscribed' => true], $this->json());
+        self::assertSame(['maskedEmail' => 'm•••@exemple.ca', 'unsubscribed' => true], $this->json());
         self::assertEmailCount(1);
         self::assertSame('Désabonnement — marie@exemple.ca', self::getMailerMessage()?->getSubject());
         $first = $this->reload($recipient)->getUnsubscribedAt();

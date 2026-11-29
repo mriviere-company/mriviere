@@ -8,7 +8,7 @@ use App\Entity\EmailRecipient;
 use App\Repository\EmailRecipientRepository;
 use App\Service\MailerService;
 use App\Service\Unsubscribe\UnsubscribeLinks;
-use App\Util\EmailMask;
+use App\Util\EmailMasker;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -75,7 +75,7 @@ final class UnsubscribeController extends AbstractController
 
     private function state(EmailRecipient $recipient): JsonResponse
     {
-        return $this->json(['maskedEmail' => EmailMask::mask($recipient->getEmail()), 'unsubscribed' => $recipient->isUnsubscribed()]);
+        return $this->json(['maskedEmail' => EmailMasker::mask($recipient->getEmail()), 'unsubscribed' => $recipient->isUnsubscribed()]);
     }
 
     private function invalid(): JsonResponse
