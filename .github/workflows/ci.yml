@@ -105,7 +105,10 @@ jobs:
       - name: Install Symfony CLI
         run: |
           curl -sS https://get.symfony.com/cli/installer | bash
-          sudo mv ~/.symfony*/bin/symfony /usr/local/bin/symfony
+          # The installer moved from ~/.symfony*/bin to ~/.config/symfony-cli/bin; accept both.
+          SYMFONY_BIN=$(ls ~/.config/symfony-cli/bin/symfony ~/.symfony*/bin/symfony 2>/dev/null | head -1)
+          sudo mv "$SYMFONY_BIN" /usr/local/bin/symfony
+          symfony version
 
       - name: Cache clear (prod)
         run: php bin/console cache:clear --env=prod
