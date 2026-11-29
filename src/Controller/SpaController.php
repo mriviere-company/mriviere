@@ -52,7 +52,7 @@ final class SpaController extends AbstractController
     <link id="favicon" rel="icon" href="/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" sizes="180x180" href="/img/mriviere-mark-180.png">
     <title>Studio de développement web — Matthieu Rivière</title>
-    <meta name="description" content="Studio de développement web basé au Québec. Sites sur-mesure en Symfony et Vue 3, hébergés et maintenus. Forfaits à partir de 399 \$ CAD.">{$robots}
+    <meta name="description" content="Studio de développement web basé au Québec. Sites sur-mesure en Symfony et Vue 3, hébergés et maintenus. Forfaits à partir de 1 199 \$ CAD.">{$robots}
     <meta property="og:type" content="website">
     <meta property="og:title" content="{$ogTitleEsc}">
     <meta property="og:description" content="{$ogDescEsc}">

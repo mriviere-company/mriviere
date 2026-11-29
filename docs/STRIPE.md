@@ -63,9 +63,9 @@ Les acomptes 50 % ne sont **pas** des Prices Stripe. Ils sont calculés côté s
 
 | Forfait | Création totale | Acompte |
 |---|---|---|
-| STARTER | 399 $ CAD | **199,50 $** |
-| STANDARD | 599 $ CAD | **299,50 $** |
-| PREMIUM | 899 $ CAD | **449,50 $** |
+| STARTER | 1 199 $ CAD | **599,50 $** |
+| STANDARD | 2 099 $ CAD | **1 049,50 $** |
+| PREMIUM | 3 499 $ CAD | **1 749,50 $** |
 
 L'acompte est une ligne ponctuelle `price_data` de la Checkout Session (construite par `CheckoutSessionParams`), à `Quote::getDepositCents()` = `round(total de la création / 2)`. Avec des montants personnalisés ou des options, l'acompte peut varier ; il est affiché avec les cents quand ils sont non nuls.
 
@@ -162,7 +162,7 @@ Le code **ne facture pas automatiquement** le solde 50 % restant. Quand le site 
 
 ### Option A : Lien de paiement Stripe one-shot (recommandé pour l'instant)
 
-1. Dashboard Stripe → **Payment Links** → créer un lien pour le montant exact (199,50 / 299,50 / 449,50 $)
+1. Dashboard Stripe → **Payment Links** → créer un lien pour le montant exact (599,50 / 1 049,50 / 1 749,50 $ aux tarifs standards)
 2. Envoyer le lien au client par email
 3. Stripe envoie une confirmation au client + à toi automatiquement
 

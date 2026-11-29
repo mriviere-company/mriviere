@@ -141,7 +141,7 @@ test('FR: submitting a request shows the received page without Stripe', async ({
 });
 
 test('FR: accepted quote can be signed, then the pay button appears', async ({ page }) => {
-  await signQuote(page, 'fr', E2E_QUOTE_FR, { deposit: '299,50 $', signer: 'Élodie Bérubé-Gagnon' });
+  await signQuote(page, 'fr', E2E_QUOTE_FR, { deposit: '1 049,50 $', signer: 'Élodie Bérubé-Gagnon' });
 });
 
 test('EN: submitting a request shows the received page without Stripe', async ({ page }) => {
@@ -149,7 +149,7 @@ test('EN: submitting a request shows the received page without Stripe', async ({
 });
 
 test('EN: accepted quote can be signed, then the pay button appears', async ({ page }) => {
-  await signQuote(page, 'en', E2E_QUOTE_EN, { deposit: '$199.50', signer: 'Jordan Smith' });
+  await signQuote(page, 'en', E2E_QUOTE_EN, { deposit: '$599.50', signer: 'Jordan Smith' });
 });
 
 test('wrong token shows the invalid-link state', async ({ page }) => {

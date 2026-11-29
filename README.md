@@ -35,9 +35,9 @@ Site vitrine personnel de **Matthieu Rivière** — travailleur autonome au **Qu
 
 | Forfait | Pages | Création | Abonnement | Inclus en plus |
 |---|---|---|---|---|
-| **STARTER** | 1-3 | 399 $ | 29 $/mois | — |
-| **STANDARD** | 1-5 | 599 $ | 49 $/mois | Galerie photos, SEO de base |
-| **PREMIUM** | 1-8 | 899 $ | 79 $/mois | Blog/Actualités, rapport mensuel |
+| **STARTER** | 1-3 | 1 199 $ | 29 $/mois | — |
+| **STANDARD** | 1-5 | 2 099 $ | 49 $/mois | Galerie photos, SEO de base |
+| **PREMIUM** | 1-8 | 3 499 $ | 79 $/mois | Blog/Actualités, rapport mensuel |
 
 Engagement minimum 12 mois. **TPS/TVQ non applicable** (petit fournisseur, revenus annuels < 30 000 $ CAD). Acompte 50 % à la commande, solde à la livraison.
 

@@ -104,7 +104,7 @@ const features = [
           <i18n-t keypath="home.lead" tag="span">
             <template #symfony><strong>Symfony 7</strong></template>
             <template #vue><strong>Vue 3</strong></template>
-            <template #price><strong>{{ formatMoney(39900) }}</strong></template>
+            <template #price><strong>{{ formatMoney(119900) }}</strong></template>
             <template #monthly><strong>{{ formatMoney(2900) }}</strong></template>
           </i18n-t>
         </p>

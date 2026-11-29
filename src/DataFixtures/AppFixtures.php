@@ -63,7 +63,7 @@ final class AppFixtures extends Fixture
     private function createPackages(): array
     {
         $starter = new Package(PackageSlug::Starter, 'STARTER');
-        $starter->setOneShotPriceCents(39900)
+        $starter->setOneShotPriceCents(119900)
             ->setMonthlyPriceCents(2900)
             ->setMaxPages(3)
             ->setSortOrder(1)
@@ -81,7 +81,7 @@ final class AppFixtures extends Fixture
             ]);
 
         $standard = new Package(PackageSlug::Standard, 'STANDARD');
-        $standard->setOneShotPriceCents(59900)
+        $standard->setOneShotPriceCents(209900)
             ->setMonthlyPriceCents(4900)
             ->setMaxPages(5)
             ->setSortOrder(2)
@@ -99,7 +99,7 @@ final class AppFixtures extends Fixture
             ]);
 
         $premium = new Package(PackageSlug::Premium, 'PREMIUM');
-        $premium->setOneShotPriceCents(89900)
+        $premium->setOneShotPriceCents(349900)
             ->setMonthlyPriceCents(7900)
             ->setMaxPages(8)
             ->setSortOrder(3)
