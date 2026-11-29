@@ -25,6 +25,8 @@ Périmètre fonctionnel :
 
 - **Vitrine publique bilingue** (URLs canoniques en FR, locale persistée en `localStorage`) : accueil, forfaits (STARTER 1 199 $ + 29 $/mois, STANDARD 2 099 $ + 49 $/mois, PREMIUM 3 499 $ + 79 $/mois), profil, contact, devis multi-étapes, mentions légales, CGV.
 - **Devis structuré et validé avant paiement** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, **aucun paiement à l'envoi**. Matthieu accepte (forfait/montants modifiables + message) ou refuse depuis l'admin ; accepté → courriel avec lien sécurisé (30 jours) vers `/devis/paiement/{id}` (« Votre devis ») → signature électronique (case + nom saisi + signature tracée) → PDF signé envoyé et archivé → paiement Stripe Checkout en CAD.
+- **Devis par téléphone** : après un appel de prospection, l'outil local (`~/prospection`, dépôt séparé) ouvre `/admin/quotes/new#prefill=…` ; le fragment (JSON base64url `{v:1, company, name, email, phone, locale}`) ne part jamais au serveur, le routeur le retire de l'adresse. Le devis est créé directement « accepté » (`origin = phone`) et part avec le courriel « Suite à notre conversation téléphonique » (FR/EN). Refuser un devis par téléphone le clôt sans courriel.
+- **Désabonnement LCAP** : chaque courriel de devis porte un lien signé « Ne plus recevoir de courriels » vers `/desabonnement/{id}/{signature}` ; ouvrir la page ne change rien, seul « Confirmer » désabonne (les filtres anti-spam ouvrent les liens). Une adresse désabonnée ne reçoit plus aucun devis (création et re-validation refusées en 409), sauf si la personne refait elle-même une demande sur le site. Matthieu reçoit une alerte par courriel.
 - **Réservation d'appel** (`CallbackRequest`) : modal accessible depuis l'accueil et la page contact, créneau via `<input type="datetime-local">`, e-mail facultatif, anti-spam honeypot.
 - **Stripe** : acompte 50 % = ligne ponctuelle de la session Checkout (mode `subscription`), payée avec le premier mois de l'abonnement, après validation et signature du devis (devise `cad`).
 - **Back-office** (français uniquement, usage perso) : auth Symfony Security, dashboard, devis, messages contact, demandes d'appel, abonnements (lecture seule via API Stripe), édition du contenu profil.
@@ -73,6 +75,7 @@ Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)
   - `/fr` → home, force la locale `fr` (utilisée par hreflang/sitemap).
   - `/en` → home, force la locale `en` (utilisée par hreflang/sitemap).
   - Pages internes : `/forfaits`, `/profil`, `/devis`, `/contact`, `/mentions-legales`, `/cgv` — pas de préfixe locale, la locale vient de `localStorage`.
+  - `/desabonnement/{id}/{signature}` : page du lien de désabonnement des courriels de devis ; la locale vient du `?locale=` du lien.
 - **Helpers** dans `assets/router/index.ts` : `localePath('home' | 'pricing' | …)` retourne le slug FR canonique. `switchLocale(targetLocale)` met à jour la locale sans naviguer.
 - **Détection initiale** : exact `/fr` ou `/en` dans le path → `localStorage` (`mriviere.locale`) → `navigator.language` → fallback `fr`.
 - **Composants** : tout texte affiché passe par `t('clé')`. Jamais de chaîne FR ou EN en dur dans un `.vue`.
@@ -109,14 +112,14 @@ Script de bootstrap rapide : `./start-local.sh` (crée la BD si nécessaire, jou
 ### Tests
 
 ```bash
-# PHPUnit (35 tests : 14 unit + 13 auth-guard + 8 happy-path)
+# PHPUnit (254 tests au 2026-11-29 : unitaires + intégration)
 # Tests d'intégration utilisent dama/doctrine-test-bundle : chaque test est
 # wrappé dans une transaction rollback à la fin → écritures DB invisibles
 # entre tests. AdminWebTestCase fournit un client authentifié.
 php bin/phpunit
 php bin/phpunit --filter testCreateQuote
 
-# Vitest (Vue/TS — 9 tests)
+# Vitest (Vue/TS — 81 tests au 2026-11-29)
 npm test
 npm run test:watch
 
@@ -156,11 +159,13 @@ src/
 │                       # app:packages:set-stripe-price (Price Stripe live d'un forfait)
 │                       # app:quotes:delete (supprime un devis de test ; sans argument : liste)
 │                       # app:admin:set-password (mot de passe admin, saisie masquée ; aucun mot de passe par défaut)
-├── Config/             # Enums (PackageSlug, QuoteStatus, MessageStatus)
+│                       # app:mail:preview <type> <courriel> (aperçu d'un courriel du site ; type phone = devis par téléphone)
+├── Config/             # Enums (PackageSlug, QuoteStatus, QuoteOrigin, MessageStatus)
 ├── Controller/
 │   ├── Api/            # Endpoints publics (/api/packages, /api/quotes, /api/contact,
-│   │                   #                    /api/callbacks, /api/profile)
-│   ├── Admin/          # Back-office : Auth, Dashboard, Quote, Message, Callback,
+│   │                   #                    /api/callbacks, /api/profile,
+│   │                   #                    /api/unsubscribe/{id}/{signature} GET état / POST confirmer)
+│   ├── Admin/          # Back-office : Auth, Dashboard, Quote (dont POST /api/admin/quotes = devis par téléphone), Message, Callback,
 │   │                   #               Subscription, Profile, ManagedSite, Aggregated, Upload
 │   ├── SpaController.php          # Catch-all : émet le HTML d'amorçage de la SPA en PHP
 │   │                              # (EntrypointRenderer + CsrfTokenManager) — aucun Twig
@@ -170,7 +175,8 @@ src/
 ├── DataFixtures/       # AppFixtures
 ├── Dto/                # Objets de requête validés
 ├── Entity/             # AdminUser, Package, Quote, ContactMessage, ProfileContent,
-│                       # CallbackRequest, ManagedSite, SiteHealthCheck, SiteDailyStats
+│                       # CallbackRequest, ManagedSite, SiteHealthCheck, SiteDailyStats, EmailRecipient
+├── Exception/          # InvalidQuoteTransition, RecipientUnsubscribed (→ 409 dans les controllers)
 ├── Repository/         # Repositories Doctrine
 ├── Security/           # JsonAuthSuccess/Failure handlers
 └── Service/                       # Services SOLID, 1 responsabilité chacun
@@ -178,8 +184,13 @@ src/
     ├── StripeService.php          # currency 'cad', success_url avec ?locale=
     ├── RequestPayloadDeserializer.php
     ├── Quote/
+    │   ├── QuoteReviewService.php     # accept()/decline() admin, sous verrou de ligne ; refuse une adresse désabonnée
+    │   ├── PhoneQuoteIssuer.php       # issue() : devis par téléphone créé « accepté » + courriel
     │   ├── QuoteSignatureService.php  # sign() : jeton → statut → expiration → preuve + PDF archivé + courriels
     │   └── SignatureImage.php         # valide la signature tracée (data URL PNG ≤ 200 000 octets)
+    ├── Unsubscribe/
+    │   ├── UnsubscribeLinks.php       # liens signés HMAC (clé dérivée d'APP_SECRET)
+    │   └── UnsubscribeList.php        # linkFor() + règle de blocage blockedSince()
     ├── Pdf/
     │   ├── SignedQuotePdfRenderer.php # Twig pdf/signed_quote.html.twig → dompdf (Letter, FR/EN)
     │   └── SignedQuoteArchive.php     # archive write-once des PDF signés (var/signed-quotes/)
@@ -200,7 +211,7 @@ L'arborescence des composants suit **Atomic Design** :
 |---|---|---|
 | `atoms/` | primitives sans état métier, réutilisables partout | `UiButton`, `UiField`, `UiTag` |
 | `molecules/` | combinaisons d'atoms, avec un peu de structure | `UiCard` |
-| `organisms/` | blocs autonomes, souvent stateful, composent une section UI | `SiteHeader`, `SiteFooter`, `CallbackBookingModal` |
+| `organisms/` | blocs autonomes, souvent stateful, composent une section UI | `SiteHeader`, `SiteFooter`, `CallbackBookingModal`, `QuotePricingFields` (admin) |
 | `views/` | pages (assemblage d'organisms, branchées au router) | `HomeView`, `QuoteView`, `admin/*` |
 
 Tout nouveau composant doit choisir son niveau et y être créé. Les imports passent par les alias `@/components/atoms/*`, `@/components/molecules/*`, `@/components/organisms/*`. Les composants UI partagés (atoms + molecules) sont préfixés `Ui*` et constituent le **design system** : ils consomment uniquement les tokens (`var(--color-*)`, `var(--font-*)`, `var(--radius-*)`) déclarés dans `assets/styles/tokens.scss` — jamais d'hex ni de font-family en dur.
@@ -211,7 +222,8 @@ assets/
 ├── components/
 │   ├── atoms/          # UiButton, UiField, UiTag (+ __tests__/)
 │   ├── molecules/      # UiCard
-│   └── organisms/      # SiteHeader (switcher langue), SiteFooter, CallbackBookingModal
+│   └── organisms/      # SiteHeader (switcher langue), SiteFooter, CallbackBookingModal,
+│                       # QuotePricingFields (forfait + montants, admin uniquement, en français)
 ├── composables/        # useTheme
 ├── i18n/               # vue-i18n config + formatMoney helper
 ├── locales/            # fr.json, en.json — toutes les chaînes UI

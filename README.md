@@ -167,7 +167,7 @@ mriviere/
 │   ├── components/          # Atomic Design + design system
 │   │   ├── atoms/           # UiButton, UiField, UiTag (+ __tests__)
 │   │   ├── molecules/       # UiCard
-│   │   └── organisms/       # SiteHeader (switcher langue), SiteFooter, CallbackBookingModal
+│   │   └── organisms/       # SiteHeader (switcher langue), SiteFooter, CallbackBookingModal, QuotePricingFields (admin)
 │   ├── composables/         # useTheme
 │   ├── i18n/                # vue-i18n setup + formatMoney CAD
 │   ├── locales/             # fr.json + en.json (toutes les chaînes UI)
@@ -193,7 +193,7 @@ mriviere/
 ├── src/
 │   ├── Config/              # Enums (PackageSlug, QuoteStatus, MessageStatus)
 │   ├── Controller/
-│   │   ├── Api/             # /api/* publics (packages, quotes, contact, callbacks, profile)
+│   │   ├── Api/             # /api/* publics (packages, quotes, contact, callbacks, profile, unsubscribe)
 │   │   ├── Admin/           # /api/admin/* (authentifiés) + ManagedSiteAdminController
 │   │   ├── SpaController.php
 │   │   ├── SeoController.php
@@ -201,7 +201,7 @@ mriviere/
 │   ├── DataFixtures/
 │   ├── Dto/
 │   ├── Entity/              # AdminUser, Package, Quote, ContactMessage, ProfileContent,
-│   │                        # CallbackRequest, ManagedSite
+│   │                        # CallbackRequest, ManagedSite, EmailRecipient (désabonnements LCAP)
 │   ├── Repository/
 │   ├── Security/
 │   └── Service/                       # Services SOLID (1 responsabilité chacun)
@@ -241,6 +241,7 @@ npm run type-check                           # vue-tsc
 # Symfony
 php bin/console debug:router
 php bin/console cache:clear
+php bin/console app:mail:preview phone toi@exemple.ca --locale=fr   # aperçu d'un courriel du site
 
 # Stripe (dev)
 stripe listen --forward-to localhost:8000/stripe/webhook

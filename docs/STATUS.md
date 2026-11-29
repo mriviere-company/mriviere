@@ -5,7 +5,7 @@
 > qu'il reste à attaquer**. Les autres docs (`DEPLOY.md`, `STRIPE.md`,
 > `CENTRAL_DASHBOARD_BRIEF.md`) sont des approfondissements thématiques.
 
-Date du snapshot : **2026-05-10** (entrée 2026-11-28 ci-dessous).
+Date du snapshot : **2026-05-10** (entrées 2026-11-28 et 2026-11-29 ci-dessous).
 
 > **2026-11-28 — validation des devis avant paiement** (branche `feature/devis-validation`) :
 > - Parcours : demande sans paiement → Matthieu accepte (forfait/montants modifiables + message) ou refuse → courriel avec lien sécurisé 30 jours vers `/devis/paiement/{id}` → signature électronique (case + nom + tracé) → PDF signé (devis + CGV + preuve) envoyé et archivé dans `var/signed-quotes/` → paiement Stripe.
@@ -14,6 +14,12 @@ Date du snapshot : **2026-05-10** (entrée 2026-11-28 ci-dessous).
 > - Bogue corrigé : ids de devis écrits en 16 octets bruts dans une colonne CHAR(36) ; migration `Version20261128000100` (BINARY(16)). Checklist de mise en prod dans `docs/DEPLOY.md` §7.
 > - Fixtures E2E : `src/DataFixtures/E2eFixtures.php` (`doctrine:fixtures:load --group=e2e --append --no-interaction`).
 > - **Suivis connus** : (1) `composer audit` signale des avis préexistants sur des paquets `symfony/*` / `twig` qui font échouer l'étape d'audit de `deploy.sh` : mise à jour des dépendances nécessaire, hors périmètre de cette branche ; (2) vérification manuelle en mode test Stripe en attente (procédure dans `docs/STRIPE.md` §9) ; (3) relecture des CGV par Matthieu.
+> **2026-11-29 — devis par téléphone et désabonnement LCAP** (fusionné dans `master`, pas encore déployé) :
+> - Projet 2 de la prospection (spec : `~/prospection/docs/superpowers/specs/2026-11-29-appels-et-devis-design.md` §6-7, plan : `docs/superpowers/plans/2026-11-29-devis-par-telephone.md`). Matthieu appelle d'abord ; l'outil local ouvre `/admin/quotes/new#prefill=…` (aucun identifiant du site sur le PC).
+> - Admin « Nouveau devis » (`QuoteCreateView`) → `POST /api/admin/quotes` → `PhoneQuoteIssuer` crée le devis déjà accepté (`Quote.origin = phone`) et envoie « Suite à notre conversation téléphonique » (FR/EN, `templates/emails/quote_phone*`). Échec d'envoi : le devis est gardé et l'admin affiche « Courriel non envoyé — re-valider ».
+> - Désabonnement : entité `EmailRecipient` (une ligne par adresse, survit à `app:quotes:delete`), lien signé HMAC dérivé d'`APP_SECRET`, page publique `/desabonnement/{id}/{signature}` (FR/EN, « Confirmer » obligatoire, bouton « Réessayer »), alerte courriel à Matthieu (une seule même si deux clics simultanés : verrou de ligne). Adresse désabonnée : création et re-validation refusées (409, `RecipientUnsubscribed`), refus sans courriel ; exception : nouvelle demande faite sur le site après le désabonnement.
+> - Migrations `Version20261130000000` (`quotes.origin`) et `Version20261130000100` (`email_recipients`), sans perte de données. Checklist de mise en prod : `docs/DEPLOY.md` §7.
+> - **Suivis connus** : heures affichées en UTC dans l'alerte et le message 409 ; entreprise obligatoire (pas de devis à un particulier) ; aucun moyen de lever un désabonnement depuis l'admin ; adresses jamais désabonnées gardées sans limite (Loi 25) ; page `/desabonnement` sans `noindex` ; l'adresse peut apparaître dans les journaux en cas d'échec d'envoi.
 État : **MVP fonctionnel local** — pas encore déployé en prod.
 
 > Refacto 2026-05-10 : front réorganisé en **Atomic Design** (`atoms/molecules/organisms`) avec design system formalisé sur les composants `Ui*`. Shell Twig SPA supprimé : la SPA est totalement autonome, le HTML d'amorçage est émis en PHP par `SpaController` via `Pentatrion\ViteBundle\Service\EntrypointRenderer`. Twig ne sert plus qu'aux templates d'emails. Les services backend explicitent les principes **SOLID**.
@@ -122,6 +128,7 @@ Les URLs des pages internes sont **uniques par page** et utilisent les slugs FR 
 | Contact | `/contact` |
 | Mentions légales | `/mentions-legales` |
 | CGV | `/cgv` |
+| Désabonnement (lien des courriels de devis) | `/desabonnement/:id/:signature` |
 | Sitemap | `/sitemap.xml` |
 | Robots | `/robots.txt` |
 
@@ -187,7 +194,10 @@ src/
 | `/api/admin/me` | GET | public | retourne user ou 401 |
 | `/api/admin/dashboard` | GET | ROLE_ADMIN | KPIs (5 stats) |
 | `/api/admin/quotes` | GET | ROLE_ADMIN | liste devis |
+| `/api/admin/quotes` | POST | ROLE_ADMIN | devis par téléphone (créé accepté + courriel ; 409 si adresse désabonnée) |
 | `/api/admin/quotes/{id}` | GET | ROLE_ADMIN | détail devis |
+| `/api/admin/quotes/{id}/accept` · `/decline` | POST | ROLE_ADMIN | valider (409 si adresse désabonnée) · refuser |
+| `/api/unsubscribe/{id}/{signature}` | GET / POST | lien signé | état du désabonnement / confirmer |
 | `/api/admin/messages` | GET / POST `/{id}/read` | ROLE_ADMIN | messages contact |
 | `/api/admin/callbacks` | GET / POST `/{id}/{read,archive}` | ROLE_ADMIN | rappels |
 | `/api/admin/subscriptions` | GET | ROLE_ADMIN | abonnements Stripe (read-only) |
@@ -205,6 +215,8 @@ Quote                UUID v7, FK package, infos client, options, totaux, status 
 ContactMessage       name, email, message, status enum (unread/read/archived), ip
 ProfileContent       singleton id=1, bio, stack json, links json
 CallbackRequest      name, email (optionnel), phone, preferredSlot, message, status, ip
+EmailRecipient       email unique normalisé, createdAt, unsubscribedAt (exclusion LCAP permanente)
+                     — Quote porte aussi origin web|phone (2026-11-29)
 ManagedSite         (central dashboard) domain, label, publicKeyFingerprint,
                      enabled, addedAt, lastSeenAt, lastHealthStatus
 ```
@@ -257,6 +269,7 @@ assets/
 - `ProfileView.vue` — Bio (Vidéotron, TVA Nouvelles, Marie Claire…) + stack
 - `QuoteView.vue` — Formulaire 4 étapes, skip step 1 si `?pkg=…` posé, callback "Modifier" pour revenir
 - `QuoteConfirmationView.vue` — Page de retour Stripe
+- `UnsubscribeView.vue` — `/desabonnement/:id/:signature`, confirmation du désabonnement (FR/EN)
 - `ContactView.vue` — Formulaire libre + coordonnées (email, téléphone, adresse, NEQ)
 - `LegalsView.vue` — Mentions légales (Loi 25 québécoise)
 - `TermsView.vue` — CGV (droit civil québécois)
@@ -267,7 +280,7 @@ assets/
 - `AdminLoginView.vue` — login JSON
 - `AdminShell.vue` — layout avec sidebar (7 entrées + lien « Voir le site » + logout)
 - `DashboardView.vue` — 5 stats + 3 panneaux récents (callbacks, devis, messages)
-- `QuotesView.vue` + `QuoteDetailView.vue`
+- `QuotesView.vue` + `QuoteDetailView.vue` + `QuoteCreateView.vue` (« Nouveau devis » par téléphone, prérempli par `#prefill=`) ; étiquettes « téléphone » et « désabonné »
 - `MessagesView.vue` — liste messages contact
 - `CallbacksView.vue` — liste demandes de rappel (filtre par statut, mark called/archive)
 - `SubscriptionsView.vue` — abonnements Stripe (lecture seule)

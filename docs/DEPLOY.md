@@ -177,6 +177,8 @@ LOCK_DSN=flock
 SIGNED_QUOTES_DIR=/home/uXXXX/signed-quotes
 ```
 
+**`APP_SECRET` signe aussi les liens de désabonnement** des courriels de devis : le changer rend invalides tous les liens déjà envoyés, alors que la LCAP exige qu'ils fonctionnent au moins 60 jours. Ne le changer qu'en cas de fuite, et dans ce cas prévenir les clients récents autrement.
+
 Penser à uploader **`var/keys/`** avec la paire Ed25519 si on veut le central dashboard. `chmod 600` sur la clé privée.
 
 **Archive des devis signés** : avec le déploiement documenté ici (projet entier dans `public_html/`, cf. §5 « Variante simple », cron §10 et `HOSTINGER_REMOTE_PATH` §15), le dossier par défaut `var/signed-quotes/` se trouve **à l'intérieur de `public_html/`** : il n'est pas hors de la racine web. Seul le `RewriteRule` du `.htaccess` racine l'empêche d'être servi ; si cette règle saute (mod_rewrite désactivé, `.htaccess` écrasé), les PDF signés deviennent téléchargeables. **Recommandé** : définir `SIGNED_QUOTES_DIR` sur un chemin **absolu hors de `public_html`** (ex. `/home/uXXXX/signed-quotes`, `uXXXX` = ton utilisateur Hostinger, `echo $HOME` en SSH) et créer le dossier avec droits d'écriture pour PHP (même utilisateur que celui qui exécute PHP chez Hostinger) :
@@ -215,6 +217,16 @@ L'application crée le dossier elle-même (0750) à la première signature si le
 - [ ] Exécuter la vérification Stripe en mode test (procédure : `docs/STRIPE.md` §9 ; parcours complet, première facture = acompte + premier mois, aperçu de la deuxième facture = mensuel seul) **avant** de passer en live ; vérifier aussi que chaque `Price` Stripe est en CAD et égal au mensuel du forfait (`docs/STRIPE.md` §2.2).
 - [ ] Faire relire les CGV (`config/legal/cgv.{fr,en}.json`) par Matthieu avant la mise en ligne : texte contractuel.
 
+
+### Mise en production des devis par téléphone (2026-11-29)
+
+Deux migrations, sans perte de données : `Version20261130000000` (colonne `quotes.origin`, `web` pour les devis existants) et `Version20261130000100` (table `email_recipients`).
+
+- [ ] **Relire le courriel** « Suite à notre conversation téléphonique » en français et en anglais : `php bin/console app:mail:preview phone <ton courriel>` puis `--locale=en` (texte dans `templates/emails/quote_phone*.twig`).
+- [ ] Après le déploiement, ouvrir `/admin/quotes/new` : la page « Nouveau devis » s'affiche et la liste des forfaits est remplie.
+- [ ] Faire un devis par téléphone **vers ta propre adresse**, cliquer « Ne plus recevoir de courriels » dans le courriel reçu, puis « Confirmer » : l'alerte « Désabonnement — … » arrive sur `ADMIN_EMAIL`. Attention : une adresse désabonnée ne peut plus recevoir de devis par téléphone (il n'y a pas encore de bouton pour lever un désabonnement) ; utilise une adresse secondaire.
+- [ ] Ne pas changer `APP_SECRET` (§6).
+- [ ] Côté outil de prospection : `site_base_url` dans `~/prospection/config/settings.yaml` pointe vers l'URL publique du site.
 
 ### Si tu as un accès SSH
 
@@ -376,6 +388,8 @@ En complément, faire un dump manuel après chaque release majeure :
 ```bash
 mysqldump -u uXXX_app -p uXXX_mriviere > backup_$(date +%F).sql
 ```
+
+**La table `email_recipients` est la liste d'exclusion LCAP** (adresses désabonnées) : elle vit dans la base, donc dans ses sauvegardes, et ne doit jamais être vidée (`app:quotes:delete` n'y touche pas).
 
 **À sauvegarder impérativement** : la base de données **et** le dossier des devis signés (celui de `SIGNED_QUOTES_DIR`, ex. `~/signed-quotes`, ou `var/signed-quotes/` par défaut). Les PDF signés n'existent que sur le serveur (jamais dans git, jamais synchronisés par `deploy.sh`) ; la base ne stocke que leur chemin et leur empreinte SHA-256. Copie manuelle possible :
 ```bash
