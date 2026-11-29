@@ -67,6 +67,8 @@ const formPackage = ref<PackageSlug>('standard');
 const formOneShot = ref('');
 const formMonthly = ref('');
 const formMessage = ref('');
+/** Refusal text: its own field, so a refusal never re-sends the acceptance message. */
+const formDeclineMessage = ref('');
 const submitting = ref(false);
 const error = ref('');
 /** The last acceptance email failed: the client has no link until the quote is re-validated. */
@@ -80,6 +82,7 @@ function fillForm(d: QuoteDetail) {
   formOneShot.value = centsToDollarsInput(d.totalOneShot);
   formMonthly.value = centsToDollarsInput(d.totalMonthly);
   formMessage.value = d.adminMessage ?? '';
+  formDeclineMessage.value = '';
 }
 
 onMounted(async () => {
@@ -134,7 +137,7 @@ async function accept() {
 
 async function decline() {
   if (!window.confirm('Refuser ce devis ? Le client sera averti par courriel.')) return;
-  await submit('decline', { message: formMessage.value.trim() || null });
+  await submit('decline', { message: formDeclineMessage.value.trim() || null });
 }
 
 function fmt(cents: number) {
@@ -211,15 +214,26 @@ function fmtDate(iso: string) {
             <span>Mensuel ($ CAD)</span>
             <input v-model="formMonthly" data-test="monthly" type="text" inputmode="decimal" />
           </label>
-          <UiField v-model="formMessage" type="textarea" label="Message au client (facultatif)" :rows="4" />
-          <p v-if="error" class="quote-admin-detail__error" role="alert">{{ error }}</p>
+          <UiField v-model="formMessage" type="textarea" label="Message d'acceptation au client (facultatif)" :rows="4" />
           <div class="quote-admin-detail__actions">
             <UiButton type="submit" data-test="accept" :loading="submitting" :disabled="submitting">
               {{ detail.status === 'pending' ? 'Accepter' : 'Re-valider' }}
             </UiButton>
-            <UiButton variant="outline" data-test="decline" :disabled="submitting" @click="decline">Refuser</UiButton>
           </div>
         </form>
+        <div class="quote-admin-detail__decline">
+          <UiField
+            v-model="formDeclineMessage"
+            data-test="decline-message"
+            type="textarea"
+            label="Message de refus au client (facultatif)"
+            :rows="3"
+          />
+          <div class="quote-admin-detail__actions">
+            <UiButton variant="outline" data-test="decline" :disabled="submitting" @click="decline">Refuser</UiButton>
+          </div>
+        </div>
+        <p v-if="error" class="quote-admin-detail__error" role="alert">{{ error }}</p>
       </UiCard>
 
       <UiCard v-if="detail.signatures.length > 0" padding="md">
@@ -318,6 +332,15 @@ function fmtDate(iso: string) {
     display: flex;
     gap: var(--space-3);
     flex-wrap: wrap;
+  }
+
+  &__decline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
   }
 
   &__sigs {

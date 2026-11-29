@@ -83,6 +83,27 @@ describe('QuoteDetailView review panel', () => {
     expect(post).toHaveBeenCalledWith('/admin/quotes/q1/decline', { message: null });
   });
 
+  it('never sends the acceptance message in the refusal email', async () => {
+    post.mockResolvedValue({ data: detail({ status: 'declined' }) });
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    const w = await setup(detail({ status: 'accepted', adminMessage: 'Bienvenue, voici votre devis.' }));
+    await w.get('button[data-test="decline"]').trigger('click');
+    await flushPromises();
+    expect(post).toHaveBeenCalledWith('/admin/quotes/q1/decline', { message: null });
+  });
+
+  it('declines with its own message field, empty by default', async () => {
+    post.mockResolvedValue({ data: detail({ status: 'declined' }) });
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    const w = await setup(detail({ status: 'accepted', adminMessage: 'Bienvenue' }));
+    const field = w.get('[data-test="decline-message"] textarea');
+    expect((field.element as HTMLTextAreaElement).value).toBe('');
+    await field.setValue('Hors périmètre');
+    await w.get('button[data-test="decline"]').trigger('click');
+    await flushPromises();
+    expect(post).toHaveBeenCalledWith('/admin/quotes/q1/decline', { message: 'Hors périmètre' });
+  });
+
   it('does not decline when confirm is cancelled', async () => {
     vi.stubGlobal('confirm', vi.fn(() => false));
     const w = await setup(detail());
