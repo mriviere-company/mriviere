@@ -5,6 +5,7 @@ import UiCard from '@/components/molecules/UiCard.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import UiButton from '@/components/atoms/UiButton.vue';
 import UiField from '@/components/atoms/UiField.vue';
+import QuotePricingFields from '@/components/organisms/QuotePricingFields.vue';
 import { apiClient, call } from '@/api/client';
 import { formatMoney } from '@/i18n';
 import { usePackagesStore } from '@/stores/packages';
@@ -108,13 +109,6 @@ onMounted(async () => {
   }
 });
 
-function onPackageChange() {
-  const std = packages.bySlug(formPackage.value);
-  if (!std) return;
-  formOneShot.value = centsToDollarsInput(std.oneShotPrice);
-  formMonthly.value = centsToDollarsInput(std.monthlyPrice);
-}
-
 async function submit<T extends QuoteDetail>(path: 'accept' | 'decline', body: Record<string, unknown>): Promise<T | null> {
   submitting.value = true;
   error.value = '';
@@ -214,22 +208,7 @@ function fmtDate(iso: string) {
           Attention : ce devis est signé. Le re-valider annule la signature et impose une nouvelle signature.
         </p>
         <form class="quote-admin-detail__form" @submit.prevent="accept">
-          <label class="quote-admin-detail__select">
-            <span>Forfait</span>
-            <select v-model="formPackage" data-test="package" @change="onPackageChange">
-              <option value="starter">Starter</option>
-              <option value="standard">Standard</option>
-              <option value="premium">Premium</option>
-            </select>
-          </label>
-          <label class="quote-admin-detail__select">
-            <span>Création ($ CAD)</span>
-            <input v-model="formOneShot" data-test="one-shot" type="text" inputmode="decimal" />
-          </label>
-          <label class="quote-admin-detail__select">
-            <span>Mensuel ($ CAD)</span>
-            <input v-model="formMonthly" data-test="monthly" type="text" inputmode="decimal" />
-          </label>
+          <QuotePricingFields v-model:package="formPackage" v-model:one-shot="formOneShot" v-model:monthly="formMonthly" />
           <UiField v-model="formMessage" type="textarea" label="Message d'acceptation au client (facultatif)" :rows="4" />
           <div class="quote-admin-detail__actions">
             <UiButton type="submit" data-test="accept" :loading="submitting" :disabled="submitting">
@@ -321,27 +300,6 @@ function fmtDate(iso: string) {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  &__select {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    font-size: var(--fs-sm);
-
-    select,
-    input {
-      padding: var(--space-2) var(--space-3);
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-sm);
-      background: var(--color-bg);
-      color: var(--color-text);
-
-      &:focus {
-        outline: none;
-        border-color: var(--color-accent);
-      }
-    }
   }
 
   &__actions {

@@ -4,9 +4,10 @@ import { useRouter } from 'vue-router';
 import type { AxiosError } from 'axios';
 import UiButton from '@/components/atoms/UiButton.vue';
 import UiField from '@/components/atoms/UiField.vue';
+import QuotePricingFields from '@/components/organisms/QuotePricingFields.vue';
 import { apiClient } from '@/api/client';
 import { usePackagesStore } from '@/stores/packages';
-import { centsToDollarsInput, dollarsToCents } from '@/utils/money';
+import { dollarsToCents } from '@/utils/money';
 import { parsePrefill, sessionStore, takePendingPrefill } from '@/utils/quotePrefill';
 import type { PackageSlug } from '@/types';
 
@@ -29,13 +30,6 @@ const fieldErrors = ref<Record<string, string>>({});
 const error = ref('');
 const submitting = ref(false);
 
-function onPackageChange(): void {
-  const std = packages.bySlug(pkg.value);
-  if (!std) return;
-  oneShot.value = centsToDollarsInput(std.oneShotPrice);
-  monthly.value = centsToDollarsInput(std.monthlyPrice);
-}
-
 onMounted(async () => {
   // The router guard already moved `#prefill=` out of the URL (stripPrefill) into session storage.
   const storage = sessionStore();
@@ -48,7 +42,6 @@ onMounted(async () => {
   locale.value = prefill.locale ?? 'fr';
 
   await packages.ensureLoaded();
-  onPackageChange();
 });
 
 async function submit(): Promise<void> {
@@ -107,23 +100,7 @@ async function submit(): Promise<void> {
           <option value="en">English</option>
         </select>
       </label>
-      <label class="quote-create__select">
-        <span>Forfait</span>
-        <select v-model="pkg" data-test="package" @change="onPackageChange">
-          <option v-for="p in packages.items" :key="p.slug" :value="p.slug">{{ p.name }}</option>
-        </select>
-        <small v-if="fieldErrors.package" class="quote-create__error">{{ fieldErrors.package }}</small>
-      </label>
-      <label class="quote-create__select">
-        <span>Création ($ CAD)</span>
-        <input v-model="oneShot" data-test="one-shot" type="text" inputmode="decimal" />
-        <small v-if="fieldErrors.totalOneShot" class="quote-create__error">{{ fieldErrors.totalOneShot }}</small>
-      </label>
-      <label class="quote-create__select">
-        <span>Mensuel ($ CAD)</span>
-        <input v-model="monthly" data-test="monthly" type="text" inputmode="decimal" />
-        <small v-if="fieldErrors.totalMonthly" class="quote-create__error">{{ fieldErrors.totalMonthly }}</small>
-      </label>
+      <QuotePricingFields v-model:package="pkg" v-model:one-shot="oneShot" v-model:monthly="monthly" :errors="fieldErrors" />
 
       <UiField
         v-model="description"
@@ -165,8 +142,7 @@ async function submit(): Promise<void> {
     gap: var(--space-1);
     font-size: var(--fs-sm);
 
-    select,
-    input {
+    select {
       padding: var(--space-2) var(--space-3);
       border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-sm);
