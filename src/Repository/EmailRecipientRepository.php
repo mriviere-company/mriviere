@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\EmailRecipient;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
 
@@ -25,6 +26,23 @@ class EmailRecipientRepository extends ServiceEntityRepository
     public function findById(Uuid $id): ?EmailRecipient
     {
         return $this->find($id);
+    }
+
+    /**
+     * Records the opt-out; true only for the request that recorded it. The row lock serialises
+     * two simultaneous « Confirmer » clicks, so the owner gets a single notification.
+     */
+    public function markUnsubscribed(EmailRecipient $recipient, \DateTimeImmutable $now): bool
+    {
+        $em = $this->getEntityManager();
+
+        return $em->wrapInTransaction(static function () use ($em, $recipient, $now): bool {
+            $em->refresh($recipient, LockMode::PESSIMISTIC_WRITE);
+            $recorded = $recipient->unsubscribe($now);
+            $em->flush();
+
+            return $recorded;
+        });
     }
 
     /**

@@ -9,7 +9,6 @@ use App\Repository\EmailRecipientRepository;
 use App\Service\MailerService;
 use App\Service\Unsubscribe\UnsubscribeLinks;
 use App\Util\EmailMasker;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -26,7 +25,6 @@ final class UnsubscribeController extends AbstractController
     public function __construct(
         private readonly EmailRecipientRepository $recipients,
         private readonly UnsubscribeLinks $links,
-        private readonly EntityManagerInterface $em,
         private readonly MailerService $mailer,
         private readonly LoggerInterface $logger,
     ) {
@@ -48,8 +46,7 @@ final class UnsubscribeController extends AbstractController
             return $this->invalid();
         }
         $now = new \DateTimeImmutable();
-        if ($recipient->unsubscribe($now)) {
-            $this->em->flush();
+        if ($this->recipients->markUnsubscribed($recipient, $now)) {
             try {
                 $this->mailer->sendUnsubscribeNotification($recipient->getEmail(), $now);
             } catch (\Throwable $e) {
