@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Config\QuoteOrigin;
 use App\Entity\CallbackRequest;
 use App\Entity\ContactMessage;
 use App\Config\QuoteStatus;
@@ -89,21 +90,45 @@ final readonly class MailerService
         $this->mailer->send($email);
     }
 
-    public function sendQuoteAccepted(Quote $quote, string $paymentUrl): void
+    /** Validated quote with its payment link: « Suite à notre appel » for phone quotes, « devis validé » otherwise. */
+    public function sendQuoteAccepted(Quote $quote, string $paymentUrl, string $unsubscribeUrl): void
     {
         $isEnglish = $quote->getLocale() === 'en';
         $suffix = $isEnglish ? '_en' : '';
+        $phone = $quote->getOrigin() === QuoteOrigin::Phone;
+        $template = $phone ? 'quote_phone' : 'quote_accepted';
+        $subject = match (true) {
+            $phone && $isEnglish => 'Your quote — rivierematthieu.com',
+            $phone => 'Votre devis — rivierematthieu.com',
+            $isEnglish => 'Your quote is approved — rivierematthieu.com',
+            default => 'Votre devis est validé — rivierematthieu.com',
+        };
         $email = $this->clientEmail($quote)
-            ->subject($isEnglish ? 'Your quote is approved — rivierematthieu.com' : 'Votre devis est validé — rivierematthieu.com')
-            ->htmlTemplate("emails/quote_accepted{$suffix}.html.twig")
-            ->textTemplate("emails/quote_accepted{$suffix}.txt.twig")
+            ->subject($subject)
+            ->htmlTemplate("emails/{$template}{$suffix}.html.twig")
+            ->textTemplate("emails/{$template}{$suffix}.txt.twig")
             ->context([
                 'quote' => $quote,
                 'paymentUrl' => $paymentUrl,
                 'expiresAt' => $this->formatExpiry($quote),
+                'unsubscribeUrl' => $unsubscribeUrl,
             ]);
 
         $this->mailer->send($email);
+    }
+
+    /** Tells Matthieu an address opted out (CASL), so he also stops calling it. */
+    public function sendUnsubscribeNotification(string $email, \DateTimeImmutable $at): void
+    {
+        $message = (new TemplatedEmail())
+            ->from(new Address($this->fromEmail, 'rivierematthieu.com'))
+            ->to($this->adminEmail)
+            ->subject(sprintf('Désabonnement — %s', $email))
+            ->htmlTemplate('emails/unsubscribe_admin.html.twig')
+            ->textTemplate('emails/unsubscribe_admin.txt.twig')
+            ->context(['address' => $email, 'unsubscribedAt' => $at]);
+
+        $this->mailer->send($message);
     }
 
     public function sendQuoteDeclined(Quote $quote): void

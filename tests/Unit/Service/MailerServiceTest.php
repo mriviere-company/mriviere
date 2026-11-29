@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service;
 
 use App\Config\PackageSlug;
+use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
 use App\Entity\Package;
 use App\Entity\Quote;
@@ -129,6 +130,7 @@ final class MailerServiceTest extends TestCase
             'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
             'message' => new \App\Entity\ContactMessage('Jean Test', 'jean@example.ca', "Bonjour,\nun message."),
             'callback' => new \App\Entity\CallbackRequest('Jean Test', 'jean@example.ca', '514 555 0100', new \DateTimeImmutable('2026-12-01 10:00')),
+            'address' => 'marie@exemple.ca', 'unsubscribedAt' => new \DateTimeImmutable('2026-12-01 10:00'),
         ];
         $files = glob(dirname(__DIR__, 3) . '/templates/emails/*.html.twig');
         self::assertNotEmpty($files);
@@ -187,7 +189,7 @@ final class MailerServiceTest extends TestCase
 
     public function testAcceptedEmailIsLocalized(): void
     {
-        $this->service->sendQuoteAccepted($this->quote('en'), 'https://ex.test/devis/abc');
+        $this->service->sendQuoteAccepted($this->quote('en'), 'https://ex.test/devis/abc', 'https://ex.test/desabonnement/i/s?locale=en');
 
         self::assertCount(1, $this->sent);
         $email = $this->sent[0];
@@ -274,5 +276,57 @@ final class MailerServiceTest extends TestCase
             self::assertStringNotContainsString('300 $', $admin);
             self::assertStringNotContainsString('29 950', $admin);
         }
+    }
+
+    /** @return array{TemplatedEmail, string, string} the sent email with its rendered HTML and text bodies */
+    private function sentAndRendered(): array
+    {
+        $email = $this->sent[array_key_last($this->sent)];
+        (new BodyRenderer($this->twig()))->render($email);
+
+        return [$email, (string) $email->getHtmlBody(), (string) $email->getTextBody()];
+    }
+
+    public function testPhoneQuoteUsesTheCallTemplateAndUnsubscribeLink(): void
+    {
+        $unsubscribe = 'https://ex.test/desabonnement/ID/SIG?locale=fr';
+        foreach (['fr' => ['Votre devis — rivierematthieu.com', 'Suite à notre conversation téléphonique', 'Ne plus recevoir de courriels'],
+                  'en' => ['Your quote — rivierematthieu.com', 'Following our phone call', 'Stop receiving these emails']] as $locale => [$subject, $intro, $label]) {
+            $quote = $this->quote($locale)->setOrigin(QuoteOrigin::Phone);
+            $this->service->sendQuoteAccepted($quote, 'https://ex.test/devis/paiement/abc?t=T', $unsubscribe);
+            [$email, $html, $text] = $this->sentAndRendered();
+
+            self::assertSame($subject, $email->getSubject());
+            self::assertStringContainsString($intro, $html);
+            self::assertStringContainsString($intro, $text);
+            self::assertStringContainsString(htmlspecialchars($unsubscribe, ENT_QUOTES), $html);
+            self::assertStringContainsString($label, $html);
+            self::assertStringContainsString($unsubscribe, $text);
+            self::assertStringNotContainsString('étudié votre demande', $html);
+        }
+    }
+
+    public function testWebAcceptedQuoteAlsoCarriesTheUnsubscribeLink(): void
+    {
+        $unsubscribe = 'https://ex.test/desabonnement/ID/SIG?locale=fr';
+        $this->service->sendQuoteAccepted($this->quote(), 'https://ex.test/devis/paiement/abc?t=T', $unsubscribe);
+        [$email, $html, $text] = $this->sentAndRendered();
+
+        self::assertSame('Votre devis est validé — rivierematthieu.com', $email->getSubject());
+        self::assertStringContainsString(htmlspecialchars($unsubscribe, ENT_QUOTES), $html);
+        self::assertStringContainsString('Ne plus recevoir de courriels', $html);
+        self::assertStringContainsString($unsubscribe, $text);
+    }
+
+    public function testUnsubscribeNotificationGoesToAdmin(): void
+    {
+        $this->service->sendUnsubscribeNotification('marie@exemple.ca', new \DateTimeImmutable('2026-12-01 10:30'));
+        [$email, $html, $text] = $this->sentAndRendered();
+
+        self::assertSame('admin@ex.test', $email->getTo()[0]->getAddress());
+        self::assertSame('Désabonnement — marie@exemple.ca', $email->getSubject());
+        self::assertStringContainsString('2026-12-01 10:30', $text);
+        self::assertStringContainsString('Ne plus appeler', $text);
+        self::assertStringContainsString('Ne plus appeler', $html);
     }
 }

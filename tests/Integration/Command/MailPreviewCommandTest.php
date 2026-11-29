@@ -54,6 +54,23 @@ final class MailPreviewCommandTest extends KernelTestCase
         self::assertEmailCount(0);
     }
 
+    public function testPhonePreviewIsSentWithoutPersisting(): void
+    {
+        $quotesBefore = $this->countQuotes();
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $recipientsBefore = (int) $connection->fetchOne('SELECT COUNT(*) FROM email_recipients');
+
+        $status = $this->tester->execute(['type' => 'phone', 'to' => 'preview@example.com']);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertEmailCount(1);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertSame('Votre devis — rivierematthieu.com', $message->getSubject());
+        self::assertSame($quotesBefore, $this->countQuotes());
+        self::assertSame($recipientsBefore, (int) $connection->fetchOne('SELECT COUNT(*) FROM email_recipients'));
+    }
+
     private function countQuotes(): int
     {
         return (int) self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM quotes');

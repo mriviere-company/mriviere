@@ -1,0 +1,31 @@
+{% extends 'emails/_layout.html.twig' %}
+{% set tax_note = true %}
+{% set lang = 'en' %}
+{% set unsubscribe_url = unsubscribeUrl|default(null) %}
+
+{% block title %}Your quote{% endblock %}
+
+{% block preheader %}Following our phone call, here is the quote we discussed.{% endblock %}
+
+{% block content %}
+  <h1>Hello {{ quote.clientName }},</h1>
+  <p>Following our phone call, here is the quote we discussed:</p>
+
+  <callout class="amounts">
+    <p><strong>Plan:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
+    <p><strong>Build:</strong> {{ quote.totalOneShotCents|cad('en') }}</p>
+    <p><strong>Subscription:</strong> {{ quote.totalMonthlyCents|cad('en') }}/month</p>
+    <p><strong>50%&nbsp;deposit:</strong> {{ quote.depositCents|cad('en') }}</p>
+  </callout>
+
+  {% if quote.adminMessage %}
+  <p><strong>Message from Matthieu</strong></p>
+  <pre class="message">{{ quote.adminMessage }}</pre>
+  {% endif %}
+
+  <p>Next steps: open your “Your quote” page, sign it electronically, then pay the deposit and the first month of the subscription.</p>
+  <button class="radius" href="{{ paymentUrl }}">View, sign and pay my quote</button>
+  {% if expiresAt %}<p class="note">This link is valid until {{ expiresAt }}.</p>{% endif %}
+
+  <p>Looking forward to working with you,<br><strong>Matthieu Rivière</strong></p>
+{% endblock %}

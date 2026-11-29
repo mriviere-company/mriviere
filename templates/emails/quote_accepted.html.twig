@@ -1,5 +1,6 @@
 {% extends 'emails/_layout.html.twig' %}
 {% set tax_note = true %}
+{% set unsubscribe_url = unsubscribeUrl|default(null) %}
 
 {% block title %}Votre devis est validé{% endblock %}
 

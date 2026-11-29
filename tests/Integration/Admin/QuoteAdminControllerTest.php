@@ -210,4 +210,19 @@ final class QuoteAdminControllerTest extends AdminWebTestCase
         $mine = array_values(array_filter($list['quotes'], static fn (array $i) => $i['id'] === (string) $q->getId()));
         self::assertSame('phone', $mine[0]['origin']);
     }
+
+    public function testRevalidatingAPhoneQuoteResendsTheCallTemplate(): void
+    {
+        $q = $this->makeQuote(QuoteStatus::Accepted);
+        $q->setOrigin(QuoteOrigin::Phone);
+        static::getContainer()->get('doctrine')->getManager()->flush();
+
+        $this->post($q, 'accept', ['package' => 'starter', 'totalOneShot' => 119900, 'totalMonthly' => 2900]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertEmailHtmlBodyContains($email, 'Suite à notre conversation téléphonique');
+        self::assertEmailHtmlBodyContains($email, '/desabonnement/');
+    }
 }

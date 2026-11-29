@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Config\PackageSlug;
+use App\Config\QuoteOrigin;
 use App\Config\QuoteStatus;
 use App\Entity\CallbackRequest;
 use App\Entity\ContactMessage;
@@ -32,7 +33,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class MailPreviewCommand extends Command
 {
-    private const CLIENT_TYPES = ['receipt', 'accepted', 'declined', 'signed-client'];
+    private const CLIENT_TYPES = ['receipt', 'accepted', 'phone', 'declined', 'signed-client'];
     private const ADMIN_TYPES = ['admin-quote', 'signed-admin', 'payment-alert', 'contact', 'callback'];
 
     public function __construct(
@@ -74,8 +75,13 @@ final class MailPreviewCommand extends Command
         $quote = $this->sampleQuote($to, $locale);
         $paymentUrl = rtrim($this->publicBaseUrl, '/') . '/devis/paiement/exemple?t=apercu&locale=' . $locale;
         $pdf = "%PDF-1.4\n% Apercu - document factice\n";
+        // Placeholder link: a preview never creates an unsubscribe row.
+        $unsubscribeUrl = rtrim($this->publicBaseUrl, '/') . '/desabonnement/apercu/0?locale=' . $locale;
 
-        if (in_array($type, ['accepted', 'declined', 'signed-client', 'signed-admin', 'payment-alert'], true)) {
+        if ($type === 'phone') {
+            $quote->setOrigin(QuoteOrigin::Phone);
+        }
+        if (in_array($type, ['accepted', 'phone', 'declined', 'signed-client', 'signed-admin', 'payment-alert'], true)) {
             $message = $locale === 'en' ? 'Sample message: delivery within two weeks.' : 'Message d\'exemple : livraison sous deux semaines.';
             $quote->accept($quote->getPackage(), 209900, 4900, $message, hash('sha256', 'apercu'), $now->modify('+30 days'), $now);
         }
@@ -83,7 +89,7 @@ final class MailPreviewCommand extends Command
 
         match ($type) {
             'receipt' => $this->mailer->sendQuoteClientReceipt($quote),
-            'accepted' => $this->mailer->sendQuoteAccepted($quote, $paymentUrl),
+            'accepted', 'phone' => $this->mailer->sendQuoteAccepted($quote, $paymentUrl, $unsubscribeUrl),
             'declined' => $this->declined($quote, $now),
             'signed-client' => $this->mailer->sendQuoteSignedToClient($quote, $signature, $pdf, $paymentUrl),
             'admin-quote' => $this->mailer->sendQuoteAdminNotification($quote),

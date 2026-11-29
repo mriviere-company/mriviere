@@ -1,0 +1,25 @@
+Bonjour {{ quote.clientName }},
+
+Suite à notre conversation téléphonique, voici le devis dont nous avons parlé :
+
+Forfait : {{ quote.package.name }} ({{ quote.package.maxPages }} pages)
+Création : {{ quote.totalOneShotCents|cad('fr') }}
+Abonnement : {{ quote.totalMonthlyCents|cad('fr') }}/mois
+Acompte 50 % : {{ quote.depositCents|cad('fr') }}
+{% if quote.adminMessage %}
+Message de Matthieu :
+{{ quote.adminMessage }}
+{% endif %}
+Pour poursuivre : ouvrez la page « Votre devis », signez-le électroniquement, puis réglez l’acompte et le premier mois d’abonnement.
+
+Lien : {{ paymentUrl }}
+{% if expiresAt %}Ce lien est valide jusqu’au {{ expiresAt }}.
+{% endif %}
+Au plaisir de travailler avec vous,
+Matthieu Rivière
+contact@rivierematthieu.com · +1 438 367 8089
+3915 Croissant Olivier, Brossard (Québec) J4Y 2L2 — NEQ 2279489522
+TPS/TVQ non applicable — petit fournisseur
+{% if unsubscribeUrl|default(null) %}
+Ne plus recevoir de courriels : {{ unsubscribeUrl }}
+{% endif %}

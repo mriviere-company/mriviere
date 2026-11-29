@@ -8,6 +8,7 @@ use App\Entity\Package;
 use App\Entity\Quote;
 use App\Repository\QuoteSignatureRepository;
 use App\Service\MailerService;
+use App\Service\Unsubscribe\UnsubscribeList;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -22,6 +23,7 @@ final readonly class QuoteReviewService
         private QuoteSignatureRepository $signatures,
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
+        private UnsubscribeList $unsubscribe,
     ) {
     }
 
@@ -47,7 +49,7 @@ final readonly class QuoteReviewService
         });
 
         try {
-            $this->mailer->sendQuoteAccepted($quote, $this->tokens->url($quote, $issued->raw));
+            $this->mailer->sendQuoteAccepted($quote, $this->tokens->url($quote, $issued->raw), $this->unsubscribe->linkFor($quote));
         } catch (\Throwable $e) {
             $this->logger->error('Quote accepted email failed.', ['quote' => (string) $quote->getId(), 'exception' => $e]);
 

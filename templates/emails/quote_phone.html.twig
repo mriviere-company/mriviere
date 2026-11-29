@@ -1,0 +1,30 @@
+{% extends 'emails/_layout.html.twig' %}
+{% set tax_note = true %}
+{% set unsubscribe_url = unsubscribeUrl|default(null) %}
+
+{% block title %}Votre devis{% endblock %}
+
+{% block preheader %}Suite à notre appel, voici le devis dont nous avons parlé.{% endblock %}
+
+{% block content %}
+  <h1>Bonjour {{ quote.clientName }},</h1>
+  <p>Suite à notre conversation téléphonique, voici le devis dont nous avons parlé :</p>
+
+  <callout class="amounts">
+    <p><strong>Forfait&nbsp;:</strong> {{ quote.package.name }} ({{ quote.package.maxPages }} pages)</p>
+    <p><strong>Création&nbsp;:</strong> {{ quote.totalOneShotCents|cad('fr') }}</p>
+    <p><strong>Abonnement&nbsp;:</strong> {{ quote.totalMonthlyCents|cad('fr') }}/mois</p>
+    <p><strong>Acompte&nbsp;50&nbsp;%&nbsp;:</strong> {{ quote.depositCents|cad('fr') }}</p>
+  </callout>
+
+  {% if quote.adminMessage %}
+  <p><strong>Message de Matthieu</strong></p>
+  <pre class="message">{{ quote.adminMessage }}</pre>
+  {% endif %}
+
+  <p>Pour poursuivre : ouvrez la page « Votre devis », signez-le électroniquement, puis réglez l’acompte et le premier mois d’abonnement.</p>
+  <button class="radius" href="{{ paymentUrl }}">Voir mon devis, le signer puis payer</button>
+  {% if expiresAt %}<p class="note">Ce lien est valide jusqu’au {{ expiresAt }}.</p>{% endif %}
+
+  <p>Au plaisir de travailler avec vous,<br><strong>Matthieu Rivière</strong></p>
+{% endblock %}

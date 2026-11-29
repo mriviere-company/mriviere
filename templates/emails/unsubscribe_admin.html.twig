@@ -1,0 +1,12 @@
+{% extends 'emails/_layout.html.twig' %}
+
+{% block title %}Désabonnement — {{ address }}{% endblock %}
+
+{% block preheader %}{{ address }} ne veut plus recevoir de courriels de devis.{% endblock %}
+
+{% block content %}
+  <h1>Désabonnement</h1>
+  <p><strong>{{ address }}</strong> s’est désabonné(e) le {{ unsubscribedAt|date('Y-m-d H:i') }}.</p>
+  <p>Le site n’enverra plus de courriel de devis à cette adresse.</p>
+  <p>Pense à cliquer « Ne plus appeler » sur sa fiche dans l’outil de prospection.</p>
+{% endblock %}

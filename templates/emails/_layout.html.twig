@@ -2,9 +2,11 @@
   Shared HTML email layout (Inky → tables, CSS inlined). Child templates fill:
   title, preheader (hidden inbox preview), content, cta (optional button), footer (default: contact + legal).
   Variables: `lang` ('fr' by default) switches the footer language; `tax_note` (false by default)
-  adds the « TPS/TVQ non applicable » line — set it in client emails that show amounts.
+  adds the « TPS/TVQ non applicable » line — set it in client emails that show amounts;
+  `unsubscribe_url` (none by default) adds the CASL unsubscribe link — set it in emails that present a quote.
 #}
 {% set lang = lang|default('fr') %}
+{% set unsubscribe_url = unsubscribe_url|default(null) %}
 {% apply inline_css(source('@styles/foundation-emails.css'), source('@styles/brand.css')) %}
 <!DOCTYPE html>
 {% apply inky_to_html %}
@@ -61,6 +63,7 @@
                       <a href="mailto:contact@rivierematthieu.com">contact@rivierematthieu.com</a> · <a href="tel:+14383678089">+1 438 367 8089</a> · <a href="https://rivierematthieu.com">rivierematthieu.com</a><br>
                       {% if lang == 'en' %}3915 Croissant Olivier, Brossard, Québec J4Y 2L2{% else %}3915 Croissant Olivier, Brossard (Québec) J4Y 2L2{% endif %} — NEQ 2279489522
                       {% if tax_note|default(false) %}<br>{% if lang == 'en' %}GST/QST not applicable — small supplier{% else %}TPS/TVQ non applicable — petit fournisseur{% endif %}{% endif %}
+                      {% if unsubscribe_url %}<br><a href="{{ unsubscribe_url }}">{% if lang == 'en' %}Stop receiving these emails{% else %}Ne plus recevoir de courriels{% endif %}</a>{% endif %}
                     </p>
                   {% endblock %}
                   <spacer size="8"></spacer>
