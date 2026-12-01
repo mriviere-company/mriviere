@@ -62,6 +62,34 @@ describe('QuoteCreateView', () => {
     expect(sessionStorage.getItem('mriviere.admin.prefill')).toBeNull();
   });
 
+  it('applies the package, the amounts and the description', async () => {
+    post.mockResolvedValue({ data: { id: 'q-offer', mailSent: true } });
+    const w = await mountView(fragment({ v: 1, company: 'Salon Exemple', name: 'Marie Test', email: 'marie@exemple.ca',
+      phone: '4505550100', package: 'starter', one_shot: '1549', monthly: '29.00',
+      description: 'Site STARTER de 2 pages : accueil, contact. Réservation en ligne.' }));
+
+    expect(value(w, 'package')).toBe('starter');
+    expect(value(w, 'one-shot')).toBe('1549');
+    expect(value(w, 'monthly')).toBe('29.00');
+    expect(value(w, 'description')).toBe('Site STARTER de 2 pages : accueil, contact. Réservation en ligne.');
+
+    await w.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(post).toHaveBeenCalledWith('/admin/quotes', expect.objectContaining({
+      package: 'starter', totalOneShot: 154900, totalMonthly: 2900,
+      projectDescription: 'Site STARTER de 2 pages : accueil, contact. Réservation en ligne.',
+    }));
+  });
+
+  it('uses the prefilled package prices when the amounts are missing', async () => {
+    const w = await mountView(fragment({ v: 1, company: 'Salon Exemple', package: 'starter' }));
+
+    expect(value(w, 'package')).toBe('starter');
+    expect(value(w, 'one-shot')).toBe('1199');
+    expect(value(w, 'monthly')).toBe('29');
+  });
+
   it('resets the amounts to the chosen package prices', async () => {
     const w = await mountView();
     expect(value(w, 'one-shot')).toBe('2099');

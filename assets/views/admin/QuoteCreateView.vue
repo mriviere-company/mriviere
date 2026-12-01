@@ -7,7 +7,7 @@ import UiField from '@/components/atoms/UiField.vue';
 import QuotePricingFields from '@/components/organisms/QuotePricingFields.vue';
 import { apiClient } from '@/api/client';
 import { usePackagesStore } from '@/stores/packages';
-import { dollarsToCents } from '@/utils/money';
+import { centsToDollarsInput, dollarsToCents } from '@/utils/money';
 import { parsePrefill, sessionStore, takePendingPrefill } from '@/utils/quotePrefill';
 import type { PackageSlug } from '@/types';
 
@@ -40,8 +40,22 @@ onMounted(async () => {
   email.value = prefill.email ?? '';
   phone.value = prefill.phone ?? '';
   locale.value = prefill.locale ?? 'fr';
+  // Offer from the prospecting tool: package, then its amounts (they win over the package prices), then description.
+  pkg.value = prefill.package ?? 'standard';
+  const amounts = prefill.oneShot !== undefined && prefill.monthly !== undefined;
+  if (amounts) {
+    oneShot.value = prefill.oneShot ?? '';
+    monthly.value = prefill.monthly ?? '';
+  }
+  description.value = prefill.description ?? '';
 
   await packages.ensureLoaded();
+  // Package without amounts: its own prices, even if the store was already loaded with the default package's.
+  const chosen = prefill.package && !amounts ? packages.bySlug(prefill.package) : undefined;
+  if (chosen) {
+    oneShot.value = centsToDollarsInput(chosen.oneShotPrice);
+    monthly.value = centsToDollarsInput(chosen.monthlyPrice);
+  }
 });
 
 async function submit(): Promise<void> {
