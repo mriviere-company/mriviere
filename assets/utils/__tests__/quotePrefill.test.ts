@@ -9,6 +9,24 @@ function fragment(payload: unknown): string {
 }
 
 describe('parsePrefill', () => {
+  it('reads the offer keys', () => {
+    expect(parsePrefill(fragment({ v: 1, company: 'A', package: 'premium', one_shot: '4099', monthly: '99.00',
+      description: '  Site PREMIUM de 5 pages : accueil, menu, galerie, actualités, contact.  ' })))
+      .toEqual({ company: 'A', package: 'premium', oneShot: '4099', monthly: '99.00',
+        description: 'Site PREMIUM de 5 pages : accueil, menu, galerie, actualités, contact.' });
+  });
+
+  it.each([
+    [{ package: 'gold' }], [{ one_shot: '0' }], [{ one_shot: '1000000' }], [{ one_shot: '2449,00' }],
+    [{ one_shot: 2449 }], [{ monthly: '-5' }], [{ description: 'court' }], [{ description: 'x'.repeat(5001) }],
+  ])('ignores an invalid offer value alone: %o', (extra) => {
+    expect(parsePrefill(fragment({ v: 1, company: 'A', ...extra }))).toEqual({ company: 'A' });
+  });
+
+  it('keeps reading the old payload unchanged', () => {
+    expect(parsePrefill(fragment({ v: 1, company: 'A', name: 'Marie', locale: 'fr' }))).toEqual({ company: 'A', name: 'Marie', locale: 'fr' });
+  });
+
   it('decodes a UTF-8 fragment with accents, apostrophes and emoji', () => {
     const hash = fragment({ v: 1, company: "Salon d'Élodie « 💇 »", name: 'Zoé "Zo" Tremblay', email: 'zoe@exemple.ca', phone: '4505550100', locale: 'en' });
 

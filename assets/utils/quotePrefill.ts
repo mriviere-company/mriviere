@@ -5,11 +5,35 @@
  * the login page without ever copying it into `?redirect=`.
  */
 
-export type QuotePrefill = { company?: string; name?: string; email?: string; phone?: string; locale?: 'fr' | 'en' };
+import type { PackageSlug } from '@/types';
+import { dollarsToCents } from '@/utils/money';
+
+/** Offer keys (prospecting project 5, spec §9): package, amounts in dollars as typed, description. */
+export type QuotePrefill = {
+  company?: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  locale?: 'fr' | 'en';
+  package?: PackageSlug;
+  oneShot?: string;
+  monthly?: string;
+  description?: string;
+};
 
 export const PREFILL_STORAGE_KEY = 'mriviere.admin.prefill';
 const PREFIX = '#prefill=';
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const PACKAGES: readonly PackageSlug[] = ['starter', 'standard', 'premium'];
+const AMOUNT_RE = /^\d{1,6}(\.\d{2})?$/;
+const MAX_CENTS = 99_999_999;
+
+/** A dollar amount string from the tool ("2449" or "2449.00"), strictly positive and at most 999 999,99 $. */
+function amount(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !AMOUNT_RE.test(value)) return undefined;
+  const cents = dollarsToCents(value);
+  return cents !== null && cents <= MAX_CENTS ? value : undefined;
+}
 
 function text(value: unknown, min: number, max: number): string | undefined {
   if (typeof value !== 'string') return undefined;
@@ -42,6 +66,13 @@ export function parsePrefill(hash: string): QuotePrefill {
   if (email && EMAIL_RE.test(email)) out.email = email;
   if (phone) out.phone = phone;
   if (data.locale === 'fr' || data.locale === 'en') out.locale = data.locale;
+  if (typeof data.package === 'string' && (PACKAGES as readonly string[]).includes(data.package)) out.package = data.package as PackageSlug;
+  const oneShot = amount(data.one_shot);
+  const monthly = amount(data.monthly);
+  const description = text(data.description, 10, 5000);
+  if (oneShot) out.oneShot = oneShot;
+  if (monthly) out.monthly = monthly;
+  if (description) out.description = description;
   return out;
 }
 
