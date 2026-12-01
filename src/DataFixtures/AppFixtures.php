@@ -74,7 +74,7 @@ final class AppFixtures extends Fixture
             ->setHighlighted(false)
             ->setFeatures([
                 ['label' => 'Design responsive (mobile / desktop)', 'included' => true],
-                ['label' => 'Nom de domaine (.fr ou .com)', 'included' => true],
+                ['label' => 'Nom de domaine (.com ou .ca)', 'included' => true],
                 ['label' => 'Certificat SSL (HTTPS)', 'included' => true],
                 ['label' => 'Formulaire de contact', 'included' => true],
                 ['label' => 'Intégration Google Maps', 'included' => true],
@@ -92,7 +92,7 @@ final class AppFixtures extends Fixture
             ->setHighlighted(true)
             ->setFeatures([
                 ['label' => 'Design responsive (mobile / desktop)', 'included' => true],
-                ['label' => 'Nom de domaine (.fr ou .com)', 'included' => true],
+                ['label' => 'Nom de domaine (.com ou .ca)', 'included' => true],
                 ['label' => 'Certificat SSL (HTTPS)', 'included' => true],
                 ['label' => 'Formulaire de contact', 'included' => true],
                 ['label' => 'Intégration Google Maps', 'included' => true],
@@ -110,7 +110,7 @@ final class AppFixtures extends Fixture
             ->setHighlighted(false)
             ->setFeatures([
                 ['label' => 'Design responsive (mobile / desktop)', 'included' => true],
-                ['label' => 'Nom de domaine (.fr ou .com)', 'included' => true],
+                ['label' => 'Nom de domaine (.com ou .ca)', 'included' => true],
                 ['label' => 'Certificat SSL (HTTPS)', 'included' => true],
                 ['label' => 'Formulaire de contact', 'included' => true],
                 ['label' => 'Intégration Google Maps', 'included' => true],
