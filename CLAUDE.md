@@ -25,7 +25,7 @@ Périmètre fonctionnel :
 
 - **Vitrine publique bilingue** (URLs canoniques en FR, locale persistée en `localStorage`) : accueil, forfaits (STARTER 1 199 $ + 29 $/mois, STANDARD 2 099 $ + 49 $/mois, PREMIUM 3 499 $ + 79 $/mois), profil, contact, devis multi-étapes, mentions légales, CGV.
 - **Devis structuré et validé avant paiement** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, **aucun paiement à l'envoi**. Matthieu accepte (forfait/montants modifiables + message) ou refuse depuis l'admin ; accepté → courriel avec lien sécurisé (30 jours) vers `/devis/paiement/{id}` (« Votre devis ») → signature électronique (case + nom saisi + signature tracée) → PDF signé envoyé et archivé → paiement Stripe Checkout en CAD.
-- **Devis par téléphone** : après un appel de prospection, l'outil local (`~/prospection`, dépôt séparé) ouvre `/admin/quotes/new#prefill=…` ; le fragment (JSON base64url `{v:1, company, name, email, phone, locale}`) ne part jamais au serveur, le routeur le retire de l'adresse. Le devis est créé directement « accepté » (`origin = phone`) et part avec le courriel « Suite à notre conversation téléphonique » (FR/EN). Refuser un devis par téléphone le clôt sans courriel.
+- **Devis par téléphone** : après un appel de prospection, l'outil local (`~/prospection`, dépôt séparé) ouvre `/admin/quotes/new#prefill=…` ; le fragment (JSON base64url `{v:1, company, name, email, phone, locale, package, one_shot, monthly, description}` ; les quatre dernières clés viennent de l'offre chiffrée de l'outil et sont facultatives) ne part jamais au serveur, le routeur le retire de l'adresse. Le devis est créé directement « accepté » (`origin = phone`) et part avec le courriel « Suite à notre conversation téléphonique » (FR/EN). Refuser un devis par téléphone le clôt sans courriel.
 - **Désabonnement LCAP** : chaque courriel de devis porte un lien signé « Ne plus recevoir de courriels » vers `/desabonnement/{id}/{signature}` ; ouvrir la page ne change rien, seul « Confirmer » désabonne (les filtres anti-spam ouvrent les liens). Une adresse désabonnée ne reçoit plus aucun devis (création et re-validation refusées en 409), sauf si la personne refait elle-même une demande sur le site. Matthieu reçoit une alerte par courriel.
 - **Réservation d'appel** (`CallbackRequest`) : modal accessible depuis l'accueil et la page contact, créneau via `<input type="datetime-local">`, e-mail facultatif, anti-spam honeypot.
 - **Stripe** : acompte 50 % = ligne ponctuelle de la session Checkout (mode `subscription`), payée avec le premier mois de l'abonnement, après validation et signature du devis (devise `cad`).
@@ -112,14 +112,14 @@ Script de bootstrap rapide : `./start-local.sh` (crée la BD si nécessaire, jou
 ### Tests
 
 ```bash
-# PHPUnit (254 tests au 2026-11-29 : unitaires + intégration)
+# PHPUnit (256 tests au 2026-12-01 : unitaires + intégration)
 # Tests d'intégration utilisent dama/doctrine-test-bundle : chaque test est
 # wrappé dans une transaction rollback à la fin → écritures DB invisibles
 # entre tests. AdminWebTestCase fournit un client authentifié.
 php bin/phpunit
 php bin/phpunit --filter testCreateQuote
 
-# Vitest (Vue/TS — 81 tests au 2026-11-29)
+# Vitest (Vue/TS — 95 tests au 2026-12-01)
 npm test
 npm run test:watch
 

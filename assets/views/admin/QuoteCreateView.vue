@@ -30,6 +30,12 @@ const fieldErrors = ref<Record<string, string>>({});
 const error = ref('');
 const submitting = ref(false);
 
+/** "2449.50" from the tool → "2449,50", the way the package prices are shown. */
+function asAmountInput(value: string): string {
+  const cents = dollarsToCents(value);
+  return cents === null ? value : centsToDollarsInput(cents);
+}
+
 onMounted(async () => {
   // The router guard already moved `#prefill=` out of the URL (stripPrefill) into session storage.
   const storage = sessionStore();
@@ -44,8 +50,8 @@ onMounted(async () => {
   pkg.value = prefill.package ?? 'standard';
   const amounts = prefill.oneShot !== undefined && prefill.monthly !== undefined;
   if (amounts) {
-    oneShot.value = prefill.oneShot ?? '';
-    monthly.value = prefill.monthly ?? '';
+    oneShot.value = asAmountInput(prefill.oneShot ?? '');
+    monthly.value = asAmountInput(prefill.monthly ?? '');
   }
   description.value = prefill.description ?? '';
 

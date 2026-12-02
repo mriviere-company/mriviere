@@ -70,7 +70,7 @@ describe('QuoteCreateView', () => {
 
     expect(value(w, 'package')).toBe('starter');
     expect(value(w, 'one-shot')).toBe('1549');
-    expect(value(w, 'monthly')).toBe('29.00');
+    expect(value(w, 'monthly')).toBe('29'); // affiché comme les prix des forfaits (virgule, sans ,00)
     expect(value(w, 'description')).toBe('Site STARTER de 2 pages : accueil, contact. Réservation en ligne.');
 
     await w.find('form').trigger('submit');
@@ -80,6 +80,27 @@ describe('QuoteCreateView', () => {
       package: 'starter', totalOneShot: 154900, totalMonthly: 2900,
       projectDescription: 'Site STARTER de 2 pages : accueil, contact. Réservation en ligne.',
     }));
+  });
+
+  it('shows prefilled decimal amounts with a comma', async () => {
+    const w = await mountView(fragment({ v: 1, company: 'A', package: 'starter', one_shot: '1549.50', monthly: '29.00' }));
+
+    expect(value(w, 'one-shot')).toBe('1549,50');
+    expect(value(w, 'monthly')).toBe('29');
+  });
+
+  it('uses the package prices even when the packages were loaded before the page opened', async () => {
+    window.history.replaceState(null, '', `/admin/quotes/new${fragment({ v: 1, company: 'A', package: 'starter' })}`);
+    get.mockResolvedValue({ data: { packages } });
+    setActivePinia(createPinia());
+    const { usePackagesStore } = await import('@/stores/packages');
+    await usePackagesStore().ensureLoaded();
+    const w = mount(QuoteCreateView);
+    await flushPromises();
+
+    expect(value(w, 'package')).toBe('starter');
+    expect(value(w, 'one-shot')).toBe('1199');
+    expect(value(w, 'monthly')).toBe('29');
   });
 
   it('uses the prefilled package prices when the amounts are missing', async () => {
