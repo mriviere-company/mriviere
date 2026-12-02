@@ -72,7 +72,14 @@ final class SpaController extends AbstractController
 </html>
 HTML;
 
-        return new Response($html);
+        $response = new Response($html);
+        // `no-transform` forbids proxies (Cloudflare) to rewrite the page: they
+        // would inject their Web Analytics beacon, a tracker loaded without the
+        // visitor's consent (Loi 25) that the CSP blocks anyway. `no-cache`
+        // stays explicit: the shell carries a CSRF token and the latest build.
+        $response->headers->set('Cache-Control', 'no-cache, no-transform');
+
+        return $response;
     }
 
     /**

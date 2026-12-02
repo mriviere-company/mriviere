@@ -112,7 +112,7 @@ Script de bootstrap rapide : `./start-local.sh` (crée la BD si nécessaire, jou
 ### Tests
 
 ```bash
-# PHPUnit (256 tests au 2026-12-01 : unitaires + intégration)
+# PHPUnit (258 tests au 2026-12-02 : unitaires + intégration)
 # Tests d'intégration utilisent dama/doctrine-test-bundle : chaque test est
 # wrappé dans une transaction rollback à la fin → écritures DB invisibles
 # entre tests. AdminWebTestCase fournit un client authentifié.
