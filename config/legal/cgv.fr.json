@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-10.1",
+  "version": "2026-12-10.2",
   "intro": "Applicables à toute commande passée auprès de Matthieu Rivière, travailleur autonome au Québec (Canada), via le site rivierematthieu.com.",
   "sections": [
     {
@@ -8,11 +8,11 @@
     },
     {
       "title": "2. Prix",
-      "body": "Les tarifs sont exprimés en dollars canadiens (CAD), TPS/TVQ non applicable (petit fournisseur). Le forfait comprend une création one-shot et un abonnement mensuel récurrent (hébergement, domaine, maintenance et modifications mineures). Les prix affichés sur le site sont des prix de départ ; le prix applicable est celui du devis accepté et signé par le client."
+      "body": "Les tarifs sont exprimés en dollars canadiens (CAD), TPS/TVQ non applicable (petit fournisseur). Le forfait comprend une création one-shot et un abonnement mensuel récurrent (hébergement, domaine, maintenance et jusqu'à 1 heure de modifications mineures par mois). Les prix affichés sur le site sont des prix de départ ; le prix applicable est celui du devis accepté et signé par le client."
     },
     {
       "title": "3. Paiement",
-      "body": "Après validation et signature du devis, l'acompte de 50 % de la création et la première mensualité sont payés ensemble en ligne, via Stripe. Les mensualités suivantes sont prélevées à la date anniversaire de ce paiement. Le solde de la création (50 %) est facturé à la livraison du site."
+      "body": "Après validation et signature du devis, l'acompte de 50 % de la création et la première mensualité sont payés ensemble en ligne, via Stripe. Les mensualités suivantes sont prélevées à la date anniversaire de ce paiement. Le solde de la création (50 %) est facturé à la livraison du site, payable par virement Interac (moyen privilégié) ou par carte via Stripe."
     },
     {
       "title": "4. Délais",
@@ -24,7 +24,7 @@
     },
     {
       "title": "6. Modifications",
-      "body": "Les modifications mineures (textes, photos, horaires) sont incluses dans l'abonnement. Les évolutions majeures (refonte graphique, nouvelle page entière, nouvelle fonctionnalité) font l'objet d'un devis additionnel."
+      "body": "Les modifications mineures (textes, photos, horaires) sont incluses dans l'abonnement, à raison d'une heure par mois. Au-delà, le temps est facturé 50 $ de l'heure, après accord du client sur le nombre d'heures. Les évolutions majeures (refonte graphique, nouvelle page entière, nouvelle fonctionnalité) font l'objet d'un devis additionnel."
     },
     {
       "title": "7. Propriété",

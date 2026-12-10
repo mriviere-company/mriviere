@@ -45,7 +45,7 @@ const ICON_STROKE = 1.5;
             <template #symfony><strong>Symfony 8</strong></template>
             <template #vue><strong>Vue 3</strong></template>
             <template #price><strong>{{ formatMoney(119900) }}</strong></template>
-            <template #monthly><strong>{{ formatMoney(2900) }}</strong></template>
+            <template #monthly><strong>{{ formatMoney(3900) }}</strong></template>
           </i18n-t>
         </p>
         <div class="hero__actions">

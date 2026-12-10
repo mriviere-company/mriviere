@@ -34,7 +34,7 @@ Date du snapshot : **2026-05-10** (entrées 2026-11-28 et 2026-11-29 ci-dessous)
 - **Domaine cible production** : `https://www.rivierematthieu.com` (à swap quand prêt)
 - **Showcase / site d'exemple** : `https://exemple.rivierematthieu.com` (lien dans le header)
 - **Public visé** : artisans, commerces et PME québécoises qui veulent un site sur-mesure
-- **Modèle commercial** : 3 forfaits (STARTER 1 199 $ + 29 $/mois, STANDARD 2 099 $ + 49 $/mois, PREMIUM 3 499 $ + 79 $/mois). Engagement 12 mois. Acompte 50 % payé en ligne via Stripe après validation et signature du devis. TPS/TVQ non applicable (petit fournisseur).
+- **Modèle commercial** : 3 forfaits (STARTER 1 199 $ + 39 $/mois, STANDARD 2 099 $ + 49 $/mois, PREMIUM 3 499 $ + 79 $/mois). Engagement 12 mois. Acompte 50 % payé en ligne via Stripe après validation et signature du devis. TPS/TVQ non applicable (petit fournisseur).
 
 ---
 
@@ -305,7 +305,7 @@ Compte Stripe **Canada**, devise **CAD**. 3 Prices récurrents pré-créés (dé
 
 | Forfait | Variable env | Montant |
 |---|---|---|
-| STARTER | `STRIPE_PRICE_STARTER` | 29 $/mois |
+| STARTER | `STRIPE_PRICE_STARTER` | 39 $/mois |
 | STANDARD | `STRIPE_PRICE_STANDARD` | 49 $/mois |
 | PREMIUM | `STRIPE_PRICE_PREMIUM` | 79 $/mois |
 

@@ -54,7 +54,7 @@
     "pricingEyebrow": "Forfaits",
     "pricingTitle1": "Trois forfaits,",
     "pricingTitle2": "un prix confirmé au devis",
-    "pricingLead": "Hébergement, nom de domaine, certificat SSL et maintenance inclus dans l'abonnement.",
+    "pricingLead": "Hébergement, nom de domaine, certificat SSL et 1 h de maintenance par mois inclus dans l'abonnement.",
     "pricingCompare": "Comparer en détail",
     "pricingChoose": "Choisir {name}",
     "pricingMonthlyShort": "/mois",
@@ -92,7 +92,7 @@
   "pricing": {
     "title1": "Trois forfaits,",
     "title2": "un prix confirmé au devis",
-    "lead": "Les prix affichés sont des prix de départ. Le montant final dépend de votre projet : il est fixé dans le devis, que vous validez avant tout paiement. L'abonnement mensuel couvre l'hébergement, le domaine et la maintenance ; les évolutions majeures (refonte, nouvelle page entière) font l'objet d'un devis séparé.",
+    "lead": "Les prix affichés sont des prix de départ. Le montant final dépend de votre projet : il est fixé dans le devis, que vous validez avant tout paiement. L'abonnement mensuel couvre l'hébergement, le domaine et 1 heure de maintenance par mois (50 $ de l'heure au-delà) ; les évolutions majeures (refonte, nouvelle page entière) font l'objet d'un devis séparé.",
     "from": "À partir de",
     "pagesIncluded": "{n} pages incluses",
     "create": "création",
@@ -104,13 +104,13 @@
     "faq1Q": "Pourquoi un engagement de 12 mois ?",
     "faq1A": "L'abonnement couvre l'hébergement, le domaine et la maintenance — des coûts mutualisés sur l'année. Au-delà de la première année, vous pouvez résilier avec 1 mois de préavis.",
     "faq2Q": "Que comprend la maintenance ?",
-    "faq2A": "Sauvegardes automatiques, mises à jour de sécurité, monitoring uptime et modifications mineures de contenu (textes, photos, horaires).",
+    "faq2A": "Sauvegardes automatiques, mises à jour de sécurité, monitoring uptime et jusqu'à 1 heure par mois de modifications mineures (textes, photos, horaires). Au-delà, 50 $ de l'heure, après votre accord.",
     "faq3Q": "Suis-je propriétaire de mon site ?",
     "faq3A": "Oui — domaine, contenus et site sont à vous. Si vous résiliez, je vous remets le code source et vous accompagne sur la migration.",
     "faq4Q": "Et si j'ai besoin de plus que 8 pages ?",
     "faq4A": "Les pages additionnelles sont facturables à l'unité (entre 80 $ et 150 $ selon la complexité), incluses ensuite dans l'abonnement.",
     "faq5Q": "Comment ça se passe pour le paiement ?",
-    "faq5A": "Aucun paiement à l'envoi de la demande. Une fois votre devis validé et signé, vous réglez en ligne (Stripe) l'acompte de 50 % de la création et le premier mois ensemble. Les mensualités suivantes sont prélevées à la date anniversaire de ce paiement, et le solde de la création est facturé à la livraison."
+    "faq5A": "Aucun paiement à l'envoi de la demande. Une fois votre devis validé et signé, vous réglez en ligne (Stripe) l'acompte de 50 % de la création et le premier mois ensemble. Les mensualités suivantes sont prélevées à la date anniversaire de ce paiement, et le solde de la création est facturé à la livraison, à régler par virement Interac (de préférence) ou par carte."
   },
   "package": {
     "eyebrow": "Forfait",
@@ -229,7 +229,7 @@
     "deposit": "Acompte 50 % de la création",
     "firstMonth": "Premier mois d'abonnement",
     "dueNow": "À régler en ligne après signature",
-    "balance": "Solde de la création, à la livraison",
+    "balance": "Solde de la création, à la livraison (Interac ou carte)",
     "taxNotice": "TPS/TVQ non applicable — petit fournisseur.",
     "adminMessage": "Message de Matthieu",
     "expiresOn": "Ce lien est valable jusqu'au {date}.",

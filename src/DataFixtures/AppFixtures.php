@@ -68,7 +68,7 @@ final class AppFixtures extends Fixture
     {
         $starter = new Package(PackageSlug::Starter, 'Starter');
         $starter->setOneShotPriceCents(119900)
-            ->setMonthlyPriceCents(2900)
+            ->setMonthlyPriceCents(3900)
             ->setMaxPages(3)
             ->setSortOrder(1)
             ->setHighlighted(false)

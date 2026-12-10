@@ -38,7 +38,7 @@ Le compte Stripe doit être configuré pour le **Canada** (`Account country: Can
 
 | Produit | Price | Devise | Type | Variable env |
 |---|---|---|---|---|
-| **mriviere — Forfait STARTER** | 29,00 | CAD | Recurring monthly | `STRIPE_PRICE_STARTER` |
+| **mriviere — Forfait STARTER** | 39,00 | CAD | Recurring monthly | `STRIPE_PRICE_STARTER` |
 | **mriviere — Forfait STANDARD** | 49,00 | CAD | Recurring monthly | `STRIPE_PRICE_STANDARD` |
 | **mriviere — Forfait PREMIUM** | 79,00 | CAD | Recurring monthly | `STRIPE_PRICE_PREMIUM` |
 
@@ -55,7 +55,7 @@ Paramètres exacts pour chaque Price :
 
 Pour qu'un Price ID soit pris en compte par les forfaits existants, il faut soit recharger les fixtures (`./start-local.sh --reset-db` en local), soit faire un `UPDATE packages SET stripe_monthly_price_id = '...' WHERE slug = 'starter'`.
 
-> ⚠ **Chaque `Price` Stripe de forfait doit être en CAD et égal à `Package.monthlyPriceCents`** (29 / 49 / 79 $). Le `Price` est utilisé tel quel quand le mensuel du devis est le mensuel standard du forfait : s'il diffère du montant en base, Stripe facture un autre montant que celui affiché et signé par le client. Vérifier après toute modification de prix.
+> ⚠ **Chaque `Price` Stripe de forfait doit être en CAD et égal à `Package.monthlyPriceCents`** (39 / 49 / 79 $). Le `Price` est utilisé tel quel quand le mensuel du devis est le mensuel standard du forfait : s'il diffère du montant en base, Stripe facture un autre montant que celui affiché et signé par le client. Vérifier après toute modification de prix.
 
 ### 2.3 Acomptes : pas de Price à créer
 

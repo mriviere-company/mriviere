@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-10.1",
+  "version": "2026-12-10.2",
   "intro": "Applicable to any order placed with Matthieu Rivière, freelance in Québec (Canada), through the website rivierematthieu.com.",
   "sections": [
     {
@@ -8,11 +8,11 @@
     },
     {
       "title": "2. Pricing",
-      "body": "Prices are in Canadian dollars (CAD), GST/QST not applicable (small supplier). The plan covers a one-time build and a recurring monthly subscription (hosting, domain, maintenance and minor changes). Prices shown on the website are starting prices; the applicable price is the one in the quote accepted and signed by the client."
+      "body": "Prices are in Canadian dollars (CAD), GST/QST not applicable (small supplier). The plan covers a one-time build and a recurring monthly subscription (hosting, domain, maintenance and up to 1 hour of minor changes a month). Prices shown on the website are starting prices; the applicable price is the one in the quote accepted and signed by the client."
     },
     {
       "title": "3. Payment",
-      "body": "Once the quote has been validated and signed, the 50% deposit on the build and the first monthly payment are paid together online, via Stripe. Following monthly payments are charged on the anniversary date of that payment. The balance of the build (50%) is invoiced on delivery."
+      "body": "Once the quote has been validated and signed, the 50% deposit on the build and the first monthly payment are paid together online, via Stripe. Following monthly payments are charged on the anniversary date of that payment. The balance of the build (50%) is invoiced on delivery, payable by Interac e-Transfer (preferred) or by card via Stripe."
     },
     {
       "title": "4. Timeline",
@@ -24,7 +24,7 @@
     },
     {
       "title": "6. Changes",
-      "body": "Minor changes (text, photos, hours) are included in the subscription. Major evolutions (full redesign, brand-new page, new feature) require a separate quote."
+      "body": "Minor changes (text, photos, hours) are included in the subscription, up to 1 hour a month. Beyond that, time is billed at $50 an hour, once the client has agreed to the number of hours. Major evolutions (full redesign, brand-new page, new feature) require a separate quote."
     },
     {
       "title": "7. Ownership",
