@@ -54,7 +54,7 @@
     "pricingEyebrow": "Plans",
     "pricingTitle1": "Three plans,",
     "pricingTitle2": "a price confirmed in your quote",
-    "pricingLead": "Hosting, domain name, SSL certificate and maintenance included in the monthly subscription.",
+    "pricingLead": "Hosting, domain name, SSL certificate and 1 hour of maintenance a month included in the monthly subscription.",
     "pricingCompare": "Compare in detail",
     "pricingChoose": "Choose {name}",
     "pricingMonthlyShort": "/month",
@@ -92,7 +92,7 @@
   "pricing": {
     "title1": "Three plans,",
     "title2": "a price confirmed in your quote",
-    "lead": "Prices shown are starting prices. The final amount depends on your project: it is set in your quote, which you approve before any payment. The monthly subscription covers hosting, domain and maintenance; major changes (full redesign, brand new page) get a separate quote.",
+    "lead": "Prices shown are starting prices. The final amount depends on your project: it is set in your quote, which you approve before any payment. The monthly subscription covers hosting, domain and 1 hour of maintenance a month ($75 an hour beyond that); major changes (full redesign, brand new page) get a separate quote.",
     "from": "From",
     "pagesIncluded": "{n} pages included",
     "create": "build",
@@ -104,13 +104,13 @@
     "faq1Q": "Why a 12-month commitment?",
     "faq1A": "The subscription covers hosting, domain and maintenance — costs spread over the year. After the first year, you can cancel any time with 1 month's notice.",
     "faq2Q": "What does maintenance include?",
-    "faq2A": "Automatic backups, security updates, uptime monitoring and minor content changes (text, photos, hours).",
+    "faq2A": "Automatic backups, security updates, uptime monitoring and up to 1 hour a month of minor content changes (text, photos, hours). Beyond that, $75 an hour, with your approval first.",
     "faq3Q": "Do I own my website?",
     "faq3A": "Yes — domain, content and site are yours. If you cancel, I hand over the source code and help you migrate.",
     "faq4Q": "What if I need more than 8 pages?",
     "faq4A": "Additional pages are billed individually ($80 to $150 CAD depending on complexity), then included in the subscription.",
     "faq5Q": "How does payment work?",
-    "faq5A": "Nothing to pay when you send the request. Once your quote is validated and signed, you pay online (Stripe) the 50% deposit on the build together with the first month. Following monthly payments are charged on the anniversary date of that payment, and the balance of the build is invoiced at delivery."
+    "faq5A": "Nothing to pay when you send the request. Once your quote is validated and signed, you pay online (Stripe) the 50% deposit on the build together with the first month. Following monthly payments are charged on the anniversary date of that payment, and the balance of the build is invoiced at delivery, payable by Interac e-Transfer (preferred) or by card."
   },
   "package": {
     "eyebrow": "Plan",
@@ -229,7 +229,7 @@
     "deposit": "50% deposit on the build",
     "firstMonth": "First month of subscription",
     "dueNow": "Due online after signing",
-    "balance": "Build balance, due on delivery",
+    "balance": "Build balance, due on delivery (Interac or card)",
     "taxNotice": "GST/QST not applicable — small supplier.",
     "adminMessage": "Message from Matthieu",
     "expiresOn": "This link is valid until {date}.",
