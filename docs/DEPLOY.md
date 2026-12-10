@@ -113,6 +113,7 @@ Récupérer les infos SFTP dans hPanel → **Fichiers → FTP**.
 - `var/log/*` ❌ (vide il sera recréé)
 - `var/sessions/` ❌
 - `var/signed-quotes/` ❌ (archive des devis signés **du serveur** — ne jamais l'écraser ni la supprimer, cf. §6)
+- `public/uploads/` ❌ (photos téléversées depuis l'admin : elles n'existent que sur le serveur, `deploy.sh` ne les envoie ni ne les supprime)
 - `.git/` ❌
 - `tests/` ❌ (pas en prod)
 
@@ -391,7 +392,7 @@ mysqldump -u uXXX_app -p uXXX_mriviere > backup_$(date +%F).sql
 
 **La table `email_recipients` est la liste d'exclusion LCAP** (adresses désabonnées) : elle vit dans la base, donc dans ses sauvegardes, et ne doit jamais être vidée (`app:quotes:delete` n'y touche pas).
 
-**À sauvegarder impérativement** : la base de données **et** le dossier des devis signés (celui de `SIGNED_QUOTES_DIR`, ex. `~/signed-quotes`, ou `var/signed-quotes/` par défaut). Les PDF signés n'existent que sur le serveur (jamais dans git, jamais synchronisés par `deploy.sh`) ; la base ne stocke que leur chemin et leur empreinte SHA-256. Copie manuelle possible :
+**À sauvegarder impérativement** : la base de données **et** le dossier des devis signés (celui de `SIGNED_QUOTES_DIR`, ex. `~/signed-quotes`, ou `var/signed-quotes/` par défaut). Les PDF signés n'existent que sur le serveur (jamais dans git, jamais synchronisés par `deploy.sh`) ; la base ne stocke que leur chemin et leur empreinte SHA-256. Idem pour `public/uploads/` (photo de profil téléversée depuis l'admin), moins critique : on peut la téléverser à nouveau. Copie manuelle possible :
 ```bash
 tar czf signed-quotes_$(date +%F).tar.gz -C ~ signed-quotes        # ou : -C var signed-quotes (dossier par défaut)
 ```
