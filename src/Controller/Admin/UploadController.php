@@ -49,7 +49,9 @@ final class UploadController extends AbstractController
             return $this->json(['error' => 'Aucun fichier reçu (champ `file`).'], 400);
         }
 
-        if ($file->getSize() > self::MAX_BYTES) {
+        // Read before move(): afterwards the object still points at the deleted temp file.
+        $size = $file->getSize();
+        if ($size > self::MAX_BYTES) {
             return $this->json(['error' => sprintf('Fichier trop gros (max %d MB).', self::MAX_BYTES / 1024 / 1024)], 413);
         }
 
@@ -80,7 +82,7 @@ final class UploadController extends AbstractController
             'url' => $publicPath,
             'absoluteUrl' => rtrim($this->publicBaseUrl, '/') . $publicPath,
             'mime' => $mime,
-            'size' => $file->getSize() ?: filesize($targetDir . '/' . $filename) ?: null,
+            'size' => $size,
         ], 201);
     }
 }

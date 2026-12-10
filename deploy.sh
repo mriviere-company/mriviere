@@ -128,6 +128,7 @@ RSYNC_FLAGS=(
   --exclude='/var/sessions/'      # sessions PHP : jamais envoyées ni effacées (garde les connexions admin)
   --exclude='/var/signed-quotes/'  # signed quote PDFs (legal archive) — never sync, never delete
   --exclude='/var/test.db'
+  --exclude='/public/uploads/'    # photos uploaded from the admin: live only on the server, never deleted by --delete
   --exclude='/.env.local'
   --exclude='/.env.*.local'
 
