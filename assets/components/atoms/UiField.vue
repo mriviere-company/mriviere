@@ -4,7 +4,7 @@ import { computed, useId } from 'vue';
 const props = withDefaults(defineProps<{
   modelValue: string;
   label: string;
-  type?: 'text' | 'email' | 'tel' | 'url' | 'textarea';
+  type?: 'text' | 'email' | 'tel' | 'url' | 'password' | 'textarea';
   placeholder?: string;
   required?: boolean;
   error?: string;
