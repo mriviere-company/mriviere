@@ -38,7 +38,7 @@ async function submit() {
       <h1 class="admin-login__title">Back-office</h1>
       <p class="text-muted">Connexion administrateur.</p>
       <UiField v-model="email" label="Email" type="email" required autocomplete="username" />
-      <UiField v-model="password" label="Mot de passe" type="text" required autocomplete="current-password" />
+      <UiField v-model="password" label="Mot de passe" type="password" required autocomplete="current-password" />
       <p v-if="error" class="admin-login__error">{{ error }}</p>
       <UiButton type="submit" variant="glow" :loading="submitting">
         Se connecter
