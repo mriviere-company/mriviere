@@ -152,8 +152,8 @@ describe('QuoteDetailView phone quotes and unsubscribed addresses', () => {
   it('flags a phone quote and an unsubscribed address', async () => {
     const w = await setup(detail({ origin: 'phone', clientUnsubscribedAt: '2026-12-01T10:00:00+00:00' }));
 
-    expect(w.text()).toContain('téléphone');
-    expect(w.text()).toContain('désabonné');
+    expect(w.text()).toContain('Téléphone');
+    expect(w.text()).toContain('Désabonné le');
   });
 
   it('says the email did not go out when the creation page reports it', async () => {

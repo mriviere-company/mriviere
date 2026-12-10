@@ -56,9 +56,12 @@
   --fs-2xl: 2.5rem;
   --fs-3xl: 3.75rem;
   --fs-4xl: 5.5rem;
-  // Height-aware : le titre rétrécit aussi sur les écrans courts (laptop 720p,
-  // fenêtre avec dock/barre d'onglets) pour que tout le hero tienne en 100dvh.
+  // Titres de page (.heading-display) : rétrécit aussi sur les écrans courts.
   --fs-display: clamp(2.5rem, min(8vw, 12vh), 6.5rem);
+  // Titre du héros de l'accueil : texte plus long (deux lignes d'environ
+  // 30 caractères), donc plus petit que --fs-display pour que chaque ligne
+  // tienne sur une ligne en desktop et que le héros tienne en 1280×720.
+  --fs-hero: clamp(2.25rem, min(5vw, 9vh), 4.5rem);
 
   --lh-tight: 1.05;
   --lh-snug: 1.25;
@@ -91,6 +94,12 @@
   --transition-fast: 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-slow: 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  // Distance de la seule entrée animée du site (héros de l'accueil).
+  --motion-rise: 8px;
+
+  // Hauteur de l'en-tête sticky (SiteHeader) : sert au menu mobile et au
+  // scroll-padding des ancres.
+  --header-height: 4.25rem;
 
   --container-max: 1280px;
   --container-narrow: 880px;

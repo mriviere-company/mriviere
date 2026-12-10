@@ -27,38 +27,26 @@ withDefaults(defineProps<{
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  transition: border-color var(--transition-base), transform var(--transition-base),
-    box-shadow var(--transition-base);
+  transition: border-color var(--transition-base);
 
   &--p-sm { padding: var(--space-4); }
   &--p-md { padding: var(--space-5); }
   &--p-lg { padding: var(--space-6); }
 
+  // Survol : seule la couleur du bord change, pas de soulèvement ni d'ombre.
   &--hoverable {
     cursor: pointer;
 
     &:hover {
       border-color: var(--color-text);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-md);
     }
   }
 
+  // Mise en avant : bord d'accent (doublé par un anneau de 1 px), même
+  // surface que les autres cartes.
   &--highlighted {
     border-color: var(--color-accent);
     box-shadow: 0 0 0 1px var(--color-accent);
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(
-        circle at top right,
-        var(--color-accent-soft),
-        transparent 60%
-      );
-      pointer-events: none;
-    }
   }
 }
 </style>

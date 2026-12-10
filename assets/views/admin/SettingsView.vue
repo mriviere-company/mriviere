@@ -152,8 +152,7 @@ function clearPhoto() {
     color: var(--color-success);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
   }
 
   &__photo {

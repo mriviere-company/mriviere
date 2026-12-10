@@ -49,7 +49,7 @@ final class MailerServiceTest extends TestCase
 
     private function quote(string $locale = 'fr'): Quote
     {
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
         $quote = new Quote($package, 'Foo Bar', 'foo@example.com', '0612345678', 'Brief de projet.');
         $quote->setLocale($locale);
@@ -239,7 +239,7 @@ final class MailerServiceTest extends TestCase
         self::assertSame($expected, $this->sent[0]->getContext()['adminUrl']);
         self::assertSame($expected, $this->sent[1]->getContext()['adminUrl']);
         self::assertCount(1, $this->sent[1]->getAttachments());
-        self::assertSame('Devis signé — STANDARD — Foo Bar', $this->sent[1]->getSubject());
+        self::assertSame('Devis signé — Standard — Foo Bar', $this->sent[1]->getSubject());
     }
 
     public function testUnexpectedPaymentAlertGoesToAdmin(): void

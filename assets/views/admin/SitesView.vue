@@ -5,6 +5,7 @@ import { Plus, Activity, AlertTriangle, CircleCheck, ExternalLink, Server } from
 import UiButton from '@/components/atoms/UiButton.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { apiClient, call } from '@/api/client';
+import { healthStatusLabel } from '@/utils/adminStatusLabels';
 
 interface SiteDto {
   id: number;
@@ -55,18 +56,6 @@ function statusVariant(status: string | null): 'success' | 'warn' | 'danger' | '
   return 'danger';
 }
 
-function statusLabel(status: string | null): string {
-  if (status === null) return 'Jamais vérifié';
-  return ({
-    ok: 'En ligne',
-    unreachable: 'Injoignable',
-    unauthorized: 'Token rejeté',
-    forbidden: 'Scope manquant',
-    opt_in_off: 'Opt-in désactivé',
-    http_error: 'Erreur HTTP',
-    invalid_body: 'Réponse invalide',
-  } as Record<string, string>)[status] ?? status;
-}
 
 const fingerprintShort = computed(() =>
   centralFingerprint.value
@@ -123,7 +112,7 @@ async function copyFingerprint() {
             <UiTag :variant="statusVariant(site.lastHealthStatus)">
               <CircleCheck v-if="site.lastHealthStatus === 'ok'" :size="12" />
               <AlertTriangle v-else-if="site.lastHealthStatus" :size="12" />
-              {{ statusLabel(site.lastHealthStatus) }}
+              {{ healthStatusLabel(site.lastHealthStatus) }}
             </UiTag>
           </header>
 
@@ -210,8 +199,7 @@ async function copyFingerprint() {
     span {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
     }
   }
@@ -246,11 +234,10 @@ async function copyFingerprint() {
     border-radius: var(--radius-md);
     background: var(--color-bg-elev);
     color: var(--color-text);
-    transition: border-color var(--transition-base), transform var(--transition-base);
+    transition: border-color var(--transition-base);
 
     &:hover {
       border-color: var(--color-accent);
-      transform: translateY(-2px);
     }
   }
 
@@ -286,8 +273,7 @@ async function copyFingerprint() {
     dt {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
       margin-bottom: 2px;
     }
@@ -316,8 +302,7 @@ async function copyFingerprint() {
     gap: var(--space-3);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
   }
 
   &__check,

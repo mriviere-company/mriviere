@@ -33,8 +33,8 @@
   },
   "home": {
     "eyebrow": "Web development studio · Québec, Canada",
-    "title1": "Your business deserves",
-    "title2": "a one-of-a-kind site.",
+    "title1": "Hand-coded websites",
+    "title2": "for Québec businesses",
     "lead": "Showcase websites built in {symfony} and {vue}, hosted, maintained, and truly custom-made. Starting at {price} + {monthly}/month — 12-month commitment.",
     "ctaPricing": "View pricing",
     "ctaTalk": "Discuss a project",

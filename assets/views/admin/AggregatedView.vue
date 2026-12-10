@@ -4,6 +4,7 @@ import { Activity, Globe, TrendingUp } from 'lucide-vue-next';
 import UiSparkline from '@/components/molecules/UiSparkline.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { apiClient, call } from '@/api/client';
+import { healthStatusLabel } from '@/utils/adminStatusLabels';
 
 interface AggregatedDto {
   totals: {
@@ -100,10 +101,10 @@ const topPathEntries = computed(() => Object.entries(data.value?.topPaths ?? {})
                 <small>{{ row.domain }}</small>
               </td>
               <td>
-                <UiTag v-if="row.lastHealthStatus === 'ok'" variant="success">ok</UiTag>
-                <UiTag v-else-if="row.lastHealthStatus" variant="danger">{{ row.lastHealthStatus }}</UiTag>
-                <UiTag v-else>jamais vérifié</UiTag>
-                <UiTag v-if="!row.enabled" variant="warn">désactivé</UiTag>
+                <UiTag v-if="row.lastHealthStatus === 'ok'" variant="success">{{ healthStatusLabel('ok') }}</UiTag>
+                <UiTag v-else-if="row.lastHealthStatus" variant="danger">{{ healthStatusLabel(row.lastHealthStatus) }}</UiTag>
+                <UiTag v-else>{{ healthStatusLabel(null) }}</UiTag>
+                <UiTag v-if="!row.enabled" variant="warn">Désactivé</UiTag>
               </td>
               <td class="aggregated__num">{{ row.pageViews30d.toLocaleString('fr-CA') }}</td>
               <td class="aggregated__num">{{ row.uniqueVisitors30d.toLocaleString('fr-CA') }}</td>
@@ -146,8 +147,7 @@ const topPathEntries = computed(() => Object.entries(data.value?.topPaths ?? {})
     gap: var(--space-1);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
   }
 
@@ -167,8 +167,7 @@ const topPathEntries = computed(() => Object.entries(data.value?.topPaths ?? {})
     font-style: normal;
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
   }
 
@@ -227,8 +226,7 @@ const topPathEntries = computed(() => Object.entries(data.value?.topPaths ?? {})
     th {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
     }
 

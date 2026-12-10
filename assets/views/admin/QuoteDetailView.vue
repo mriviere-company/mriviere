@@ -164,8 +164,8 @@ function fmtDate(iso: string) {
       <header>
         <h1 class="heading-section">Devis {{ detail.id.slice(0, 8) }}</h1>
         <UiTag>{{ STATUS_LABELS[detail.status] }}</UiTag>
-        <UiTag v-if="detail.origin === 'phone'">téléphone</UiTag>
-        <UiTag v-if="detail.clientUnsubscribedAt" variant="danger">désabonné le {{ fmtDate(detail.clientUnsubscribedAt) }}</UiTag>
+        <UiTag v-if="detail.origin === 'phone'">Téléphone</UiTag>
+        <UiTag v-if="detail.clientUnsubscribedAt" variant="danger">Désabonné le {{ fmtDate(detail.clientUnsubscribedAt) }}</UiTag>
       </header>
 
       <UiCard padding="md">
@@ -188,7 +188,7 @@ function fmtDate(iso: string) {
           <p v-if="detail.acceptedAt" class="text-muted">Accepté le {{ fmtDate(detail.acceptedAt) }}</p>
           <p v-if="detail.paymentLinkExpiresAt" class="text-muted">
             Lien valide jusqu'au {{ fmtDate(detail.paymentLinkExpiresAt) }}
-            <UiTag v-if="detail.paymentLinkExpired" variant="danger">lien expiré</UiTag>
+            <UiTag v-if="detail.paymentLinkExpired" variant="danger">Lien expiré</UiTag>
           </p>
         </template>
         <p v-if="detail.adminMessage" class="text-muted">Message envoyé : {{ detail.adminMessage }}</p>
@@ -237,8 +237,8 @@ function fmtDate(iso: string) {
           <li v-for="s in detail.signatures" :key="s.id">
             <strong>{{ s.signerName }}</strong>
             <span class="text-muted"> — {{ fmtDate(s.signedAt) }} · IP {{ s.ip ?? '—' }}</span>
-            <UiTag v-if="s.current" variant="success">en vigueur</UiTag>
-            <UiTag v-else-if="s.invalidatedAt" variant="warn">annulée le {{ fmtDate(s.invalidatedAt) }}</UiTag>
+            <UiTag v-if="s.current" variant="success">En vigueur</UiTag>
+            <UiTag v-else-if="s.invalidatedAt" variant="warn">Annulée le {{ fmtDate(s.invalidatedAt) }}</UiTag>
             <a v-if="s.hasPdf" :href="`/api/admin/quotes/${detail.id}/signatures/${s.id}/pdf`">Télécharger le PDF signé</a>
           </li>
         </ul>
@@ -274,8 +274,7 @@ function fmtDate(iso: string) {
   h2 {
     font-size: var(--fs-sm);
     font-family: var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
     margin-bottom: var(--space-2);
   }

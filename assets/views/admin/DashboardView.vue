@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import { TrendingUp, Mail, FileText, CreditCard, Phone, ArrowRight } from 'lucide-vue-next';
 import UiCard from '@/components/molecules/UiCard.vue';
 import { apiClient, call } from '@/api/client';
+import { quoteStatusLabel } from '@/utils/adminStatusLabels';
 
 interface DashboardStats {
   pendingQuotes: number;
@@ -146,7 +147,7 @@ function formatSlot(iso: string): string {
           <ul v-if="recentQuotes.length > 0">
             <li v-for="q in recentQuotes" :key="q.id">
               <RouterLink :to="`/admin/quotes/${q.id}`" class="dashboard__panel-name">{{ q.clientName }}</RouterLink>
-              <span class="dashboard__panel-meta">{{ q.package }} · {{ q.status }}</span>
+              <span class="dashboard__panel-meta">{{ q.package }} · {{ quoteStatusLabel(q.status) }}</span>
               <span class="dashboard__panel-date">{{ formatDate(q.createdAt) }}</span>
             </li>
           </ul>
@@ -228,8 +229,7 @@ function formatSlot(iso: string): string {
         gap: var(--space-2);
         font-size: var(--fs-sm);
         font-family: var(--font-mono);
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.02em;
         color: var(--color-text-muted);
         font-weight: 500;
       }
@@ -240,8 +240,7 @@ function formatSlot(iso: string): string {
         gap: 4px;
         font-family: var(--font-mono);
         font-size: var(--fs-xs);
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.02em;
         color: var(--color-accent);
 
         &:hover {

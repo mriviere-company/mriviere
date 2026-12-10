@@ -66,7 +66,7 @@ final class AppFixtures extends Fixture
     /** @return list<Package> */
     private function createPackages(): array
     {
-        $starter = new Package(PackageSlug::Starter, 'STARTER');
+        $starter = new Package(PackageSlug::Starter, 'Starter');
         $starter->setOneShotPriceCents(119900)
             ->setMonthlyPriceCents(2900)
             ->setMaxPages(3)
@@ -84,7 +84,7 @@ final class AppFixtures extends Fixture
                 ['label' => 'Rapport mensuel de visites', 'included' => false],
             ]);
 
-        $standard = new Package(PackageSlug::Standard, 'STANDARD');
+        $standard = new Package(PackageSlug::Standard, 'Standard');
         $standard->setOneShotPriceCents(209900)
             ->setMonthlyPriceCents(4900)
             ->setMaxPages(5)
@@ -102,7 +102,7 @@ final class AppFixtures extends Fixture
                 ['label' => 'Rapport mensuel de visites', 'included' => false],
             ]);
 
-        $premium = new Package(PackageSlug::Premium, 'PREMIUM');
+        $premium = new Package(PackageSlug::Premium, 'Premium');
         $premium->setOneShotPriceCents(349900)
             ->setMonthlyPriceCents(7900)
             ->setMaxPages(8)

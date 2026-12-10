@@ -22,8 +22,7 @@ withDefaults(defineProps<{
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   background: var(--color-bg-soft);
   color: var(--color-text-soft);
   border: 1px solid var(--color-border);

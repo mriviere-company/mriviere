@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, nextTick, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { ArrowRight, PenLine, Layers, Zap, Lock, Mail, Phone, FileText } from 'lucide-vue-next';
@@ -10,7 +10,6 @@ import { usePackagesStore } from '@/stores/packages';
 import { storeToRefs } from 'pinia';
 import { formatMoney } from '@/i18n';
 import { localePath } from '@/router';
-import { useFullpageScroll } from '@/composables/useFullpageScroll';
 
 const { t } = useI18n();
 const packagesStore = usePackagesStore();
@@ -18,64 +17,7 @@ const { items: packages } = storeToRefs(packagesStore);
 
 const callbackOpen = ref(false);
 
-useFullpageScroll();
-
-const STAGGER_MS = 110;
-const REVEAL_TARGETS_SELECTOR = [
-  '.hero__inner > *',
-  '.container > *:not(.features__grid):not(.pricing-preview__grid)',
-  '.container > .container--narrow > *',
-  '.features__grid > *',
-  '.pricing-preview__grid > *',
-].join(', ');
-
-let observer: IntersectionObserver | null = null;
-
-function applyStaggerDelays(section: Element): void {
-  const items = section.querySelectorAll<HTMLElement>(REVEAL_TARGETS_SELECTOR);
-  items.forEach((el, idx) => {
-    el.style.setProperty('--reveal-delay', `${idx * STAGGER_MS}ms`);
-  });
-}
-
-function setupRevealObserver(): void {
-  if (typeof IntersectionObserver === 'undefined') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    document.querySelectorAll('.home > section').forEach((s) => s.setAttribute('data-revealed', ''));
-    return;
-  }
-
-  const sections = document.querySelectorAll('.home > section');
-  sections.forEach(applyStaggerDelays);
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
-          entry.target.setAttribute('data-revealed', '');
-          observer?.unobserve(entry.target);
-        }
-      }
-    },
-    { threshold: [0, 0.2, 0.5], rootMargin: '0px 0px -10% 0px' },
-  );
-
-  sections.forEach((section) => observer!.observe(section));
-}
-
-onMounted(async () => {
-  await packagesStore.ensureLoaded();
-  // Wait for the DOM (including the dynamically rendered package cards) to be
-  // committed before observing — otherwise the cards are missing from the
-  // initial query and never get a stagger delay.
-  await nextTick();
-  setupRevealObserver();
-});
-
-onBeforeUnmount(() => {
-  observer?.disconnect();
-  observer = null;
-});
+onMounted(() => packagesStore.ensureLoaded());
 
 const features = [
   { icon: Layers, titleKey: 'home.feature1Title', textKey: 'home.feature1Text' },
@@ -87,11 +29,6 @@ const features = [
 // Une seule taille et un seul trait pour toutes les icônes de la page.
 const ICON_SIZE = 18;
 const ICON_STROKE = 1.5;
-
-// Les noms viennent de la base en capitales (« STARTER ») : affichage en casse de titre.
-function displayName(name: string): string {
-  return name.toLowerCase().replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
-}
 </script>
 
 <template>
@@ -170,7 +107,7 @@ function displayName(name: string): string {
             class="pricing-preview__card"
           >
             <div class="pricing-preview__name">
-              <span>{{ displayName(pkg.name) }}</span>
+              <span>{{ pkg.name }}</span>
               <span v-if="pkg.highlighted" class="pricing-preview__recommended">{{ t('pricing.recommended') }}</span>
             </div>
             <div class="pricing-preview__price">
@@ -187,7 +124,7 @@ function displayName(name: string): string {
               </li>
             </ul>
             <UiButton :variant="pkg.highlighted ? 'glow' : 'outline'" :to="`${localePath('quote')}?pkg=${pkg.slug}`">
-              {{ t('home.pricingChoose', { name: displayName(pkg.name) }) }}
+              {{ t('home.pricingChoose', { name: pkg.name }) }}
             </UiButton>
           </UiCard>
         </div>
@@ -254,20 +191,45 @@ h3 {
   font-weight: 500;
 }
 
+// Rythme vertical de l'accueil : chaque section prend la hauteur de son
+// contenu, avec le même padding partout.
+.home > .section {
+  padding-block: var(--space-8);
+
+  @media (min-width: 768px) {
+    padding-block: var(--space-9);
+  }
+}
+
+// Le pied de page a déjà sa marge haute (--space-10) : pas de padding bas en plus.
+.home > .section.cta-block {
+  padding-bottom: 0;
+}
+
+// L'en-tête est sticky, donc dans le flux : le héros commence déjà sous
+// --header-height, son padding haut n'a pas à le compenser.
 .hero {
-  position: relative;
-  padding-block: var(--space-9) var(--space-10);
+  padding-block: var(--space-7) var(--space-8);
+
+  @media (min-width: 768px) {
+    padding-block: var(--space-8) var(--space-9);
+  }
 
   &__inner {
-    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-5);
-    max-width: 980px;
+
+    // Seule entrée de la page : fondu + montée de quelques pixels.
+    @media (prefers-reduced-motion: no-preference) {
+      animation: hero-enter var(--transition-slow) both;
+    }
   }
 
   &__title {
+    font-size: var(--fs-hero);
+    text-wrap: balance;
     margin-block: var(--space-3) var(--space-2);
   }
 
@@ -306,7 +268,25 @@ h3 {
   }
 
   &__sep {
+    display: none;
     color: var(--color-border-strong);
+
+    // Sur mobile, les infos passent à la ligne : un séparateur y resterait seul en fin de ligne.
+    @media (min-width: 768px) {
+      display: inline;
+    }
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-rise));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -339,7 +319,6 @@ h3 {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    min-height: 220px;
   }
 
   &__icon {
@@ -383,13 +362,6 @@ h3 {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-
-    // La carte recommandée se distingue par son bord d'accent seulement :
-    // on neutralise le halo radial que UiCard pose en ::before (sélecteur
-    // préfixé par la grille pour primer sur le style scoped de UiCard).
-    .pricing-preview__grid > &::before {
-      content: none;
-    }
   }
 
   &__name {
@@ -572,7 +544,7 @@ h3 {
     text-align: center;
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    letter-spacing: 0.06em;
+    letter-spacing: 0.02em;
   }
 }
 </style>

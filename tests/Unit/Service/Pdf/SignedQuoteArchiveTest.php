@@ -20,7 +20,7 @@ final class SignedQuoteArchiveTest extends TestCase
     {
         $this->dir = sys_get_temp_dir() . '/signed-quotes-' . bin2hex(random_bytes(6));
         $this->archive = new SignedQuoteArchive($this->dir);
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
         $this->quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief.');
     }

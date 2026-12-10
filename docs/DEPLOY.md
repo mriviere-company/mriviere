@@ -325,7 +325,7 @@ La commande sort un tableau récapitulatif site par site (status, latence, alert
 1. Ouvrir `https://www.rivierematthieu.com/` → home s'affiche en dark, slab gradient visible
 2. Toggle thème → bascule en light, favicon swap
 3. Aller sur `/forfaits` → voir les 3 forfaits avec les vrais Price IDs en BD
-4. Cliquer « Choisir STANDARD » → arriver sur `/devis?pkg=standard` étape 2
+4. Cliquer « Choisir Standard » → arriver sur `/devis?pkg=standard` étape 2
 5. Remplir le formulaire → soumettre → redirection Stripe Checkout
 6. Utiliser carte test `4242 4242 4242 4242` (en mode test) ou vraie carte (live)
 7. Après paiement, retour sur `/devis/confirmation/{id}` → devis marqué `deposit_paid`

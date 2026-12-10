@@ -14,7 +14,7 @@ final class CheckoutSessionParamsTest extends TestCase
 {
     private function quote(int $oneShot = 59900, int $monthly = 4900, ?string $priceId = 'price_std', string $locale = 'fr'): Quote
     {
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5)
             ->setStripeMonthlyPriceId($priceId);
         $quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief.');
@@ -40,7 +40,7 @@ final class CheckoutSessionParamsTest extends TestCase
         $this->assertSame(5500, $line['price_data']['unit_amount']);
         $this->assertSame('cad', $line['price_data']['currency']);
         $this->assertSame('month', $line['price_data']['recurring']['interval']);
-        $this->assertSame('Abonnement mensuel STANDARD', $line['price_data']['product_data']['name']);
+        $this->assertSame('Abonnement mensuel Standard', $line['price_data']['product_data']['name']);
     }
 
     public function testMissingPriceIdFallsBackToPriceData(): void
@@ -58,7 +58,7 @@ final class CheckoutSessionParamsTest extends TestCase
         $this->assertSame(29950, $line['price_data']['unit_amount']);
         $this->assertSame('cad', $line['price_data']['currency']);
         $this->assertArrayNotHasKey('recurring', $line['price_data']);
-        $this->assertSame('Acompte 50 % — création STANDARD', $line['price_data']['product_data']['name']);
+        $this->assertSame('Acompte 50 % — création Standard', $line['price_data']['product_data']['name']);
     }
 
     public function testOddDepositRounding(): void
@@ -82,7 +82,7 @@ final class CheckoutSessionParamsTest extends TestCase
     public function testEnglishLabels(): void
     {
         $lines = $this->build($this->quote(monthly: 5500, locale: 'en'))['line_items'];
-        $this->assertSame('Monthly plan STANDARD', $lines[0]['price_data']['product_data']['name']);
-        $this->assertSame('50% deposit — STANDARD build', $lines[1]['price_data']['product_data']['name']);
+        $this->assertSame('Monthly plan Standard', $lines[0]['price_data']['product_data']['name']);
+        $this->assertSame('50% deposit — Standard build', $lines[1]['price_data']['product_data']['name']);
     }
 }

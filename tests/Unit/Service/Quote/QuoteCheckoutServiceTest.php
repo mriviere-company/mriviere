@@ -40,7 +40,7 @@ final class QuoteCheckoutServiceTest extends TestCase
 
     private function quote(bool $sign = true, string $expires = '2026-12-28 10:00:00'): Quote
     {
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
         $quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief de projet.');
         $quote->setLocale('en');

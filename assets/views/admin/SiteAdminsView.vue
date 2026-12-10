@@ -117,7 +117,7 @@ async function copyPassword() {
           <tr v-for="a in admins" :key="a.id">
             <td>{{ a.email }}</td>
             <td>
-              <UiTag :variant="a.enabled ? 'success' : 'warn'">{{ a.enabled ? 'actif' : 'désactivé' }}</UiTag>
+              <UiTag :variant="a.enabled ? 'success' : 'warn'">{{ a.enabled ? 'Actif' : 'Désactivé' }}</UiTag>
             </td>
             <td>{{ a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString('fr-CA') : '—' }}</td>
             <td>{{ new Date(a.createdAt).toLocaleDateString('fr-CA') }}</td>
@@ -189,8 +189,7 @@ async function copyPassword() {
     th {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
     }
   }

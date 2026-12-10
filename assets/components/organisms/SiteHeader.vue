@@ -157,7 +157,7 @@ function toggleLocale() {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-5);
-    padding-block: var(--space-4);
+    height: var(--header-height);
   }
 
   &__brand {
@@ -190,7 +190,7 @@ function toggleLocale() {
 
   &__nav {
     position: fixed;
-    inset: 64px 0 0 0;
+    inset: var(--header-height) 0 0 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -289,7 +289,7 @@ function toggleLocale() {
     gap: var(--space-2);
     height: 36px;
     padding: 0 var(--space-3);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
     color: var(--color-text);
     font-size: var(--fs-sm);
     font-family: var(--font-mono);
@@ -303,8 +303,7 @@ function toggleLocale() {
   &__locale {
     span {
       display: none;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0.02em;
       font-size: var(--fs-xs);
 
       @media (min-width: 541px) {

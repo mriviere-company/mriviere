@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-vue-next';
 import UiCard from '@/components/molecules/UiCard.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { apiClient, call } from '@/api/client';
+import { subscriptionStatusLabel } from '@/utils/adminStatusLabels';
 
 interface SubscriptionDto {
   id: string;
@@ -47,7 +48,7 @@ function fmt(cents: number, currency: string) {
               <p class="text-muted">{{ sub.packageName }} — {{ fmt(sub.amount, sub.currency) }}/mois</p>
             </div>
             <div class="subs-admin__meta">
-              <UiTag :variant="sub.status === 'active' ? 'success' : 'warn'">{{ sub.status }}</UiTag>
+              <UiTag :variant="sub.status === 'active' ? 'success' : 'warn'">{{ subscriptionStatusLabel(sub.status) }}</UiTag>
               <a :href="sub.stripeUrl" target="_blank" rel="noopener noreferrer" class="subs-admin__link">
                 Stripe <ExternalLink :size="14" />
               </a>
@@ -94,8 +95,7 @@ function fmt(cents: number, currency: string) {
     color: var(--color-accent);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
 
     &:hover {
       text-decoration: underline;

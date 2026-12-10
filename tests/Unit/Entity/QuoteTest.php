@@ -17,7 +17,7 @@ final class QuoteTest extends TestCase
 {
     public function testQuoteCopiesPackagePrices(): void
     {
-        $package = new Package(PackageSlug::Standard, 'STANDARD');
+        $package = new Package(PackageSlug::Standard, 'Standard');
         $package->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
 
         $quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief de projet.');
@@ -30,7 +30,7 @@ final class QuoteTest extends TestCase
 
     public function testStatusTransitionUpdatesTimestamp(): void
     {
-        $package = (new Package(PackageSlug::Starter, 'STARTER'))
+        $package = (new Package(PackageSlug::Starter, 'Starter'))
             ->setOneShotPriceCents(39900)
             ->setMonthlyPriceCents(2900)
             ->setMaxPages(3);
@@ -46,7 +46,7 @@ final class QuoteTest extends TestCase
 
     public function testStripeIdsAreNullableAndSettable(): void
     {
-        $package = (new Package(PackageSlug::Premium, 'PREMIUM'))
+        $package = (new Package(PackageSlug::Premium, 'Premium'))
             ->setOneShotPriceCents(89900)
             ->setMonthlyPriceCents(7900)
             ->setMaxPages(8);
@@ -59,7 +59,7 @@ final class QuoteTest extends TestCase
 
     private function makeQuote(int $oneShot = 59900): Quote
     {
-        $package = (new Package(PackageSlug::Starter, 'STARTER'))
+        $package = (new Package(PackageSlug::Starter, 'Starter'))
             ->setOneShotPriceCents($oneShot)
             ->setMonthlyPriceCents(2900)
             ->setMaxPages(3);
@@ -69,7 +69,7 @@ final class QuoteTest extends TestCase
 
     private function standardPackage(): Package
     {
-        return (new Package(PackageSlug::Standard, 'STANDARD'))
+        return (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)
             ->setMonthlyPriceCents(4900)
             ->setMaxPages(5);
@@ -184,7 +184,7 @@ final class QuoteTest extends TestCase
 
     public function testOriginDefaultsToWebAndCanBePhone(): void
     {
-        $package = new Package(PackageSlug::Starter, 'STARTER');
+        $package = new Package(PackageSlug::Starter, 'Starter');
         $package->setOneShotPriceCents(119900)->setMonthlyPriceCents(2900)->setMaxPages(3);
         $quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief de projet.');
 

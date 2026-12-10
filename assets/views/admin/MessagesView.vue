@@ -14,6 +14,11 @@ onMounted(async () => {
   if (res.ok) items.value = res.data.messages;
 });
 
+// Libellés affichés : le statut brut (« unread ») ne s'affiche plus en capitales.
+function statusLabel(s: ContactMessageDto['status']): string {
+  return ({ unread: 'Non lu', read: 'Lu', archived: 'Archivé' } as const)[s];
+}
+
 async function markAsRead(id: number) {
   const res = await call<{ ok: true }>(() => apiClient.post(`/admin/messages/${id}/read`, {}));
   if (res.ok) {
@@ -39,7 +44,7 @@ async function markAsRead(id: number) {
               <strong>{{ msg.name }}</strong>
               <span class="text-muted"> · {{ msg.email }}</span>
             </div>
-            <UiTag :variant="msg.status === 'unread' ? 'accent' : 'default'">{{ msg.status }}</UiTag>
+            <UiTag :variant="msg.status === 'unread' ? 'accent' : 'default'">{{ statusLabel(msg.status) }}</UiTag>
           </header>
           <p class="messages-admin__body">{{ msg.message }}</p>
           <footer class="messages-admin__foot text-muted">
@@ -92,8 +97,7 @@ async function markAsRead(id: number) {
 
     button {
       color: var(--color-accent);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
 
       &:hover {
         text-decoration: underline;

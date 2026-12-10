@@ -427,8 +427,7 @@ onBeforeUnmount(() => {
     margin-bottom: var(--space-2);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
   }
 

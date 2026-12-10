@@ -119,12 +119,11 @@ onMounted(async () => {
       border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-pill);
       color: var(--color-text);
-      transition: color var(--transition-base), border-color var(--transition-base), transform var(--transition-base);
+      transition: color var(--transition-base), border-color var(--transition-base);
 
       &:hover {
         color: var(--color-accent);
         border-color: var(--color-accent);
-        transform: translateY(-2px);
       }
     }
   }

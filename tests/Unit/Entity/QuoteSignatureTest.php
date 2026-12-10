@@ -14,7 +14,7 @@ final class QuoteSignatureTest extends TestCase
 {
     private function makeSignature(string $userAgent = 'UA'): QuoteSignature
     {
-        $package = (new Package(PackageSlug::Starter, 'STARTER'))
+        $package = (new Package(PackageSlug::Starter, 'Starter'))
             ->setOneShotPriceCents(39900)
             ->setMonthlyPriceCents(2900)
             ->setMaxPages(3);

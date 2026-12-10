@@ -244,8 +244,7 @@ function statusLabel(s: CallbackDto['status']) {
       align-items: center;
       gap: var(--space-1);
       color: var(--color-accent);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
 
       &:hover {
         text-decoration: underline;

@@ -88,7 +88,7 @@ final class QuoteReviewServiceTest extends TestCase
             $this->logger,
             new UnsubscribeList($em, $recipients, new UnsubscribeLinks('test-secret', 'https://ex.test')),
         );
-        $this->package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $this->package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
     }
 

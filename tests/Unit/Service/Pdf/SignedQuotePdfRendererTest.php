@@ -31,7 +31,7 @@ final class SignedQuotePdfRendererTest extends KernelTestCase
 
     private function quote(string $locale, string $clientName): Quote
     {
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
         $quote = (new Quote($package, $clientName, 'elodie@example.com', '+1 514 555 0199', "Site pour ma boulangerie.\nDeux langues."))
             ->setClientCompany('Boulangerie Bérubé')

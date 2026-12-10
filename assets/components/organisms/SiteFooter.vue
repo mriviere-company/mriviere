@@ -118,8 +118,7 @@ const year = new Date().getFullYear();
     font-size: var(--fs-sm);
     font-family: var(--font-mono);
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
     margin-bottom: var(--space-3);
   }
@@ -151,12 +150,11 @@ const year = new Date().getFullYear();
       border: 1px solid var(--color-border);
       border-radius: var(--radius-pill);
       color: var(--color-text-soft);
-      transition: color var(--transition-base), border-color var(--transition-base), transform var(--transition-base);
+      transition: color var(--transition-base), border-color var(--transition-base);
 
       &:hover {
         color: var(--color-accent);
         border-color: var(--color-accent);
-        transform: translateY(-2px);
       }
     }
   }

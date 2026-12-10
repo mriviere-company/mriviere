@@ -33,8 +33,8 @@
   },
   "home": {
     "eyebrow": "Studio de développement web · Québec, Canada",
-    "title1": "Votre commerce mérite",
-    "title2": "un site à votre image.",
+    "title1": "Des sites vitrines codés à la main",
+    "title2": "pour les commerces du Québec",
     "lead": "Création de sites vitrines en {symfony} et {vue}, maintenus, hébergés, et vraiment sur-mesure. À partir de {price} + {monthly}/mois — engagement 12 mois.",
     "ctaPricing": "Voir les forfaits",
     "ctaTalk": "Discuter d'un projet",

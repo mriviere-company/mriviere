@@ -190,12 +190,11 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
     color: var(--color-text-soft);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     transition: border-color var(--transition-base), color var(--transition-base);
 
     &:hover,
