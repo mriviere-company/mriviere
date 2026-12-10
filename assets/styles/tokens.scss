@@ -16,13 +16,17 @@
   --color-bg-elev: #FFFFFF;       // Pure white for cards
   --color-text: #0A0E1A;          // Ink
   --color-text-soft: #2C3347;     // Ink lifted
-  --color-text-muted: #6A7287;    // Neutral muted
+  --color-text-muted: #585F70;    // Neutral muted (≥ 4,5:1 sur bg, bg-soft, bg-elev)
   --color-border: rgba(10, 14, 26, 0.10);
   --color-border-strong: rgba(10, 14, 26, 0.22);
 
   // Brand accents
+  // --color-accent : fonds (boutons, blanc dessus), bords, focus. Jamais en couleur de texte.
   --color-accent: #0F2A5F;        // Navy — primary brand
-  --color-accent-hover: #0A1F47;  // Navy darker
+  --color-accent-hover: #0A1F47;  // Navy darker (fond de bouton survolé)
+  // Texte, liens et icônes en couleur d'accent : ≥ 4,5:1 sur bg, bg-soft, bg-elev et accent-soft.
+  --color-accent-text: #0F2A5F;
+  --color-accent-text-hover: #0A1F47;
   --color-accent-soft: rgba(15, 42, 95, 0.10);
   --color-accent-2: #2B5BD7;      // Cobalt — secondary
   --color-accent-2-soft: rgba(43, 91, 215, 0.12);
@@ -33,10 +37,11 @@
   --color-ink: #0A0E1A;           // Ink
   --color-paper: #FAFAF7;         // Paper
 
-  // Status (unchanged — distinct from brand on purpose)
-  --color-success: #16a34a;
-  --color-warn: #f59e0b;
-  --color-danger: #dc2626;
+  // Status — distinct from brand on purpose. Used as small text (form errors,
+  // tags): darkened to hold 4.5:1 on every surface, tag tints included.
+  --color-success: #0F7234;
+  --color-warn: #8D5A06;
+  --color-danger: #BB1E1E;
 
   // Overlays
   --color-overlay: rgba(10, 14, 26, 0.65);
@@ -56,9 +61,12 @@
   --fs-2xl: 2.5rem;
   --fs-3xl: 3.75rem;
   --fs-4xl: 5.5rem;
-  // Height-aware : le titre rétrécit aussi sur les écrans courts (laptop 720p,
-  // fenêtre avec dock/barre d'onglets) pour que tout le hero tienne en 100dvh.
+  // Titres de page (.heading-display) : rétrécit aussi sur les écrans courts.
   --fs-display: clamp(2.5rem, min(8vw, 12vh), 6.5rem);
+  // Titre du héros de l'accueil : texte plus long (deux lignes d'environ
+  // 30 caractères), donc plus petit que --fs-display pour que chaque ligne
+  // tienne sur une ligne en desktop et que le héros tienne en 1280×720.
+  --fs-hero: clamp(2.25rem, min(5vw, 9vh), 4.5rem);
 
   --lh-tight: 1.05;
   --lh-snug: 1.25;
@@ -79,6 +87,7 @@
 
   --radius-xs: 4px;
   --radius-sm: 8px;
+  --radius-control: 10px;         // Boutons (UiButton)
   --radius-md: 14px;
   --radius-lg: 24px;
   --radius-pill: 999px;
@@ -86,11 +95,16 @@
   --shadow-sm: 0 1px 2px rgba(10, 14, 26, 0.06);
   --shadow-md: 0 12px 32px -16px rgba(10, 14, 26, 0.20);
   --shadow-lg: 0 28px 56px -24px rgba(10, 14, 26, 0.28);
-  --shadow-glow: 0 0 32px -8px var(--color-accent-2);
 
   --transition-fast: 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-slow: 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  // Distance de la seule entrée animée du site (héros de l'accueil).
+  --motion-rise: 8px;
+
+  // Hauteur de l'en-tête sticky (SiteHeader) : sert au menu mobile et au
+  // scroll-padding des ancres.
+  --header-height: 4.25rem;
 
   --container-max: 1280px;
   --container-narrow: 880px;
@@ -107,13 +121,18 @@
   --color-bg-elev: #1B2138;       // Card surface on Ink
   --color-text: #FAFAF7;          // Paper
   --color-text-soft: #C5CADC;     // Paper dimmed
-  --color-text-muted: #8088A1;
+  --color-text-muted: #9097AD;
   --color-border: rgba(250, 250, 247, 0.10);
   --color-border-strong: rgba(250, 250, 247, 0.22);
   --color-accent: #2B5BD7;        // Cobalt — primary on dark
-  --color-accent-hover: #4A77E8;
+  --color-accent-hover: #2653C8;  // Fond de bouton survolé : le blanc dessus reste ≥ 4,5:1
+  --color-accent-text: #7695E5;
+  --color-accent-text-hover: #96AEEB;
   --color-accent-soft: rgba(43, 91, 215, 0.18);
-  --color-accent-2: #4A77E8;      // Lighter cobalt sub-accent
+  --color-accent-2: #7396ED;      // Lighter cobalt sub-accent (≥ 4,5:1 en texte)
+  // Status on dark: lightened to hold 4.5:1 (warn already does).
+  --color-success: #18AE4F;
+  --color-danger: #E76868;
   --color-accent-2-soft: rgba(74, 119, 232, 0.14);
   --color-overlay: rgba(0, 0, 0, 0.78);
 }

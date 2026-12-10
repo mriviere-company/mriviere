@@ -25,7 +25,7 @@ const t = (key: string) => i18n.global.t(key);
 function signedQuote(): QuotePaymentData {
   return {
     id: ID, status: 'signed', expired: false, locale: 'fr', clientName: 'Ada',
-    package: { slug: 'standard', name: 'STANDARD', maxPages: 5 },
+    package: { slug: 'standard', name: 'Standard', maxPages: 5 },
     totalOneShot: 59900, totalMonthly: 4900, deposit: 29950, dueNow: 34850,
     adminMessage: null, expiresAt: '2026-12-28T10:00:00+00:00', cgvVersion: '2026-11-28',
     signature: { signerName: 'Ada', signedAt: '2026-11-28T10:00:00+00:00' },

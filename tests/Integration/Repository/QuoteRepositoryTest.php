@@ -32,7 +32,7 @@ final class QuoteRepositoryTest extends KernelTestCase
     private function package(): Package
     {
         $package = self::getContainer()->get(PackageRepository::class)->findOneBySlug(PackageSlug::Starter);
-        self::assertNotNull($package, 'The STARTER package must exist (fixtures).');
+        self::assertNotNull($package, 'The Starter package must exist (fixtures).');
 
         return $package;
     }

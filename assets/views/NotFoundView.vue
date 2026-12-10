@@ -35,10 +35,7 @@ const { t } = useI18n();
     font-size: clamp(7rem, 22vw, 14rem);
     line-height: 1;
     letter-spacing: -0.06em;
-    background: linear-gradient(120deg, var(--color-accent), var(--color-accent-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--color-accent-text);
   }
 }
 </style>

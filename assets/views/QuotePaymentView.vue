@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
   }
 
   &__notice-icon {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__notice-lead {
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
       dd {
         font-family: var(--font-display);
         font-size: var(--fs-lg);
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
 
@@ -427,8 +427,7 @@ onBeforeUnmount(() => {
     margin-bottom: var(--space-2);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
   }
 
@@ -462,9 +461,13 @@ onBeforeUnmount(() => {
     cursor: pointer;
 
     a {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       text-decoration: underline;
       text-underline-offset: 2px;
+
+      &:hover {
+        color: var(--color-accent-text-hover);
+      }
     }
   }
 

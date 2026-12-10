@@ -20,7 +20,7 @@ final class PaymentLinkTokensTest extends TestCase
 
     private function quote(): Quote
     {
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(59900)->setMonthlyPriceCents(4900)->setMaxPages(5);
 
         $quote = new Quote($package, 'Foo', 'foo@example.com', '0612345678', 'Brief de projet.');

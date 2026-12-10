@@ -186,7 +186,7 @@ function statusLabel(s: CallbackDto['status']) {
       display: inline-flex;
       align-items: center;
       gap: var(--space-2);
-      color: var(--color-accent);
+      color: var(--color-accent-text);
     }
 
     a:hover {
@@ -243,9 +243,8 @@ function statusLabel(s: CallbackDto['status']) {
       display: inline-flex;
       align-items: center;
       gap: var(--space-1);
-      color: var(--color-accent);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      color: var(--color-accent-text);
+      letter-spacing: 0.02em;
 
       &:hover {
         text-decoration: underline;

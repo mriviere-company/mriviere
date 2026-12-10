@@ -7,6 +7,7 @@ import UiField from '@/components/atoms/UiField.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import UiSparkline from '@/components/molecules/UiSparkline.vue';
 import { apiClient, call } from '@/api/client';
+import { healthStatusLabel } from '@/utils/adminStatusLabels';
 
 interface SiteDto {
   id: number;
@@ -195,7 +196,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
           <UiTag :variant="statusVariant">
             <CircleCheck v-if="site.lastHealthStatus === 'ok'" :size="12" />
             <AlertTriangle v-else-if="site.lastHealthStatus" :size="12" />
-            {{ site.lastHealthStatus ?? 'Jamais vérifié' }}
+            {{ healthStatusLabel(site.lastHealthStatus) }}
           </UiTag>
           <UiButton variant="primary" size="sm" :loading="checking" @click="check">
             <template #icon-left><Activity :size="14" /></template>
@@ -207,7 +208,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
       <section class="site-detail__panel" v-if="lastCheck">
         <h2>Dernière vérification</h2>
         <dl class="site-detail__check">
-          <div><dt>Status</dt><dd>{{ lastCheck.status }}</dd></div>
+          <div><dt>Statut</dt><dd>{{ healthStatusLabel(lastCheck.status) }}</dd></div>
           <div><dt>HTTP</dt><dd>{{ lastCheck.httpStatus ?? '—' }}</dd></div>
           <div><dt>Latence</dt><dd>{{ lastCheck.latencyMs ?? '—' }} ms</dd></div>
           <div><dt>App version</dt><dd>{{ lastCheck.appVersion ?? '—' }}</dd></div>
@@ -256,7 +257,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
             <span class="site-detail__history-status">
               <CircleCheck v-if="entry.status === 'ok'" :size="12" />
               <AlertTriangle v-else :size="12" />
-              {{ entry.status }}
+              {{ healthStatusLabel(entry.status) }}
             </span>
             <span class="site-detail__history-time">{{ new Date(entry.checkedAt).toLocaleString('fr-CA') }}</span>
             <span class="site-detail__history-latency">{{ entry.latencyMs ?? '—' }} ms</span>
@@ -388,9 +389,8 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
     gap: var(--space-1);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--color-accent);
+    letter-spacing: 0.02em;
+    color: var(--color-accent-text);
 
     &:hover {
       text-decoration: underline;
@@ -413,8 +413,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
     dt {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
     }
 
@@ -470,8 +469,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
     gap: var(--space-4);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
 
     strong {
@@ -487,8 +485,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
     h3 {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
       margin: 0 0 var(--space-2);
     }
@@ -565,8 +562,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
   }
 
   &__history-time { color: var(--color-text-muted); }
@@ -589,13 +585,12 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
       color: var(--color-text);
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
       transition: border-color var(--transition-base), color var(--transition-base);
 
       &:hover {
         border-color: var(--color-accent);
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }

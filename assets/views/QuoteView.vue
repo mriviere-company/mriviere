@@ -274,8 +274,7 @@ async function submit() {
     list-style: none;
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     color: var(--color-text-muted);
 
     li {
@@ -290,7 +289,7 @@ async function submit() {
 
       &.is-current {
         border-color: var(--color-accent);
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }
@@ -322,14 +321,13 @@ async function submit() {
   &__chosen-label {
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
   }
 
   &__chosen-name {
     font-family: var(--font-display);
     font-size: var(--fs-md);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__chosen-price {
@@ -340,12 +338,11 @@ async function submit() {
     flex-shrink: 0;
     padding: var(--space-2) var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    color: var(--color-accent);
+    border-radius: var(--radius-control);
+    color: var(--color-accent-text);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.02em;
     transition: background var(--transition-base), border-color var(--transition-base);
 
     &:hover {
@@ -421,8 +418,7 @@ async function submit() {
     h3 {
       font-size: var(--fs-sm);
       font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
       margin-top: var(--space-4);
       margin-bottom: var(--space-2);
@@ -450,7 +446,7 @@ async function submit() {
   &__total-amount {
     font-family: var(--font-display);
     font-size: var(--fs-2xl);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
 
     small {
       font-size: var(--fs-md);

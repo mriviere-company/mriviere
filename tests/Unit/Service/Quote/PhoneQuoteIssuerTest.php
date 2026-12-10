@@ -72,7 +72,7 @@ final class PhoneQuoteIssuerTest extends TestCase
             $this->em,
             $this->logger,
         );
-        $this->package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $this->package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(209900)->setMonthlyPriceCents(4900)->setMaxPages(5);
     }
 

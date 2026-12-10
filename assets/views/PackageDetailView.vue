@@ -109,7 +109,7 @@ const pkg = computed(() => packages.value.find((p) => p.slug === route.params.sl
       color: var(--color-text-soft);
 
       svg {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }

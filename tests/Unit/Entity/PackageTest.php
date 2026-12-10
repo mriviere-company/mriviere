@@ -12,16 +12,16 @@ final class PackageTest extends TestCase
 {
     public function testNewPackageStoresSlugAndName(): void
     {
-        $p = new Package(PackageSlug::Starter, 'STARTER');
+        $p = new Package(PackageSlug::Starter, 'Starter');
         $this->assertSame(PackageSlug::Starter, $p->getSlug());
-        $this->assertSame('STARTER', $p->getName());
+        $this->assertSame('Starter', $p->getName());
         $this->assertTrue($p->isActive());
         $this->assertFalse($p->isHighlighted());
     }
 
     public function testFluentSetters(): void
     {
-        $p = new Package(PackageSlug::Standard, 'STANDARD');
+        $p = new Package(PackageSlug::Standard, 'Standard');
         $p->setOneShotPriceCents(59900)
             ->setMonthlyPriceCents(4900)
             ->setMaxPages(5)
@@ -37,7 +37,7 @@ final class PackageTest extends TestCase
 
     public function testFeaturesArrayShape(): void
     {
-        $p = new Package(PackageSlug::Premium, 'PREMIUM');
+        $p = new Package(PackageSlug::Premium, 'Premium');
         $features = [
             ['label' => 'Galerie photos', 'included' => true],
             ['label' => 'Blog', 'included' => true],

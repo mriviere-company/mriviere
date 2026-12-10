@@ -11,6 +11,8 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
+  // Les ancres et le focus clavier ne s'arrêtent pas sous l'en-tête sticky.
+  scroll-padding-top: var(--header-height);
   text-rendering: optimizeLegibility;
 }
 

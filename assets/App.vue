@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, onMounted, onUnmounted } from 'vue';
+import { computed } from 'vue';
 import { useRoute, RouterView } from 'vue-router';
 import SiteHeader from '@/components/organisms/SiteHeader.vue';
 import SiteFooter from '@/components/organisms/SiteFooter.vue';
@@ -8,21 +8,10 @@ import { supportsViewTransitions } from '@/router';
 const route = useRoute();
 const isAdmin = computed(() => route.path.startsWith('/admin'));
 
-// When the View Transitions API is available, the browser handles the
-// animation natively (see assets/styles/transitions.scss). Otherwise we
-// fall back to Vue's <Transition> wrapper.
+// When the View Transitions API is available, the browser runs a short
+// cross-fade natively (see assets/styles/transitions.scss). Otherwise we fall
+// back to Vue's <Transition name="page">, which plays the same fade (no motion).
 const useFallbackTransition = !supportsViewTransitions;
-
-// Toggle full-viewport scroll snap on the homepage only. The class lives on
-// <html> so it can scope `scroll-snap-type` from the document scroll context.
-function applySnapClass() {
-  const isHome = route.name === 'home' || route.name === 'home-fr' || route.name === 'home-en';
-  document.documentElement.classList.toggle('home-snap', isHome);
-}
-
-onMounted(applySnapClass);
-watch(() => route.name, applySnapClass);
-onUnmounted(() => document.documentElement.classList.remove('home-snap'));
 </script>
 
 <template>

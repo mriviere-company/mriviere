@@ -156,19 +156,18 @@ async function logout() {
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-control);
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
     width: fit-content;
     transition: background var(--transition-base), border-color var(--transition-base);
 
     &:hover {
       background: var(--color-accent-soft);
       border-color: var(--color-accent);
-      color: var(--color-accent);
+      color: var(--color-accent-text);
     }
   }
 
@@ -179,8 +178,7 @@ async function logout() {
     color: var(--color-text-soft);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
 
     &:hover {
       color: var(--color-danger);

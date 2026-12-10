@@ -216,7 +216,7 @@ async function submit() {
   }
 
   &__icon {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__head {
@@ -283,7 +283,7 @@ async function submit() {
   }
 
   &__req {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     margin-left: 2px;
   }
 

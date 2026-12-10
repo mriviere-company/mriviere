@@ -109,7 +109,7 @@ final class QuoteControllerTest extends WebTestCase
         self::assertSame(59900, $body['totalOneShot']);
         self::assertSame(4900, $body['totalMonthly']);
         self::assertSame($body['deposit'] + $body['totalMonthly'], $body['dueNow']);
-        self::assertSame('STANDARD', $body['package']['name']);
+        self::assertSame('Standard', $body['package']['name']);
         self::assertSame('standard', $body['package']['slug']);
         self::assertNull($body['signature']);
         self::assertNotEmpty($body['cgvVersion']);

@@ -82,7 +82,7 @@ final class QuoteSignatureServiceTest extends KernelTestCase
     private function acceptedQuote(string $expiresIn = '+30 days'): Quote
     {
         $package = self::getContainer()->get(PackageRepository::class)->findOneBySlug(PackageSlug::Standard);
-        self::assertNotNull($package, 'The STANDARD package must exist (fixtures).');
+        self::assertNotNull($package, 'The Standard package must exist (fixtures).');
         $quote = new Quote($package, 'Élodie Bérubé-Gagnon', 'elodie@example.com', '+1 514 555 0199', 'Site vitrine pour une boulangerie.');
         $now = new \DateTimeImmutable();
         $quote->accept($package, 59900, 4900, 'Bienvenue !', hash('sha256', self::RAW_TOKEN), $now->modify($expiresIn), $now->modify('-1 hour'));

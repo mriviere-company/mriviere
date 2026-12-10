@@ -40,11 +40,12 @@ const { t } = useI18n();
     }
 
     a {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       text-decoration: underline;
       text-underline-offset: 4px;
 
       &:hover {
+        color: var(--color-accent-text-hover);
         text-decoration-thickness: 2px;
       }
     }

@@ -5,6 +5,7 @@ import UiButton from '@/components/atoms/UiButton.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { apiClient, call } from '@/api/client';
 import { formatMoney } from '@/i18n';
+import { quoteStatusLabel } from '@/utils/adminStatusLabels';
 import type { AdminQuoteListItem } from '@/types';
 
 const items = ref<AdminQuoteListItem[]>([]);
@@ -41,15 +42,7 @@ function statusVariant(s: AdminQuoteListItem['status']) {
 }
 
 function statusLabel(s: AdminQuoteListItem['status']) {
-  return ({
-    pending: 'À examiner',
-    accepted: 'Accepté — attente signature',
-    signed: 'Signé — attente paiement',
-    deposit_paid: 'Acompte payé',
-    active: 'Actif',
-    declined: 'Refusé',
-    cancelled: 'Annulé',
-  } as const)[s];
+  return quoteStatusLabel(s);
 }
 </script>
 
@@ -101,9 +94,9 @@ function statusLabel(s: AdminQuoteListItem['status']) {
           <td>{{ fmt(q.totalOneShot) }}</td>
           <td>{{ fmt(q.totalMonthly) }}/mois</td>
           <td><UiTag :variant="statusVariant(q.status)">{{ statusLabel(q.status) }}</UiTag>
-            <UiTag v-if="isLinkExpired(q)" variant="danger">lien expiré</UiTag>
-            <UiTag v-if="q.origin === 'phone'">téléphone</UiTag>
-            <UiTag v-if="q.clientUnsubscribed" variant="danger">désabonné</UiTag>
+            <UiTag v-if="isLinkExpired(q)" variant="danger">Lien expiré</UiTag>
+            <UiTag v-if="q.origin === 'phone'">Téléphone</UiTag>
+            <UiTag v-if="q.clientUnsubscribed" variant="danger">Désabonné</UiTag>
           </td>
           <td class="text-muted">{{ new Date(q.createdAt).toLocaleDateString('fr-CA') }}</td>
         </tr>
@@ -168,8 +161,7 @@ function statusLabel(s: AdminQuoteListItem['status']) {
     th {
       font-family: var(--font-mono);
       font-size: var(--fs-xs);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.02em;
       color: var(--color-text-muted);
       font-weight: 500;
     }
@@ -180,7 +172,7 @@ function statusLabel(s: AdminQuoteListItem['status']) {
       gap: 2px;
 
       &:hover strong {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }

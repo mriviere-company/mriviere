@@ -107,7 +107,7 @@ final class MailPreviewCommand extends Command
 
     private function sampleQuote(string $email, string $locale): Quote
     {
-        $package = (new Package(PackageSlug::Standard, 'STANDARD'))
+        $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(209900)
             ->setMonthlyPriceCents(4900)
             ->setMaxPages(5);

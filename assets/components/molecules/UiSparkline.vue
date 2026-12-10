@@ -103,8 +103,7 @@ const peakLabel = computed(() => props.series[peakIndex.value]);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
     color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.02em;
 
     strong {
       color: var(--color-accent-2);

@@ -105,7 +105,7 @@ onMounted(async () => {
   }
 
   &__icon {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     margin-bottom: var(--space-3);
   }
 

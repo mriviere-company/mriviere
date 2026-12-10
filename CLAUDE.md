@@ -23,7 +23,7 @@ Stack :
 
 Périmètre fonctionnel :
 
-- **Vitrine publique bilingue** (URLs canoniques en FR, locale persistée en `localStorage`) : accueil, forfaits (STARTER 1 199 $ + 29 $/mois, STANDARD 2 099 $ + 49 $/mois, PREMIUM 3 499 $ + 79 $/mois), profil, contact, devis multi-étapes, mentions légales, CGV.
+- **Vitrine publique bilingue** (URLs canoniques en FR, locale persistée en `localStorage`) : accueil, forfaits (Starter 1 199 $ + 29 $/mois, Standard 2 099 $ + 49 $/mois, Premium 3 499 $ + 79 $/mois), profil, contact, devis multi-étapes, mentions légales, CGV.
 - **Devis structuré et validé avant paiement** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, **aucun paiement à l'envoi**. Matthieu accepte (forfait/montants modifiables + message) ou refuse depuis l'admin ; accepté → courriel avec lien sécurisé (30 jours) vers `/devis/paiement/{id}` (« Votre devis ») → signature électronique (case + nom saisi + signature tracée) → PDF signé envoyé et archivé → paiement Stripe Checkout en CAD.
 - **Devis par téléphone** : après un appel de prospection, l'outil local (`~/prospection`, dépôt séparé) ouvre `/admin/quotes/new#prefill=…` ; le fragment (JSON base64url `{v:1, company, name, email, phone, locale, package, one_shot, monthly, description}` ; les quatre dernières clés viennent de l'offre chiffrée de l'outil et sont facultatives) ne part jamais au serveur, le routeur le retire de l'adresse. Le devis est créé directement « accepté » (`origin = phone`) et part avec le courriel « Suite à notre conversation téléphonique » (FR/EN). Refuser un devis par téléphone le clôt sans courriel.
 - **Désabonnement LCAP** : chaque courriel de devis porte un lien signé « Ne plus recevoir de courriels » vers `/desabonnement/{id}/{signature}` ; ouvrir la page ne change rien, seul « Confirmer » désabonne (les filtres anti-spam ouvrent les liens). Une adresse désabonnée ne reçoit plus aucun devis (création et re-validation refusées en 409), sauf si la personne refait elle-même une demande sur le site. Matthieu reçoit une alerte par courriel.
@@ -48,6 +48,8 @@ Périmètre fonctionnel :
 
 Le swap Navy/Cobalt entre light et dark est fait dans `tokens.scss` via les surcharges `[data-theme='dark']` — toujours utiliser `var(--color-accent)` et `var(--color-accent-2)` dans les composants, jamais les hex en dur.
 
+**Contraste** : tout texte tient au moins 4,5:1 sur sa surface, dans les deux thèmes. Le texte, les liens et les icônes en couleur d'accent passent par `--color-accent-text` (survol `--color-accent-text-hover`), qui tient 4,5:1 sur `bg`, `bg-soft`, `bg-elev` et `accent-soft` ; `--color-accent` est réservé aux fonds (boutons, blanc dessus), aux bords et au focus.
+
 Status colors (success/warn/danger) gardent leurs couleurs sémantiques classiques (vert/ambre/rouge) — distinctes de la marque pour rester reconnaissables.
 
 **Typographie** :
@@ -57,7 +59,13 @@ Status colors (success/warn/danger) gardent leurs couleurs sémantiques classiqu
 
 Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)` — jamais déclarer une font-family en dur dans un composant.
 
-**Animations** : View Transitions API (Chrome 115+) avec `vt-page-out` 240 ms + `vt-page-in` 280 ms ; reveal cascade au scroll via `IntersectionObserver` (`STAGGER_MS = 110`). Scroll-snap mandatoire sur la home (classe `html.home-snap`).
+**Animations** : View Transitions API (Chrome 115+) entre les pages, en simple fondu enchaîné (ancienne page en fondu sortant 150 ms, nouvelle en fondu entrant 200 ms, sans délai ni mouvement ; repli `<Transition name="page">` identique dans `App.vue`). Une seule entrée au chargement : le héros de l'accueil, qui apparaît en fondu avec une montée de `--motion-rise` (8 px) sur `--transition-slow` (400 ms), et rien sous `prefers-reduced-motion: reduce`. Pas de scroll-snap ni d'apparition en cascade au défilement : tout le contenu est visible tout de suite, et chaque section prend la hauteur de son contenu.
+
+**Règles visuelles** (issues du nettoyage de décembre 2026, à ne pas défaire) :
+- Pas de texte en dégradé, pas de taches floues en fond, pas d'ombres colorées (`glow`, halos). La profondeur passe par les surfaces (`--color-bg-soft`, `--color-bg-elev`) et les filets `--color-border`.
+- Étiquettes en casse normale (`.eyebrow`, titres de colonnes, en-têtes de tableau, tags) : mono, espacement `0.02em`, jamais `text-transform: uppercase`. Les sigles s'écrivent tels quels dans le texte (TPS/TVQ, CAD, PDF). Les noms de forfaits sont en casse de titre en base (`Starter`, `Standard`, `Premium`).
+- Boutons arrondis avec `--radius-control` (10 px), jamais en pilule.
+- Pas de soulèvement au survol (`translateY`, ombre ajoutée) : seules la couleur du texte, du fond ou du bord changent. Une carte mise en avant se distingue par son bord d'accent, pas par un fond teinté.
 
 ## Cadre fiscal et légal — Québec
 
@@ -119,11 +127,11 @@ Script de bootstrap rapide : `./start-local.sh` (crée la BD si nécessaire, jou
 php bin/phpunit
 php bin/phpunit --filter testCreateQuote
 
-# Vitest (Vue/TS — 95 tests au 2026-12-01)
+# Vitest (Vue/TS — 101 tests au 2026-12-10)
 npm test
 npm run test:watch
 
-# E2E Playwright (9 tests, requiert Symfony server actif)
+# E2E Playwright (16 tests au 2026-12-10, requiert Symfony server actif)
 APP_ENV=prod symfony server:start --port=8000 --no-tls --daemon
 # Fixtures E2E (devis pending/accepted avec jeton connu) à charger avant Playwright
 php bin/console doctrine:fixtures:load --group=e2e --append --no-interaction
@@ -230,7 +238,7 @@ assets/
 ├── router/             # Vue Router avec routes plates (slugs FR canoniques)
 ├── stores/             # Pinia (packages, auth, quote)
 ├── styles/             # tokens.scss, reset.scss, utilities.scss, transitions.scss,
-│                       # home-snap.scss, index.scss
+│                       # index.scss
 ├── types/              # Types TS partagés
 ├── views/              # Pages publiques + admin/
 ├── App.vue             # Layout racine

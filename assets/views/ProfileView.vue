@@ -52,7 +52,7 @@ onMounted(async () => {
           :alt="`${t('profile.firstName')} ${t('profile.lastName')}`"
           loading="lazy"
         />
-        <UiMonogram v-else aria-label="Matthieu Rivière" />
+        <UiMonogram v-else aria-label="Matthieu Rivière" :label="t('profile.monogramLabel')" />
       </div>
     </section>
 
@@ -119,12 +119,11 @@ onMounted(async () => {
       border: 1px solid var(--color-border-strong);
       border-radius: var(--radius-pill);
       color: var(--color-text);
-      transition: color var(--transition-base), border-color var(--transition-base), transform var(--transition-base);
+      transition: color var(--transition-base), border-color var(--transition-base);
 
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
         border-color: var(--color-accent);
-        transform: translateY(-2px);
       }
     }
   }
