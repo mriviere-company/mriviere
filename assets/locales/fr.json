@@ -92,7 +92,7 @@
   "pricing": {
     "title1": "Trois forfaits,",
     "title2": "un prix confirmé au devis",
-    "lead": "Les prix affichés sont des prix de départ. Le montant final dépend de votre projet : il est fixé dans le devis, que vous validez avant tout paiement. L'abonnement mensuel couvre l'hébergement, le domaine et 1 heure de maintenance par mois (50 $ de l'heure au-delà) ; les évolutions majeures (refonte, nouvelle page entière) font l'objet d'un devis séparé.",
+    "lead": "Les prix affichés sont des prix de départ. Le montant final dépend de votre projet : il est fixé dans le devis, que vous validez avant tout paiement. L'abonnement mensuel couvre l'hébergement, le domaine et 1 heure de maintenance par mois (75 $ de l'heure au-delà) ; les évolutions majeures (refonte, nouvelle page entière) font l'objet d'un devis séparé.",
     "from": "À partir de",
     "pagesIncluded": "{n} pages incluses",
     "create": "création",
@@ -104,7 +104,7 @@
     "faq1Q": "Pourquoi un engagement de 12 mois ?",
     "faq1A": "L'abonnement couvre l'hébergement, le domaine et la maintenance — des coûts mutualisés sur l'année. Au-delà de la première année, vous pouvez résilier avec 1 mois de préavis.",
     "faq2Q": "Que comprend la maintenance ?",
-    "faq2A": "Sauvegardes automatiques, mises à jour de sécurité, monitoring uptime et jusqu'à 1 heure par mois de modifications mineures (textes, photos, horaires). Au-delà, 50 $ de l'heure, après votre accord.",
+    "faq2A": "Sauvegardes automatiques, mises à jour de sécurité, monitoring uptime et jusqu'à 1 heure par mois de modifications mineures (textes, photos, horaires). Au-delà, 75 $ de l'heure, après votre accord.",
     "faq3Q": "Suis-je propriétaire de mon site ?",
     "faq3A": "Oui — domaine, contenus et site sont à vous. Si vous résiliez, je vous remets le code source et vous accompagne sur la migration.",
     "faq4Q": "Et si j'ai besoin de plus que 8 pages ?",

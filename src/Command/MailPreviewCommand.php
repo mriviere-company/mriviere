@@ -83,7 +83,7 @@ final class MailPreviewCommand extends Command
         }
         if (in_array($type, ['accepted', 'phone', 'declined', 'signed-client', 'signed-admin', 'payment-alert'], true)) {
             $message = $locale === 'en' ? 'Sample message: delivery within two weeks.' : 'Message d\'exemple : livraison sous deux semaines.';
-            $quote->accept($quote->getPackage(), 209900, 4900, $message, hash('sha256', 'apercu'), $now->modify('+30 days'), $now);
+            $quote->accept($quote->getPackage(), 209900, 7900, $message, hash('sha256', 'apercu'), $now->modify('+30 days'), $now);
         }
         $signature = new QuoteSignature($quote, 'Client Exemple', base64_encode('apercu'), $to, '203.0.113.7', 'Aperçu', 'apercu', $locale, str_repeat('0', 64), $now);
 
@@ -109,7 +109,7 @@ final class MailPreviewCommand extends Command
     {
         $package = (new Package(PackageSlug::Standard, 'Standard'))
             ->setOneShotPriceCents(209900)
-            ->setMonthlyPriceCents(4900)
+            ->setMonthlyPriceCents(7900)
             ->setMaxPages(5);
         $quote = new Quote($package, 'Client Exemple', $email, '514 555 0100', 'Projet d\'exemple : site vitrine de 5 pages avec formulaire de contact et galerie photos.');
         $quote->setClientCompany('Entreprise Exemple');

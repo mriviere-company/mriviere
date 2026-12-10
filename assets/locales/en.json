@@ -92,7 +92,7 @@
   "pricing": {
     "title1": "Three plans,",
     "title2": "a price confirmed in your quote",
-    "lead": "Prices shown are starting prices. The final amount depends on your project: it is set in your quote, which you approve before any payment. The monthly subscription covers hosting, domain and 1 hour of maintenance a month ($50 an hour beyond that); major changes (full redesign, brand new page) get a separate quote.",
+    "lead": "Prices shown are starting prices. The final amount depends on your project: it is set in your quote, which you approve before any payment. The monthly subscription covers hosting, domain and 1 hour of maintenance a month ($75 an hour beyond that); major changes (full redesign, brand new page) get a separate quote.",
     "from": "From",
     "pagesIncluded": "{n} pages included",
     "create": "build",
@@ -104,7 +104,7 @@
     "faq1Q": "Why a 12-month commitment?",
     "faq1A": "The subscription covers hosting, domain and maintenance — costs spread over the year. After the first year, you can cancel any time with 1 month's notice.",
     "faq2Q": "What does maintenance include?",
-    "faq2A": "Automatic backups, security updates, uptime monitoring and up to 1 hour a month of minor content changes (text, photos, hours). Beyond that, $50 an hour, with your approval first.",
+    "faq2A": "Automatic backups, security updates, uptime monitoring and up to 1 hour a month of minor content changes (text, photos, hours). Beyond that, $75 an hour, with your approval first.",
     "faq3Q": "Do I own my website?",
     "faq3A": "Yes — domain, content and site are yours. If you cancel, I hand over the source code and help you migrate.",
     "faq4Q": "What if I need more than 8 pages?",

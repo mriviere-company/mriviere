@@ -68,7 +68,7 @@ final class AppFixtures extends Fixture
     {
         $starter = new Package(PackageSlug::Starter, 'Starter');
         $starter->setOneShotPriceCents(119900)
-            ->setMonthlyPriceCents(3900)
+            ->setMonthlyPriceCents(5900)
             ->setMaxPages(3)
             ->setSortOrder(1)
             ->setHighlighted(false)
@@ -86,7 +86,7 @@ final class AppFixtures extends Fixture
 
         $standard = new Package(PackageSlug::Standard, 'Standard');
         $standard->setOneShotPriceCents(209900)
-            ->setMonthlyPriceCents(4900)
+            ->setMonthlyPriceCents(7900)
             ->setMaxPages(5)
             ->setSortOrder(2)
             ->setHighlighted(true)
@@ -104,7 +104,7 @@ final class AppFixtures extends Fixture
 
         $premium = new Package(PackageSlug::Premium, 'Premium');
         $premium->setOneShotPriceCents(349900)
-            ->setMonthlyPriceCents(7900)
+            ->setMonthlyPriceCents(9900)
             ->setMaxPages(8)
             ->setSortOrder(3)
             ->setHighlighted(false)
