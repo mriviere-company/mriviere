@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Github, Linkedin, Instagram, Mail, ArrowRight } from 'lucide-vue-next';
+import { Github, Linkedin, Mail, ArrowRight } from 'lucide-vue-next';
 import UiButton from '@/components/atoms/UiButton.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import UiMonogram from '@/components/atoms/UiMonogram.vue';
@@ -35,9 +35,6 @@ onMounted(async () => {
           </a>
           <a href="https://www.linkedin.com/in/rivierematthieu/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
             <Linkedin :size="18" />
-          </a>
-          <a href="https://www.instagram.com/matthieu_rvr_/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-            <Instagram :size="18" />
           </a>
           <a href="mailto:contact@rivierematthieu.com" aria-label="Email">
             <Mail :size="18" />

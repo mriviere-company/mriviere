@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { Github, Linkedin, Instagram, Mail } from 'lucide-vue-next';
+import { Github, Linkedin, Mail } from 'lucide-vue-next';
 import { localePath } from '@/router';
 import { useTheme } from '@/composables/useTheme';
 
@@ -50,9 +50,6 @@ const year = new Date().getFullYear();
             </a>
             <a href="https://www.linkedin.com/in/rivierematthieu/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
               <Linkedin :size="18" />
-            </a>
-            <a href="https://www.instagram.com/matthieu_rvr_/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-              <Instagram :size="18" />
             </a>
             <a href="mailto:contact@rivierematthieu.com" aria-label="Email">
               <Mail :size="18" />

@@ -52,7 +52,6 @@ final class AppFixtures extends Fixture
         $profile->setLinks([
             'github' => 'https://github.com/mriviere-company',
             'linkedin' => 'https://www.linkedin.com/in/rivierematthieu/',
-            'instagram' => 'https://www.instagram.com/matthieu_rvr_/',
         ]);
         $manager->persist($profile);
 
