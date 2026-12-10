@@ -67,7 +67,7 @@ const bindings = computed(() => {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5);
   border: 1px solid var(--btn-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--btn-bg);
   color: var(--btn-color);
   font-family: var(--font-display);
@@ -78,18 +78,11 @@ const bindings = computed(() => {
   user-select: none;
   white-space: nowrap;
   transition: background var(--transition-base), color var(--transition-base),
-    border-color var(--transition-base), transform var(--transition-fast),
-    box-shadow var(--transition-base);
+    border-color var(--transition-base);
 
   &:hover:not(.ui-button--disabled, .ui-button--loading) {
     background: var(--btn-hover-bg);
     color: var(--btn-hover-color);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
-  }
-
-  &:active {
-    transform: translateY(0);
   }
 
   &--ghost {
@@ -108,15 +101,11 @@ const bindings = computed(() => {
     --btn-hover-color: var(--color-bg);
   }
 
+  // Variante d'action principale (nom historique conservé) : fond d'accent uni, sans ombre.
   &--glow {
     --btn-bg: var(--color-accent);
     --btn-color: var(--color-on-accent);
     --btn-hover-bg: var(--color-accent-hover);
-    box-shadow: 0 12px 30px -12px var(--color-accent);
-
-    &:hover:not(.ui-button--disabled) {
-      box-shadow: 0 18px 40px -10px var(--color-accent);
-    }
   }
 
   &--sm {
