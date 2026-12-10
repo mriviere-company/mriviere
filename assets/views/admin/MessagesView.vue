@@ -96,7 +96,7 @@ async function markAsRead(id: number) {
     font-family: var(--font-mono);
 
     button {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       letter-spacing: 0.02em;
 
       &:hover {

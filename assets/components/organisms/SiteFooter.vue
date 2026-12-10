@@ -134,7 +134,7 @@ const year = new Date().getFullYear();
     transition: color var(--transition-base);
 
     &:hover {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
     }
   }
 
@@ -153,7 +153,7 @@ const year = new Date().getFullYear();
       transition: color var(--transition-base), border-color var(--transition-base);
 
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
         border-color: var(--color-accent);
       }
     }

@@ -325,7 +325,11 @@ function fmtDate(iso: string) {
 
     a {
       display: block;
-      color: var(--color-accent);
+      color: var(--color-accent-text);
+
+      &:hover {
+        color: var(--color-accent-text-hover);
+      }
     }
   }
 

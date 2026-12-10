@@ -191,12 +191,12 @@ async function submit() {
     color: var(--color-text-soft);
 
     svg {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       margin-top: 2px;
     }
 
     a:hover {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
     }
   }
 

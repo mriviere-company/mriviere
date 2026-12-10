@@ -52,9 +52,12 @@ function toggleFaq(idx: number) {
             <UiTag v-if="pkg.highlighted" variant="accent">{{ t('pricing.recommended') }}</UiTag>
           </div>
           <p class="text-muted">{{ t('pricing.pagesIncluded', { n: pkg.maxPages }) }}</p>
-          <div class="pricing__price">
-            <span class="pricing__price-main">{{ formatMoney(pkg.oneShotPrice) }}</span>
-            <span class="text-muted">{{ t('pricing.create') }}</span>
+          <div class="pricing__amount">
+            <span class="pricing__from">{{ t('pricing.from') }}</span>
+            <div class="pricing__price">
+              <span class="pricing__price-main">{{ formatMoney(pkg.oneShotPrice) }}</span>
+              <span class="text-muted">{{ t('pricing.create') }}</span>
+            </div>
           </div>
           <div class="pricing__monthly text-soft">
             + <strong>{{ formatMoney(pkg.monthlyPrice) }}</strong> {{ t('pricing.perMonth') }}
@@ -140,11 +143,25 @@ function toggleFaq(idx: number) {
     }
   }
 
+  &__amount {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+  }
+
+  // Prix de départ : le montant final est fixé dans le devis.
+  &__from {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
+    color: var(--color-text-muted);
+  }
+
   &__price {
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
-    margin-top: var(--space-3);
   }
 
   &__price-main {
@@ -172,7 +189,7 @@ function toggleFaq(idx: number) {
       color: var(--color-text-soft);
 
       svg {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
         flex-shrink: 0;
       }
 
@@ -226,7 +243,7 @@ function toggleFaq(idx: number) {
 
   li.is-open &__icon {
     transform: rotate(-180deg);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__body {

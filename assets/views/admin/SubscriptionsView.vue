@@ -92,7 +92,7 @@ function fmt(cents: number, currency: string) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
     letter-spacing: 0.02em;

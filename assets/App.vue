@@ -8,9 +8,9 @@ import { supportsViewTransitions } from '@/router';
 const route = useRoute();
 const isAdmin = computed(() => route.path.startsWith('/admin'));
 
-// When the View Transitions API is available, the browser handles the
-// animation natively (see assets/styles/transitions.scss). Otherwise we
-// fall back to Vue's <Transition> wrapper.
+// When the View Transitions API is available, the browser runs a short
+// cross-fade natively (see assets/styles/transitions.scss). Otherwise we fall
+// back to Vue's <Transition name="page">, which plays the same fade (no motion).
 const useFallbackTransition = !supportsViewTransitions;
 </script>
 

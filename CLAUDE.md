@@ -48,6 +48,8 @@ Périmètre fonctionnel :
 
 Le swap Navy/Cobalt entre light et dark est fait dans `tokens.scss` via les surcharges `[data-theme='dark']` — toujours utiliser `var(--color-accent)` et `var(--color-accent-2)` dans les composants, jamais les hex en dur.
 
+**Contraste** : tout texte tient au moins 4,5:1 sur sa surface, dans les deux thèmes. Le texte, les liens et les icônes en couleur d'accent passent par `--color-accent-text` (survol `--color-accent-text-hover`), qui tient 4,5:1 sur `bg`, `bg-soft`, `bg-elev` et `accent-soft` ; `--color-accent` est réservé aux fonds (boutons, blanc dessus), aux bords et au focus.
+
 Status colors (success/warn/danger) gardent leurs couleurs sémantiques classiques (vert/ambre/rouge) — distinctes de la marque pour rester reconnaissables.
 
 **Typographie** :
@@ -57,7 +59,7 @@ Status colors (success/warn/danger) gardent leurs couleurs sémantiques classiqu
 
 Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)` — jamais déclarer une font-family en dur dans un composant.
 
-**Animations** : View Transitions API (Chrome 115+) entre les pages, avec `vt-page-out` 240 ms + `vt-page-in` 280 ms. Une seule entrée au chargement : le héros de l'accueil, qui apparaît en fondu avec une montée de `--motion-rise` (8 px) sur `--transition-slow` (400 ms), et rien sous `prefers-reduced-motion: reduce`. Pas de scroll-snap ni d'apparition en cascade au défilement : tout le contenu est visible tout de suite, et chaque section prend la hauteur de son contenu.
+**Animations** : View Transitions API (Chrome 115+) entre les pages, en simple fondu enchaîné (ancienne page en fondu sortant 150 ms, nouvelle en fondu entrant 200 ms, sans délai ni mouvement ; repli `<Transition name="page">` identique dans `App.vue`). Une seule entrée au chargement : le héros de l'accueil, qui apparaît en fondu avec une montée de `--motion-rise` (8 px) sur `--transition-slow` (400 ms), et rien sous `prefers-reduced-motion: reduce`. Pas de scroll-snap ni d'apparition en cascade au défilement : tout le contenu est visible tout de suite, et chaque section prend la hauteur de son contenu.
 
 **Règles visuelles** (issues du nettoyage de décembre 2026, à ne pas défaire) :
 - Pas de texte en dégradé, pas de taches floues en fond, pas d'ombres colorées (`glow`, halos). La profondeur passe par les surfaces (`--color-bg-soft`, `--color-bg-elev`) et les filets `--color-border`.

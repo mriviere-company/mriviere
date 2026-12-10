@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
     &:hover,
     &:focus-visible {
       border-color: var(--color-accent);
-      color: var(--color-accent);
+      color: var(--color-accent-text);
     }
   }
 

@@ -289,7 +289,7 @@ async function submit() {
 
       &.is-current {
         border-color: var(--color-accent);
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }
@@ -327,7 +327,7 @@ async function submit() {
   &__chosen-name {
     font-family: var(--font-display);
     font-size: var(--fs-md);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__chosen-price {
@@ -339,7 +339,7 @@ async function submit() {
     padding: var(--space-2) var(--space-3);
     border: 1px solid transparent;
     border-radius: var(--radius-control);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
     letter-spacing: 0.02em;
@@ -446,7 +446,7 @@ async function submit() {
   &__total-amount {
     font-family: var(--font-display);
     font-size: var(--fs-2xl);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
 
     small {
       font-size: var(--fs-md);

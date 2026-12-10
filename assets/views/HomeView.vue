@@ -110,9 +110,12 @@ const ICON_STROKE = 1.5;
               <span>{{ pkg.name }}</span>
               <span v-if="pkg.highlighted" class="pricing-preview__recommended">{{ t('pricing.recommended') }}</span>
             </div>
-            <div class="pricing-preview__price">
-              <span class="pricing-preview__price-main">{{ formatMoney(pkg.oneShotPrice) }}</span>
-              <span class="text-muted">{{ t('home.pricingCreate') }}</span>
+            <div class="pricing-preview__amount">
+              <span class="pricing-preview__from">{{ t('pricing.from') }}</span>
+              <div class="pricing-preview__price">
+                <span class="pricing-preview__price-main">{{ formatMoney(pkg.oneShotPrice) }}</span>
+                <span class="text-muted">{{ t('home.pricingCreate') }}</span>
+              </div>
             </div>
             <div class="pricing-preview__sub text-soft">
               + <strong>{{ formatMoney(pkg.monthlyPrice) }}</strong>{{ t('home.pricingMonthlyShort') }} {{ t('home.pricingMonthlySuffix') }}
@@ -234,7 +237,7 @@ h3 {
   }
 
   &__title-accent {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__lead {
@@ -381,6 +384,20 @@ h3 {
     color: var(--color-text-soft);
   }
 
+  &__amount {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  // Prix de départ : le montant final est fixé dans le devis.
+  &__from {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.02em;
+    color: var(--color-text-muted);
+  }
+
   &__price {
     display: flex;
     align-items: baseline;
@@ -412,7 +429,7 @@ h3 {
       color: var(--color-text-soft);
 
       span {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
         font-family: var(--font-mono);
       }
 
@@ -536,7 +553,7 @@ h3 {
   }
 
   &__card:hover &__arrow {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__footer {

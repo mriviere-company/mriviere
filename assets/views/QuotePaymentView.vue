@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
   }
 
   &__notice-icon {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   &__notice-lead {
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
       dd {
         font-family: var(--font-display);
         font-size: var(--fs-lg);
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
 
@@ -461,9 +461,13 @@ onBeforeUnmount(() => {
     cursor: pointer;
 
     a {
-      color: var(--color-accent);
+      color: var(--color-accent-text);
       text-decoration: underline;
       text-underline-offset: 2px;
+
+      &:hover {
+        color: var(--color-accent-text-hover);
+      }
     }
   }
 

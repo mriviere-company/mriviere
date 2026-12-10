@@ -167,7 +167,7 @@ async function logout() {
     &:hover {
       background: var(--color-accent-soft);
       border-color: var(--color-accent);
-      color: var(--color-accent);
+      color: var(--color-accent-text);
     }
   }
 

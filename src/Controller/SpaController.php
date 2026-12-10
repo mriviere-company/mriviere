@@ -102,8 +102,8 @@ HTML;
     {
         return match (true) {
             $path === '/forfaits' => [
-                'Trois forfaits, prix transparents',
-                'Starter, Standard, Premium — création + abonnement mensuel en CAD.',
+                'Trois forfaits, un prix confirmé au devis',
+                'Starter, Standard, Premium — prix de départ en CAD, montant final fixé dans le devis.',
                 'Forfaits',
             ],
             str_starts_with($path, '/forfaits/') => [

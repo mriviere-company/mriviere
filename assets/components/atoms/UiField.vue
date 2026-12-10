@@ -79,7 +79,7 @@ function onInput(e: Event) {
   }
 
   &__req {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     margin-left: 2px;
   }
 

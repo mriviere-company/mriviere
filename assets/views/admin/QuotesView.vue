@@ -172,7 +172,7 @@ function statusLabel(s: AdminQuoteListItem['status']) {
       gap: 2px;
 
       &:hover strong {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }

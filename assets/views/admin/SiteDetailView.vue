@@ -390,7 +390,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
     font-family: var(--font-mono);
     font-size: var(--fs-xs);
     letter-spacing: 0.02em;
-    color: var(--color-accent);
+    color: var(--color-accent-text);
 
     &:hover {
       text-decoration: underline;
@@ -590,7 +590,7 @@ const statusVariant = computed<'success' | 'warn' | 'danger' | 'default'>(() => 
 
       &:hover {
         border-color: var(--color-accent);
-        color: var(--color-accent);
+        color: var(--color-accent-text);
       }
     }
   }

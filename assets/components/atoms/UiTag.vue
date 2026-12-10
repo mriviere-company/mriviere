@@ -29,7 +29,7 @@ withDefaults(defineProps<{
 
   &--accent {
     background: var(--color-accent-soft);
-    color: var(--color-accent);
+    color: var(--color-accent-text);
     border-color: transparent;
   }
 

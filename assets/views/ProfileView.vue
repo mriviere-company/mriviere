@@ -52,7 +52,7 @@ onMounted(async () => {
           :alt="`${t('profile.firstName')} ${t('profile.lastName')}`"
           loading="lazy"
         />
-        <UiMonogram v-else aria-label="Matthieu Rivière" />
+        <UiMonogram v-else aria-label="Matthieu Rivière" :label="t('profile.monogramLabel')" />
       </div>
     </section>
 
@@ -122,7 +122,7 @@ onMounted(async () => {
       transition: color var(--transition-base), border-color var(--transition-base);
 
       &:hover {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
         border-color: var(--color-accent);
       }
     }
