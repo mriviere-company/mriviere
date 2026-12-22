@@ -18,15 +18,15 @@ Site vitrine personnel de **Matthieu Rivière** — travailleur autonome au **Qu
 | Domaine | Outil |
 |---|---|
 | Backend | PHP 8.4, **Symfony 8.2** (controllers fins + services SOLID), Doctrine ORM 3, MariaDB 10.11+ |
-| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 10** |
+| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 11** |
 | Architecture front | **Atomic Design** (`atoms / molecules / organisms / views`) + design system maison (tokens SCSS + composants `Ui*`) |
-| Build | Vite 5 + `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets ; aucun rendu Twig dans la SPA) |
+| Build | Vite 8 + `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets ; aucun rendu Twig dans la SPA) |
 | Templating Twig | **Réservé aux emails** uniquement. Le shell HTML de la SPA est émis en PHP par `SpaController`. |
 | Styles | SCSS + CSS custom properties, **mobile first**, View Transitions API |
 | Paiement | Stripe Checkout (subscription + invoice item pour l'acompte) — devise **CAD** |
 | Email | Symfony Mailer (SMTP Hostinger en prod) |
 | Sécurité super-admin | JWT EdDSA (libsodium Ed25519), opt-in côté clones |
-| Tests | PHPUnit 11, Vitest 2, Playwright |
+| Tests | PHPUnit 11, Vitest 5, Playwright |
 | Hébergement | Hostinger mutualisé PHP + MariaDB |
 
 ---

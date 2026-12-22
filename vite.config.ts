@@ -21,27 +21,23 @@ export default defineConfig({
     // Top-level await (used in assets/i18n/index.ts to lazy-load the active locale)
     // requires the 2022 baseline. All evergreen browsers support it since 2022/2023.
     target: 'es2022',
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         app: './assets/main.ts',
       },
       output: {
-        manualChunks: {
-          'vue-runtime': ['vue', 'vue-router', 'pinia'],
-          'vue-i18n': ['vue-i18n'],
-          'motion': ['@vueuse/motion', '@vueuse/core'],
-          'icons': ['lucide-vue-next'],
+        // Vite 8 (Rolldown): one group per library family, cached across deploys.
+        codeSplitting: {
+          groups: [
+            { name: 'vue-i18n', test: /node_modules[\\/](vue-i18n|@intlify)[\\/]/, priority: 3 },
+            { name: 'motion', test: /node_modules[\\/]@vueuse[\\/]/, priority: 2 },
+            { name: 'icons', test: /node_modules[\\/]lucide-vue-next[\\/]/, priority: 2 },
+            { name: 'vue-runtime', test: /node_modules[\\/](vue|@vue|vue-router|pinia)[\\/]/, priority: 4 },
+          ],
         },
       },
     },
     sourcemap: false,
-  },
-  css: {
-    preprocessorOptions: {
-      scss: {
-        api: 'modern-compiler',
-      },
-    },
   },
   server: {
     port: 5173,

@@ -11,7 +11,7 @@ Stack :
 | Domaine | Outils |
 |---|---|
 | Backend | PHP 8.4, **Symfony 8.2**, Doctrine ORM 3, MariaDB 10.11+ |
-| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 10**, Vite 5 |
+| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 11**, Vite 8 |
 | Architecture front | **Atomic Design** (`atoms/molecules/organisms`) + design system maison (tokens SCSS + composants `Ui*`) |
 | Architecture back | Symfony orienté **SOLID** : controllers fins, services à responsabilité unique, DTOs validés, repositories Doctrine, dépendances injectées par interface quand pertinent |
 | Build | `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets uniquement, pas de templating Twig pour la SPA) |
@@ -19,7 +19,7 @@ Stack :
 | Paiement | Stripe Checkout (mode `subscription` ; acompte 50 % en ligne ponctuelle de la session) — devise **CAD ($)** |
 | PDF | `dompdf/dompdf` 3 — gabarits Twig `templates/pdf/` (devis signé), police DejaVu Sans embarquée, `isRemoteEnabled=false` |
 | Hébergement | Hostinger mutualisé (PHP + MariaDB) |
-| Tests | PHPUnit 11, Vitest 2, Playwright |
+| Tests | PHPUnit 11, Vitest 5, Playwright |
 
 Périmètre fonctionnel :
 
@@ -76,7 +76,7 @@ Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)
 
 ## Internationalisation (i18n)
 
-- **Bibliothèque** : `vue-i18n` v10 en mode Composition API. Configuration dans `assets/i18n/index.ts`.
+- **Bibliothèque** : `vue-i18n` v11 en mode Composition API. Configuration dans `assets/i18n/index.ts`.
 - **Locales** : `fr` (par défaut) et `en`. Fichiers JSON dans `assets/locales/{fr,en}.json`.
 - **Routes** : **URLs plates en français canonique**. Seule la home a trois variantes pour le SEO et le sitemap :
   - `/` → home, locale détectée via `localStorage` puis `navigator.language`, fallback `fr`.
