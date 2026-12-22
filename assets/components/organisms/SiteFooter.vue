@@ -33,6 +33,7 @@ const year = new Date().getFullYear();
             <li><RouterLink :to="localePath('pricing')">{{ t('nav.pricing') }}</RouterLink></li>
             <li><RouterLink :to="localePath('profile')">{{ t('nav.profile') }}</RouterLink></li>
             <li><RouterLink :to="localePath('contact')">{{ t('nav.contact') }}</RouterLink></li>
+            <li><RouterLink :to="localePath('nemotron')">{{ t('nav.nemotron') }}</RouterLink></li>
           </ul>
         </div>
         <div>

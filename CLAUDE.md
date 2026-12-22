@@ -82,7 +82,7 @@ Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)
   - `/` → home, locale détectée via `localStorage` puis `navigator.language`, fallback `fr`.
   - `/fr` → home, force la locale `fr` (utilisée par hreflang/sitemap).
   - `/en` → home, force la locale `en` (utilisée par hreflang/sitemap).
-  - Pages internes : `/forfaits`, `/profil`, `/devis`, `/contact`, `/mentions-legales`, `/cgv` — pas de préfixe locale, la locale vient de `localStorage`.
+  - Pages internes : `/forfaits`, `/profil`, `/devis`, `/contact`, `/mentions-legales`, `/cgv`, `/nemotron-mcp` (projet open source, lien dans le pied de page) — pas de préfixe locale, la locale vient de `localStorage`.
   - `/desabonnement/{id}/{signature}` : page du lien de désabonnement des courriels de devis ; la locale vient du `?locale=` du lien.
 - **Helpers** dans `assets/router/index.ts` : `localePath('home' | 'pricing' | …)` retourne le slug FR canonique. `switchLocale(targetLocale)` met à jour la locale sans naviguer.
 - **Détection initiale** : exact `/fr` ou `/en` dans le path → `localStorage` (`mriviere.locale`) → `navigator.language` → fallback `fr`.

@@ -126,6 +126,11 @@ HTML;
                 'Réponse personnelle sous 24 h ouvrées. Aucun chatbot.',
                 'Contact',
             ],
+            $path === '/nemotron-mcp' => [
+                'nemotron-mcp, un outil open source pour Claude',
+                'Confie les grosses lectures et les modifications répétitives à Nemotron de NVIDIA.',
+                'Open source',
+            ],
             $path === '/mentions-legales' => [
                 'Mentions légales',
                 'Loi 25 (Québec). NEQ 2279489522. Brossard, Québec.',

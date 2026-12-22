@@ -21,7 +21,8 @@
     "menuClose": "Fermer le menu",
     "themeDark": "Activer le thème sombre",
     "themeLight": "Activer le thème clair",
-    "switchToEnglish": "English"
+    "switchToEnglish": "English",
+    "nemotron": "nemotron-mcp"
   },
   "footer": {
     "tagline": "Studio de développement web · Matthieu Rivière. Sites sur-mesure en Symfony et Vue 3.",
@@ -311,5 +312,31 @@
     "invalid": "Ce lien n'est pas valide.",
     "error": "Une erreur est survenue. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "nemotron": {
+    "eyebrow": "Projet open source",
+    "title": "nemotron-mcp",
+    "lead": "Un outil gratuit que j'ai créé pour Claude. Il confie les grosses lectures et les modifications répétitives à un autre modèle, Nemotron de NVIDIA. Claude ne reçoit que la réponse, et son contexte reste léger.",
+    "github": "Voir le code sur GitHub",
+    "privacyLink": "Politique de confidentialité",
+    "howTitle": "Comment ça marche",
+    "how1Title": "Claude donne la consigne",
+    "how1Text": "Il indique les fichiers et ce qu'il cherche, sans les lire lui-même.",
+    "how2Title": "Nemotron fait le gros du travail",
+    "how2Text": "L'outil lit les fichiers sur votre ordinateur, les envoie au modèle et contrôle la réponse.",
+    "how3Title": "Claude reçoit l'essentiel",
+    "how3Text": "Un résumé, des emplacements précis, ou un fichier déjà écrit sur le disque.",
+    "installTitle": "L'installer",
+    "installKey": "Il faut une clé d'API NVIDIA, à créer sur build.nvidia.com.",
+    "codeTitle": "Dans Claude Code",
+    "codeText": "Avec uv et Python 3.11 ou plus récent, tapez cette commande :",
+    "desktopTitle": "Dans Claude Desktop",
+    "desktopText": "Sous Windows ou macOS, téléchargez le fichier .mcpb, puis ouvrez-le avec Claude Desktop.",
+    "desktopButton": "Télécharger l'extension",
+    "dataTitle": "Vos données",
+    "data1": "Je ne collecte rien : l'outil tourne sur votre ordinateur, sans mesure d'audience.",
+    "data2": "Les fichiers que vous déléguez sont envoyés à NVIDIA avec votre propre clé. Ses conditions d'essai lui permettent de s'en servir pour améliorer ses modèles : ne déléguez rien de confidentiel.",
+    "data3": "Les fichiers de secrets connus (.env, clés, identifiants) sont refusés avant tout envoi.",
+    "notice": "Projet indépendant, sous licence MIT, sans lien avec NVIDIA ni Anthropic. Nemotron est une marque de NVIDIA, Claude une marque d'Anthropic."
   }
 }
