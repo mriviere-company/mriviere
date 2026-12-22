@@ -35,6 +35,7 @@ final class SeoController extends AbstractController
             ['/profil', '0.7', false],
             ['/contact', '0.7', false],
             ['/devis', '0.6', false],
+            ['/nemotron-mcp', '0.5', false],
             ['/mentions-legales', '0.3', false],
             ['/cgv', '0.3', false],
         ];

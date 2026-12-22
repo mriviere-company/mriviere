@@ -21,7 +21,8 @@
     "menuClose": "Close menu",
     "themeDark": "Switch to dark theme",
     "themeLight": "Switch to light theme",
-    "switchToEnglish": "Français"
+    "switchToEnglish": "Français",
+    "nemotron": "nemotron-mcp"
   },
   "footer": {
     "tagline": "Web development studio · Matthieu Rivière. Custom sites built with Symfony and Vue 3.",
@@ -311,5 +312,31 @@
     "invalid": "This link is not valid.",
     "error": "Something went wrong. Please try again in a moment.",
     "retry": "Try again"
+  },
+  "nemotron": {
+    "eyebrow": "Open source project",
+    "title": "nemotron-mcp",
+    "lead": "A free tool I built for Claude. It hands big reads and repetitive edits to another model, NVIDIA's Nemotron. Claude gets only the answer, and its context stays light.",
+    "github": "View the code on GitHub",
+    "privacyLink": "Privacy policy",
+    "howTitle": "How it works",
+    "how1Title": "Claude gives the task",
+    "how1Text": "It names the files and what to look for, without reading them itself.",
+    "how2Title": "Nemotron does the bulk work",
+    "how2Text": "The tool reads the files on your computer, sends them to the model and checks the answer.",
+    "how3Title": "Claude gets what matters",
+    "how3Text": "A summary, exact locations, or a file already written to disk.",
+    "installTitle": "Install it",
+    "installKey": "You need an NVIDIA API key, created at build.nvidia.com.",
+    "codeTitle": "In Claude Code",
+    "codeText": "With uv and Python 3.11 or later, type this command:",
+    "desktopTitle": "In Claude Desktop",
+    "desktopText": "On Windows or macOS, download the .mcpb file, then open it with Claude Desktop.",
+    "desktopButton": "Download the extension",
+    "dataTitle": "Your data",
+    "data1": "I collect nothing: the tool runs on your computer, with no tracking.",
+    "data2": "The files you delegate are sent to NVIDIA with your own key. Its trial terms let it use them to improve its models: do not delegate anything confidential.",
+    "data3": "Known secret files (.env, keys, credentials) are refused before anything is sent.",
+    "notice": "Independent project under the MIT license, not affiliated with NVIDIA or Anthropic. Nemotron is a trademark of NVIDIA, Claude of Anthropic."
   }
 }

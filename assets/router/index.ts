@@ -22,6 +22,7 @@ const PATHS = {
   contact: '/contact',
   legals: '/mentions-legales',
   terms: '/cgv',
+  nemotron: '/nemotron-mcp',
 } as const;
 
 type PathKey = keyof typeof PATHS;
@@ -53,6 +54,7 @@ const publicRoutes: RouteRecordRaw[] = [
   { path: '/contact', name: 'contact', component: () => import('@/views/ContactView.vue'), meta: { titleKey: 'nav.contact' } },
   { path: '/mentions-legales', name: 'legals', component: () => import('@/views/LegalsView.vue'), meta: { titleKey: 'nav.legals' } },
   { path: '/cgv', name: 'terms', component: () => import('@/views/TermsView.vue'), meta: { titleKey: 'nav.terms' } },
+  { path: '/nemotron-mcp', name: 'nemotron', component: () => import('@/views/NemotronView.vue'), meta: { titleKey: 'nav.nemotron' } },
 ];
 
 export const router = createRouter({

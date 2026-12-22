@@ -47,7 +47,7 @@ L'abonnement inclut hébergement, domaine, certificat SSL, sauvegardes automatiq
 
 ## Bilinguisme
 
-- **URLs canoniques en français** : `/forfaits`, `/profil`, `/devis`, `/contact`, `/mentions-legales`, `/cgv`. Pas de préfixe `/fr/...` ni `/en/...` sur les pages internes.
+- **URLs canoniques en français** : `/forfaits`, `/profil`, `/devis`, `/contact`, `/mentions-legales`, `/cgv`, `/nemotron-mcp`. Pas de préfixe `/fr/...` ni `/en/...` sur les pages internes.
 - **Home seule** a trois variantes pour le SEO et le sitemap : `/` (locale détectée), `/fr` (force FR), `/en` (force EN).
 - **Détection initiale** : URL exacte (`/fr` / `/en`) > `localStorage` (`mriviere.locale`) > `navigator.language` > fallback `fr`.
 - Toutes les chaînes UI sont externalisées dans `assets/locales/fr.json` et `assets/locales/en.json`.

@@ -34,4 +34,15 @@ final class SpaControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-transform', (string) $client->getResponse()->headers->get('Cache-Control'));
     }
+
+    public function testNemotronPageHasItsOwnPreviewAndIsInTheSitemap(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/nemotron-mcp');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('property="og:title" content="nemotron-mcp', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/sitemap.xml');
+        self::assertStringContainsString('/nemotron-mcp</loc>', (string) $client->getResponse()->getContent());
+    }
 }
