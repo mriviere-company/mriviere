@@ -1,0 +1,48 @@
+version: 2
+
+# Même réglage que le dépôt Area. Une seule PR par semaine pour TOUTES les mises à jour de version
+# (Composer, npm, GitHub Actions). Les correctifs de SÉCURITÉ n'attendent pas le lundi : Dependabot
+# les ouvre dès qu'une faille corrigée est publiée, en une PR par écosystème (groupes « security »).
+# Les alertes et les correctifs de sécurité s'activent dans Settings › Code security, pas ici.
+# Paquet qui bloque la PR groupée (montée majeure qui casse la CI) : commenter
+# « @dependabot ignore <paquet> major version » sur la PR, elle est recréée sans lui.
+# Fusionner ne met rien en ligne : lancer ensuite ./deploy.sh.
+multi-ecosystem-groups:
+  dependances:
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Toronto"
+    labels:
+      - "dependencies"
+
+updates:
+  # Composer (Symfony/PHP)
+  - package-ecosystem: "composer"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "dependances"
+    versioning-strategy: increase
+    groups:
+      composer-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # npm (Vue, Vite)
+  - package-ecosystem: "npm"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "dependances"
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "dependances"
