@@ -42,7 +42,7 @@ final class CallbackController extends AbstractController
         }
         \assert($dto instanceof CallbackRequestPayload);
 
-        // Parse the slot in America/Toronto, store as UTC.
+        // The form sends Québec time; CallbackRequest stores it as UTC.
         try {
             $slot = new \DateTimeImmutable($dto->slot, new \DateTimeZone('America/Toronto'));
         } catch (\Exception) {

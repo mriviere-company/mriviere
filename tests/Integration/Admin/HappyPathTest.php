@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Admin;
 use App\Entity\CallbackRequest;
 use App\Entity\ContactMessage;
 use App\Entity\ManagedSite;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Happy-path coverage for the authenticated `/api/admin/*` endpoints.
@@ -56,6 +57,40 @@ final class HappyPathTest extends AdminWebTestCase
         // Mark-read flips the status without HTTP error.
         $this->client->request('POST', sprintf('/api/admin/messages/%d/read', $message->getId()));
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The slot is typed in Québec time and read back from the database as UTC: the admin must get
+     * the same instant, in winter (UTC-5) and in summer (UTC-4).
+     */
+    #[DataProvider('quebecSlots')]
+    public function testCallbackSlotKeepsItsInstantOnceReloaded(string $quebecTime, string $expectedUtc): void
+    {
+        $em = static::getContainer()->get('doctrine')->getManager();
+        $cb = new CallbackRequest(
+            name: 'Test Callback',
+            email: 'cb@example.com',
+            phone: '+1 514 555 0123',
+            preferredSlot: new \DateTimeImmutable($quebecTime, new \DateTimeZone('America/Toronto')),
+        );
+        $em->persist($cb);
+        $em->flush();
+        $id = $cb->getId();
+        $em->clear();
+
+        $this->client->request('GET', '/api/admin/callbacks');
+        self::assertResponseIsSuccessful();
+        $body = json_decode($this->client->getResponse()->getContent(), true);
+        $slots = array_column($body['callbacks'], 'preferredSlot', 'id');
+
+        self::assertSame($expectedUtc, $slots[$id]);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function quebecSlots(): iterable
+    {
+        yield 'winter' => ['2027-01-05 10:30', '2027-01-05T15:30:00+00:00'];
+        yield 'summer' => ['2027-07-06 10:30', '2027-07-06T14:30:00+00:00'];
     }
 
     public function testCallbacksListAndArchive(): void
