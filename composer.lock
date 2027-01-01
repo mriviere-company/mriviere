@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cceb5ff9c3e7cd13e556f4afa37dc6f2",
+    "content-hash": "2258568002c18af38cbbcd174b1eff30",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -2193,29 +2193,28 @@
         },
         {
             "name": "stripe/stripe-php",
-            "version": "v24.0.0",
+            "version": "v15.10.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stripe/stripe-php.git",
-                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568"
+                "reference": "ead932a95882ff579e6662998ec2f13b3f2b1bb5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/de33b89b68a161a0792323fe369f1eb6a33a8568",
-                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568",
+                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/ead932a95882ff579e6662998ec2f13b3f2b1bb5",
+                "reference": "ead932a95882ff579e6662998ec2f13b3f2b1bb5",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-json": "*",
                 "ext-mbstring": "*",
-                "php": ">=7.4.0"
+                "php": ">=5.6.0"
             },
             "require-dev": {
-                "friendsofphp/php-cs-fixer": "3.94.0",
+                "friendsofphp/php-cs-fixer": "3.5.0",
                 "phpstan/phpstan": "^1.2",
-                "phpunit/phpunit": "^8.0 || ^9.0",
-                "symfony/var-dumper": "^5.4 || ^6.4 || ^7.4 || ^8.0"
+                "phpunit/phpunit": "^5.7 || ^9.0"
             },
             "type": "library",
             "extra": {
@@ -2224,9 +2223,6 @@
                 }
             },
             "autoload": {
-                "files": [
-                    "lib/version_check.php"
-                ],
                 "psr-4": {
                     "Stripe\\": "lib/"
                 }
@@ -2250,9 +2246,10 @@
             ],
             "support": {
                 "issues": "https://github.com/stripe/stripe-php/issues",
-                "source": "https://github.com/stripe/stripe-php/tree/v24.0.0"
+                "source": "https://github.com/stripe/stripe-php/tree/v15.10.1"
             },
-            "time": "2026-12-17T20:04:04+00:00"
+            "time": "2026-10-27T19:44:35+00:00",
+            "published-time": "2026-10-27T20:53:00+00:00"
         },
         {
             "name": "symfony/asset",
@@ -10553,10 +10550,10 @@
     "platform": {
         "php": ">=8.3",
         "ext-ctype": "*",
+        "ext-dom": "*",
         "ext-gd": "*",
         "ext-iconv": "*",
         "ext-intl": "*",
-        "ext-dom": "*",
         "ext-xsl": "*"
     },
     "platform-dev": {},
