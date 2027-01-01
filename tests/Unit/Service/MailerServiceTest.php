@@ -11,6 +11,7 @@ use App\Entity\Package;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Service\MailerService;
+use App\Service\Payment\FailedInvoice;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -128,6 +129,7 @@ final class MailerServiceTest extends TestCase
             'quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/devis/paiement/abc?t=T&locale=fr',
             'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
             'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
+            'invoice' => new FailedInvoice('sub_1', 7900, 1, null, 'https://invoice.stripe.com/i/x'), 'nextAttempt' => '3 février 2027 à 10 h 30',
             'message' => new \App\Entity\ContactMessage('Jean Test', 'jean@example.ca', "Bonjour,\nun message."),
             'callback' => new \App\Entity\CallbackRequest('Jean Test', 'jean@example.ca', '514 555 0100', new \DateTimeImmutable('2026-12-01 10:00')),
             'address' => 'marie@exemple.ca', 'unsubscribedAt' => new \DateTimeImmutable('2026-12-01 10:00'),
@@ -254,6 +256,34 @@ final class MailerServiceTest extends TestCase
         self::assertSame('https://ex.test/admin/quotes/' . $quote->getId(), $email->getContext()['adminUrl']);
     }
 
+    public function testFailedMonthlyPaymentAlertGoesToAdmin(): void
+    {
+        $quote = $this->quote();
+        $this->service->sendInvoiceFailedAlert($quote, new FailedInvoice('sub_1', 7900, 2, new \DateTimeImmutable('2027-02-03 15:30', new \DateTimeZone('UTC')), 'https://invoice.stripe.com/i/x'));
+
+        $email = $this->sent[0];
+        self::assertSame('admin@ex.test', $email->getTo()[0]->getAddress());
+        self::assertSame('⚠ Paiement mensuel refusé — ' . $quote->getClientName(), $email->getSubject());
+        $text = $this->twig()->render((string) $email->getTextTemplate(), $email->getContext());
+        self::assertStringContainsString('79 $ CAD', $text);
+        self::assertStringContainsString('Tentative : 2', $text);
+        // Québec time, in French.
+        self::assertMatchesRegularExpression('/3 février 2027.*10.*30/u', $text);
+        self::assertStringContainsString($quote->getClientEmail(), $text);
+        self::assertStringContainsString('https://invoice.stripe.com/i/x', $text);
+        self::assertStringContainsString('https://ex.test/admin/quotes/' . $quote->getId(), $text);
+    }
+
+    public function testFailedMonthlyPaymentAlertSaysWhenStripeStopsTrying(): void
+    {
+        $this->service->sendInvoiceFailedAlert($this->quote(), new FailedInvoice('sub_1', 7900, 4, null, null));
+
+        $email = $this->sent[0];
+        $text = $this->twig()->render((string) $email->getTextTemplate(), $email->getContext());
+        self::assertStringContainsString('aucune, Stripe n’essaiera plus', $text);
+        self::assertStringNotContainsString('Facture Stripe', $text);
+    }
+
     public function testAllTemplatesRender(): void
     {
         $twig = $this->twig();
@@ -262,6 +292,7 @@ final class MailerServiceTest extends TestCase
             'quote' => $quote, 'signature' => $this->signature($quote), 'paymentUrl' => 'https://ex.test/devis/abc',
             'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
             'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
+            'invoice' => new FailedInvoice('sub_1', 7900, 1, null, 'https://invoice.stripe.com/i/x'), 'nextAttempt' => '3 février 2027 à 10 h 30',
         ];
         $ctx['email'] = new WrappedTemplatedEmail($twig, new TemplatedEmail());
         foreach (glob(dirname(__DIR__, 3) . '/templates/emails/{quote,payment}_*.twig', GLOB_BRACE) as $file) {

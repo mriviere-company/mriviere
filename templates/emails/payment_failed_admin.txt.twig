@@ -1,0 +1,22 @@
+⚠ Paiement mensuel refusé
+
+Stripe n’a pas pu prélever l’abonnement de ce client.
+
+Montant dû : {{ invoice.amountDueCents|cad('fr') }}
+Tentative : {{ invoice.attemptCount }}
+Prochaine tentative : {{ nextAttempt ?? 'aucune, Stripe n’essaiera plus' }}
+
+Client :
+{{ quote.clientName }}{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}
+
+{{ quote.clientEmail }} · {{ quote.clientPhone }}
+
+{% if invoice.invoiceUrl %}
+Facture Stripe (le client peut la payer depuis ce lien, avec une autre carte) :
+{{ invoice.invoiceUrl }}
+
+{% endif %}
+Abonnement Stripe : {{ invoice.subscriptionId }}
+
+Le statut du devis n’a pas changé, et le site n’a pas prévenu le client.
+Fiche du devis : {{ adminUrl }}

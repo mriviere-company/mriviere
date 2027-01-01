@@ -13,6 +13,7 @@ use App\Entity\Package;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Service\MailerService;
+use App\Service\Payment\FailedInvoice;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -34,7 +35,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class MailPreviewCommand extends Command
 {
     private const CLIENT_TYPES = ['receipt', 'accepted', 'phone', 'declined', 'signed-client'];
-    private const ADMIN_TYPES = ['admin-quote', 'signed-admin', 'payment-alert', 'contact', 'callback'];
+    private const ADMIN_TYPES = ['admin-quote', 'signed-admin', 'payment-alert', 'payment-failed', 'contact', 'callback'];
 
     public function __construct(
         private readonly MailerService $mailer,
@@ -81,7 +82,7 @@ final class MailPreviewCommand extends Command
         if ($type === 'phone') {
             $quote->setOrigin(QuoteOrigin::Phone);
         }
-        if (in_array($type, ['accepted', 'phone', 'declined', 'signed-client', 'signed-admin', 'payment-alert'], true)) {
+        if (in_array($type, ['accepted', 'phone', 'declined', 'signed-client', 'signed-admin', 'payment-alert', 'payment-failed'], true)) {
             $message = $locale === 'en' ? 'Sample message: delivery within two weeks.' : 'Message d\'exemple : livraison sous deux semaines.';
             $quote->accept($quote->getPackage(), 209900, 7900, $message, hash('sha256', 'apercu'), $now->modify('+30 days'), $now);
         }
@@ -95,6 +96,7 @@ final class MailPreviewCommand extends Command
             'admin-quote' => $this->mailer->sendQuoteAdminNotification($quote),
             'signed-admin' => $this->mailer->sendQuoteSignedToAdmin($quote, $signature, $pdf),
             'payment-alert' => $this->mailer->sendUnexpectedPaymentAlert($quote, QuoteStatus::Declined, 'cs_exemple', 'cus_exemple', 'sub_exemple'),
+            'payment-failed' => $this->mailer->sendInvoiceFailedAlert($quote, new FailedInvoice('sub_exemple', 7900, 1, $now->modify('+3 days'), 'https://invoice.stripe.com/exemple')),
             'contact' => $this->mailer->sendContactNotification(new ContactMessage('Client Exemple', $to, 'Bonjour, ceci est un message d\'exemple envoyé depuis le formulaire de contact.')),
             'callback' => $this->mailer->sendCallbackNotification(new CallbackRequest('Client Exemple', $to, '514 555 0100', $now->modify('+1 day'))),
         };
