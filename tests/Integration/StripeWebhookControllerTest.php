@@ -12,6 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mime\Email;
 
 final class StripeWebhookControllerTest extends WebTestCase
 {
@@ -52,7 +53,13 @@ final class StripeWebhookControllerTest extends WebTestCase
         if ($metaQuote !== null) {
             $object['metadata'] = ['quote_id' => $metaQuote];
         }
-        $payload = json_encode(['id' => 'evt_test', 'object' => 'event', 'type' => 'checkout.session.completed', 'data' => ['object' => $object]], JSON_THROW_ON_ERROR);
+        $this->send('checkout.session.completed', $object, $signature);
+    }
+
+    /** @param array<string, mixed> $object */
+    private function send(string $type, array $object, ?string $signature = null): void
+    {
+        $payload = json_encode(['id' => 'evt_test', 'object' => 'event', 'type' => $type, 'data' => ['object' => $object]], JSON_THROW_ON_ERROR);
         $secret = (string) static::getContainer()->getParameter('app.stripe.webhook_secret');
         $time = time();
         $header = $signature ?? sprintf('t=%d,v1=%s', $time, hash_hmac('sha256', $time . '.' . $payload, $secret));
@@ -182,5 +189,59 @@ final class StripeWebhookControllerTest extends WebTestCase
         self::assertSame(QuoteStatus::DepositPaid, $fresh->getStatus());
         self::assertSame('sub_original', $fresh->getStripeSubscriptionId());
         self::assertEmailCount(1);
+    }
+
+    /**
+     * Failed renewal as Stripe sends it since API version 2025-03-31: the subscription id is under `parent`.
+     *
+     * @return array<string, mixed>
+     */
+    private function failedInvoice(string $subscriptionId): array
+    {
+        return [
+            'id' => 'in_123',
+            'object' => 'invoice',
+            'amount_due' => 7900,
+            'attempt_count' => 1,
+            'next_payment_attempt' => 1801681173,
+            'hosted_invoice_url' => 'https://invoice.stripe.com/i/acct_1/test',
+            'parent' => [
+                'type' => 'subscription_details',
+                'quote_details' => null,
+                'subscription_details' => ['subscription' => $subscriptionId, 'metadata' => []],
+            ],
+        ];
+    }
+
+    private function activeQuote(string $subscriptionId): Quote
+    {
+        $quote = $this->quote(true);
+        $quote->setStatus(QuoteStatus::Active);
+        $quote->setStripeSubscriptionId($subscriptionId);
+        $this->em()->flush();
+
+        return $quote;
+    }
+
+    public function testFailedMonthlyPaymentAlertsTheAdminAndKeepsTheStatus(): void
+    {
+        $quote = $this->activeQuote('sub_failed');
+        $this->send('invoice.payment_failed', $this->failedInvoice('sub_failed'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame(static::getContainer()->getParameter('app.admin_email'), $email->getTo()[0]->getAddress());
+        self::assertStringContainsString('Client Test', (string) $email->getSubject());
+        self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
+    }
+
+    public function testFailedPaymentOfAnUnknownSubscriptionIsAcceptedWithoutAlert(): void
+    {
+        $this->send('invoice.payment_failed', $this->failedInvoice('sub_from_elsewhere'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(0);
     }
 }

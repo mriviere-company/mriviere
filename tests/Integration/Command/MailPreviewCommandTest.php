@@ -71,6 +71,16 @@ final class MailPreviewCommandTest extends KernelTestCase
         self::assertSame($recipientsBefore, (int) $connection->fetchOne('SELECT COUNT(*) FROM email_recipients'));
     }
 
+    public function testFailedPaymentPreviewIsSent(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['type' => 'payment-failed', 'to' => 'preview@example.com']));
+
+        self::assertEmailCount(1);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertStringContainsString('Paiement mensuel refusé', (string) $message->getSubject());
+    }
+
     private function countQuotes(): int
     {
         return (int) self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM quotes');

@@ -1,0 +1,26 @@
+{% extends 'emails/_layout.html.twig' %}
+
+{% block title %}Paiement mensuel refusé{% endblock %}
+
+{% block preheader %}{{ quote.clientName }} — {{ invoice.amountDueCents|cad('fr') }} non payés.{% endblock %}
+
+{% block content %}
+  <h1>⚠ Paiement mensuel refusé</h1>
+  <p>Stripe n’a pas pu prélever l’abonnement de ce client.</p>
+  <callout class="amounts">
+    <p>Montant dû&nbsp;: <strong>{{ invoice.amountDueCents|cad('fr') }}</strong></p>
+    <p>Tentative&nbsp;: <strong>{{ invoice.attemptCount }}</strong></p>
+    <p>Prochaine tentative&nbsp;: <strong>{{ nextAttempt ?? 'aucune, Stripe n’essaiera plus' }}</strong></p>
+  </callout>
+
+  <h2>Client</h2>
+  <p>
+    <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br>
+    {{ quote.clientEmail }} · {{ quote.clientPhone }}
+  </p>
+
+  {% if invoice.invoiceUrl %}<p><a href="{{ invoice.invoiceUrl }}">Facture Stripe</a>&nbsp;: le client peut la payer depuis ce lien, avec une autre carte.</p>{% endif %}
+  <p>Abonnement Stripe&nbsp;: <code>{{ invoice.subscriptionId }}</code></p>
+  <p>Le statut du devis n’a pas changé, et le site n’a pas prévenu le client.</p>
+  <button class="radius" href="{{ adminUrl }}">Ouvrir la fiche du devis</button>
+{% endblock %}

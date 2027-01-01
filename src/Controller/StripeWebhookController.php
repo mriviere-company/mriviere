@@ -8,6 +8,7 @@ use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Repository\QuoteRepository;
 use App\Service\MailerService;
+use App\Service\Payment\FailedInvoice;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -152,18 +153,21 @@ final class StripeWebhookController extends AbstractController
 
     private function onInvoiceFailed(Event $event): void
     {
-        $invoice = $event->data->object;
-        $subId = is_string($invoice->subscription ?? null) ? $invoice->subscription : null;
-        if ($subId === null) {
+        $invoice = FailedInvoice::fromStripe($event->data->object);
+        $quote = $invoice === null ? null : $this->quotes->findBySubscription($invoice->subscriptionId);
+        if ($invoice === null || $quote === null) {
             return;
         }
-        $quote = $this->quotes->findBySubscription($subId);
-        if ($quote === null) {
-            return;
-        }
+
         $this->logger->warning('Invoice payment failed', [
             'quote' => (string) $quote->getId(),
-            'invoice' => $invoice->id ?? null,
+            'subscription' => $invoice->subscriptionId,
+            'attempt' => $invoice->attemptCount,
         ]);
+        try {
+            $this->mailer->sendInvoiceFailedAlert($quote, $invoice);
+        } catch (\Throwable $e) {
+            $this->logger->error('Failed payment alert email failed', ['quote' => (string) $quote->getId(), 'error' => $e->getMessage()]);
+        }
     }
 }

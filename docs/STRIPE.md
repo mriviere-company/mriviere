@@ -81,7 +81,7 @@ Dashboard Stripe → **Developers → Webhooks → Add endpoint** :
 - **Events** :
   - `checkout.session.completed` — marque le devis `deposit_paid` (si le devis était `signed`) ; tout autre statut = paiement inattendu : enregistré + courriel d'alerte à Matthieu, **jamais** de remboursement automatique ; les rejeux sont ignorés
   - `customer.subscription.created` — lie le `subscription_id` au devis et passe en `active`
-  - `invoice.payment_failed` — log seulement (pour le moment)
+  - `invoice.payment_failed` — mensualité refusée : courriel d'alerte à Matthieu à chaque tentative (montant, prochaine tentative, lien de la facture) ; le statut du devis ne change pas et le site n'écrit pas au client. L'identifiant de l'abonnement est lu dans `parent.subscription_details` (API Stripe ≥ 2025-03-31), avec repli sur l'ancien champ `subscription`
 
 ### 3.2 Signing secret
 

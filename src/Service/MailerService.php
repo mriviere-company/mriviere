@@ -10,6 +10,7 @@ use App\Entity\ContactMessage;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
+use App\Service\Payment\FailedInvoice;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
@@ -198,6 +199,24 @@ final readonly class MailerService
         $this->mailer->send($email);
     }
 
+    public function sendInvoiceFailedAlert(Quote $quote, FailedInvoice $invoice): void
+    {
+        $email = (new TemplatedEmail())
+            ->from(new Address($this->fromEmail, 'rivierematthieu.com'))
+            ->to($this->adminEmail)
+            ->subject(sprintf('⚠ Paiement mensuel refusé — %s', $quote->getClientName()))
+            ->htmlTemplate('emails/payment_failed_admin.html.twig')
+            ->textTemplate('emails/payment_failed_admin.txt.twig')
+            ->context([
+                'quote' => $quote,
+                'invoice' => $invoice,
+                'nextAttempt' => $invoice->nextAttemptAt === null ? null : $this->formatDateTime($invoice->nextAttemptAt, 'fr_CA'),
+                'adminUrl' => $this->adminUrl($quote),
+            ]);
+
+        $this->mailer->send($email);
+    }
+
     private function clientEmail(Quote $quote): TemplatedEmail
     {
         return (new TemplatedEmail())
@@ -221,14 +240,14 @@ final readonly class MailerService
         if ($expires === null) {
             return null;
         }
-        $isEnglish = $quote->getLocale() === 'en';
-        $formatter = new \IntlDateFormatter(
-            $isEnglish ? 'en_CA' : 'fr_CA',
-            \IntlDateFormatter::LONG,
-            \IntlDateFormatter::SHORT,
-            'America/Toronto',
-        );
 
-        return (string) $formatter->format($expires);
+        return $this->formatDateTime($expires, $quote->getLocale() === 'en' ? 'en_CA' : 'fr_CA');
+    }
+
+    private function formatDateTime(\DateTimeImmutable $date, string $locale): string
+    {
+        $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::SHORT, 'America/Toronto');
+
+        return (string) $formatter->format($date);
     }
 }
