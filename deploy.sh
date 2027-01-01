@@ -143,6 +143,7 @@ RSYNC_FLAGS=(
   --exclude='/CLAUDE.md'
   --exclude='/README.md'
   --exclude='/*.docx'
+  --exclude='/*.png'               # images de travail à la racine (celles du site sont dans public/)
 
   # Sous-domaines hébergés à côté du site — ne jamais toucher.
   --exclude='/exemple/'            # sous-domaine indépendant, vit sur le serveur
