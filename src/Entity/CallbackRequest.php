@@ -46,7 +46,8 @@ class CallbackRequest
         $this->name = $name;
         $this->email = $email;
         $this->phone = $phone;
-        $this->preferredSlot = $preferredSlot;
+        // Doctrine stores the wall-clock time without its time zone and reads it back as UTC.
+        $this->preferredSlot = $preferredSlot->setTimezone(new \DateTimeZone('UTC'));
         $this->createdAt = new \DateTimeImmutable();
     }
 
