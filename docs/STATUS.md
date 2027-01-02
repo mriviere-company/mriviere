@@ -53,9 +53,9 @@ Détails : `docs/STRIPE.md` (paiement), `docs/DEPLOY.md` (serveur), `docs/CENTRA
 
 Déployé ce jour-là (PR #18 à #23) : dépendances à jour, heure des rendez-vous téléphoniques enregistrée en UTC, alerte quand une mensualité est refusée.
 
-Ensuite, dans des PR séparées (vérifier dans `releases.log` si elles sont en ligne) :
+Déployé le soir même (commit `c1ce29c`, PR #24 à #27) :
 
-- **Abonnement terminé** (PR #25) : l'événement Stripe `customer.subscription.deleted` passe le devis à « Annulé », le retire des revenus mensuels et envoie un courriel à Matthieu. Le client ne reçoit rien du site. Les événements rejoués ou arrivés dans le désordre sont gérés.
+- **Abonnement terminé** (PR #25) : l'événement Stripe `customer.subscription.deleted` passe le devis à « Annulé », le retire des revenus mensuels et envoie un courriel à Matthieu. Le client ne reçoit rien du site. Les événements rejoués ou arrivés dans le désordre sont gérés. Le webhook réel reçoit cet événement depuis le 2027-01-01.
 - **Petites corrections** (PR #24) : dates des courriels à l'admin en français et à l'heure du Québec ; `www.rivierematthieu.com` redirigé en 301 ; plus de ligne ajoutée à `var/log/deprecation.log` à chaque visite.
 - **Anglais** (PR #26) : options des forfaits et biographie traduites, champ « Biographie (anglais) » dans l'admin, migration `Version20270101000000`.
 
@@ -65,8 +65,7 @@ Ensuite, dans des PR séparées (vérifier dans `releases.log` si elles sont en 
 
 ### À faire par Matthieu
 
-1. **Webhook Stripe réel** : y ajouter `customer.subscription.deleted` une fois la PR #25 déployée (`docs/STRIPE.md`). Sans cela, une annulation ne change rien sur le site.
-2. **Tâches cron** `app:health:check-all` et `app:stats:sync-yesterday` : à créer dans hPanel quand il y aura un site client à superviser (`docs/DEPLOY.md` §10).
+- **Tâches cron** `app:health:check-all` et `app:stats:sync-yesterday` : à créer dans hPanel quand il y aura un site client à superviser (`docs/DEPLOY.md` §10).
 
 ### Côté sites clients (super-admin)
 
@@ -94,6 +93,7 @@ Le côté central appelle ces adresses sur chaque site client, qui doit les four
 
 - `config/reference.php`, `config/schema.json` et `tsconfig.tsbuildinfo` se modifient tout seuls : **ne pas les committer**.
 - `exemple.rivierematthieu.com` et `periples.rivierematthieu.com` sont dans des sous-dossiers du même `public_html`. Une règle du `.htaccess` racine doit viser un nom d'hôte exact. Après un déploiement qui y touche, vérifier ces deux sites et le webhook.
+- Cloudflare est devant le site et garde `robots.txt` jusqu'à 4 h : après un déploiement, vérifier avec un paramètre (`/robots.txt?v=2`).
 - `doctrine:fixtures:load` sans `--append` **vide la base**. Les devis des tests E2E se chargent avec `--group=e2e --append`.
 - Avec `php -S`, les variables d'environnement du terminal ne remplacent pas `.env.local` : le serveur utilise alors la base locale.
 - Dans un test, les courriels s'accumulent d'une requête à l'autre (Symfony 8.2) : compter le total, pas ceux de la dernière requête.
