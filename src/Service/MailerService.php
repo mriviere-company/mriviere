@@ -10,6 +10,7 @@ use App\Entity\ContactMessage;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
+use App\Service\Payment\CancelledSubscription;
 use App\Service\Payment\FailedInvoice;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
@@ -211,6 +212,31 @@ final readonly class MailerService
                 'quote' => $quote,
                 'invoice' => $invoice,
                 'nextAttempt' => $invoice->nextAttemptAt === null ? null : $this->formatDateTime($invoice->nextAttemptAt, 'fr_CA'),
+                'adminUrl' => $this->adminUrl($quote),
+            ]);
+
+        $this->mailer->send($email);
+    }
+
+    public function sendSubscriptionCancelledAlert(Quote $quote, CancelledSubscription $subscription): void
+    {
+        $email = (new TemplatedEmail())
+            ->from(new Address($this->fromEmail, 'rivierematthieu.com'))
+            ->to($this->adminEmail)
+            ->subject(sprintf('⚠ Abonnement annulé — %s', $quote->getClientName()))
+            ->htmlTemplate('emails/subscription_cancelled_admin.html.twig')
+            ->textTemplate('emails/subscription_cancelled_admin.txt.twig')
+            ->context([
+                'quote' => $quote,
+                'subscription' => $subscription,
+                'endedAt' => $subscription->endedAt === null ? null : $this->formatDateTime($subscription->endedAt, 'fr_CA'),
+                'reason' => match ($subscription->reason) {
+                    'cancellation_requested' => 'demande d’annulation dans Stripe',
+                    'payment_failed' => 'paiements refusés',
+                    'payment_disputed' => 'paiement contesté par le client',
+                    null => 'non précisée',
+                    default => $subscription->reason,
+                },
                 'adminUrl' => $this->adminUrl($quote),
             ]);
 

@@ -90,6 +90,7 @@ MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587
 3. Événements :
    - `checkout.session.completed`
    - `customer.subscription.created`
+   - `customer.subscription.deleted`
    - `invoice.payment_failed`
 4. Copier le `whsec_…` → `STRIPE_WEBHOOK_SECRET` dans `.env.local`
 

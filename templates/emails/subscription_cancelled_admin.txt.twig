@@ -1,0 +1,17 @@
+⚠ Abonnement annulé
+
+L’abonnement de ce client a pris fin dans Stripe. Stripe ne prélèvera plus rien pour cet abonnement.
+
+Mensualité perdue : {{ quote.totalMonthlyCents|cad('fr') }}
+Date de fin : {{ endedAt ?? 'non précisée' }}
+Raison : {{ reason }}
+
+Client :
+{{ quote.clientName }}{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}
+
+{{ quote.clientEmail }} · {{ quote.clientPhone }}
+
+Abonnement Stripe : {{ subscription.subscriptionId }}
+
+Le devis est passé à « Annulé » et ne compte plus dans les revenus mensuels. Le site n’a pas prévenu le client.
+Fiche du devis : {{ adminUrl }}

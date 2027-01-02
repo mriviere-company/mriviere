@@ -11,7 +11,9 @@ use App\Entity\Package;
 use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use App\Service\MailerService;
+use App\Service\Payment\CancelledSubscription;
 use App\Service\Payment\FailedInvoice;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -131,6 +133,7 @@ final class MailerServiceTest extends TestCase
             'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
             'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
             'invoice' => new FailedInvoice('sub_1', 7900, 1, null, 'https://invoice.stripe.com/i/x'), 'nextAttempt' => '3 février 2027 à 10 h 30',
+            'subscription' => new CancelledSubscription('sub_1', null, 'payment_failed'), 'endedAt' => null, 'reason' => 'paiements refusés',
             'message' => new \App\Entity\ContactMessage('Jean Test', 'jean@example.ca', "Bonjour,\nun message."),
             'callback' => new \App\Entity\CallbackRequest('Jean Test', 'jean@example.ca', '514 555 0100', new \DateTimeImmutable('2026-12-01 10:00')),
             'address' => 'marie@exemple.ca', 'unsubscribedAt' => new \DateTimeImmutable('2026-12-01 10:00'),
@@ -285,6 +288,38 @@ final class MailerServiceTest extends TestCase
         self::assertStringNotContainsString('Facture Stripe', $text);
     }
 
+    public function testCancelledSubscriptionAlertGoesToAdmin(): void
+    {
+        $quote = $this->quote();
+        $this->service->sendSubscriptionCancelledAlert($quote, new CancelledSubscription('sub_1', new \DateTimeImmutable('2027-02-03 15:30', new \DateTimeZone('UTC')), 'payment_failed'));
+
+        [$email, $html, $text] = $this->sentAndRendered();
+        self::assertSame('admin@ex.test', $email->getTo()[0]->getAddress());
+        self::assertSame('⚠ Abonnement annulé — ' . $quote->getClientName(), $email->getSubject());
+        foreach ([html_entity_decode($html), $text] as $body) {
+            self::assertStringContainsString('49 $ CAD', $body);
+            self::assertStringContainsString('paiements refusés', $body);
+            // A client who paid twice may have another one running.
+            self::assertStringContainsString('ne prélèvera plus rien pour cet abonnement', $body);
+            // Québec time, in French.
+            self::assertMatchesRegularExpression('/3 février 2027.*10.*30/u', $body);
+            self::assertStringContainsString($quote->getClientEmail(), $body);
+            self::assertStringContainsString('sub_1', $body);
+            self::assertStringContainsString('https://ex.test/admin/quotes/' . $quote->getId(), $body);
+        }
+    }
+
+    #[TestWith(['cancellation_requested', 'demande d’annulation'])]
+    #[TestWith(['payment_disputed', 'paiement contesté par le client'])]
+    #[TestWith(['something_new', 'something_new'])]
+    #[TestWith([null, 'non précisée'])]
+    public function testCancelledSubscriptionAlertExplainsTheReason(?string $reason, string $expected): void
+    {
+        $this->service->sendSubscriptionCancelledAlert($this->quote(), new CancelledSubscription('sub_1', null, $reason));
+
+        self::assertStringContainsString($expected, $this->sentAndRendered()[2]);
+    }
+
     public function testAllTemplatesRender(): void
     {
         $twig = $this->twig();
@@ -294,9 +329,10 @@ final class MailerServiceTest extends TestCase
             'adminUrl' => 'https://ex.test/admin/quotes/x', 'expiresAt' => '28 décembre 2026', 'previousStatus' => 'declined',
             'sessionId' => 'cs_1', 'customerId' => null, 'subscriptionId' => 'sub_1',
             'invoice' => new FailedInvoice('sub_1', 7900, 1, null, 'https://invoice.stripe.com/i/x'), 'nextAttempt' => '3 février 2027 à 10 h 30',
+            'subscription' => new CancelledSubscription('sub_1', null, 'payment_failed'), 'endedAt' => null, 'reason' => 'paiements refusés',
         ];
         $ctx['email'] = new WrappedTemplatedEmail($twig, new TemplatedEmail());
-        foreach (glob(dirname(__DIR__, 3) . '/templates/emails/{quote,payment}_*.twig', GLOB_BRACE) as $file) {
+        foreach (glob(dirname(__DIR__, 3) . '/templates/emails/{quote,payment,subscription}_*.twig', GLOB_BRACE) as $file) {
             $out = $twig->render('emails/' . basename($file), $ctx);
             self::assertNotSame('', trim($out), basename($file));
         }

@@ -19,6 +19,7 @@ Pour chaque devis :
 5. Le client paie. La première facture contient donc `[acompte 50 %]` + `[premier mois]`, payés ensemble. Les mensualités suivantes sont prélevées à la **date anniversaire** de ce paiement.
 6. Le webhook `checkout.session.completed` marque le devis `deposit_paid`. Aucun `InvoiceItem` n'est créé par le webhook.
 7. Le solde de 50 % de la création est facturé **à la livraison** (voir §5).
+8. Quand l'abonnement prend fin dans Stripe, le webhook `customer.subscription.deleted` passe le devis à `cancelled` : il ne compte plus dans les revenus mensuels, et Matthieu reçoit un courriel.
 
 > Ancienne approche (abandonnée) : le webhook ajoutait l'acompte comme `InvoiceItem` rattaché à la subscription. Stripe l'attachait alors à la **deuxième** facture, pas à la première. La ligne ponctuelle dans la session corrige ce défaut.
 
@@ -82,6 +83,9 @@ Dashboard Stripe → **Developers → Webhooks → Add endpoint** :
   - `checkout.session.completed` — marque le devis `deposit_paid` (si le devis était `signed`) ; tout autre statut = paiement inattendu : enregistré + courriel d'alerte à Matthieu, **jamais** de remboursement automatique ; les rejeux sont ignorés
   - `customer.subscription.created` — lie le `subscription_id` au devis et passe en `active`
   - `invoice.payment_failed` — mensualité refusée : courriel d'alerte à Matthieu à chaque tentative (montant, prochaine tentative, lien de la facture) ; le statut du devis ne change pas et le site n'écrit pas au client. L'identifiant de l'abonnement est lu dans `parent.subscription_details` (API Stripe ≥ 2025-03-31), avec repli sur l'ancien champ `subscription`
+  - `customer.subscription.deleted` — abonnement terminé : le devis payé (`deposit_paid` ou `active`) passe à `cancelled` + courriel d'alerte à Matthieu (mensualité, date de fin, raison donnée par Stripe) ; le site n'écrit pas au client. S'il arrive avant l'événement de paiement (webhook en retard), le devis signé est annulé tout de suite et le paiement tardif ne le ranime pas. Un événement rejoué, un abonnement inconnu ou la fin d'un deuxième abonnement payé par erreur ne changent rien. Un abonnement jamais payé expire sans envoyer cet événement
+
+> Une annulation **immédiate** dans Stripe envoie `customer.subscription.deleted` tout de suite. Une annulation **à la fin de la période** ne l'envoie qu'à cette date : d'ici là, le devis reste actif. Si les réglages de relance de Stripe annulent l'abonnement après plusieurs paiements refusés, l'événement arrive aussi, avec la raison « paiements refusés ».
 
 ### 3.2 Signing secret
 
@@ -147,6 +151,7 @@ Le webhook n'ajoute plus rien à la facture : tout est dans la session Checkout.
 match ($event->type) {
     'checkout.session.completed' => $this->onCheckoutCompleted($event),
     'customer.subscription.created' => $this->onSubscriptionCreated($event),
+    'customer.subscription.deleted' => $this->onSubscriptionDeleted($event),
     'invoice.payment_failed' => $this->onInvoiceFailed($event),
     default => null,
 };
@@ -223,7 +228,7 @@ Si tu veux pouvoir tester sans carter de vraies sommes après mise en prod, gard
 
 ## 7. Côté admin
 
-`/admin/subscriptions` affiche la liste des abonnements actifs en **lecture seule** via l'API Stripe. Toute modification (annulation, reschedule) doit se faire **dans le dashboard Stripe** — le central garde une vue, pas un état modifiable.
+`/admin/subscriptions` affiche la liste des abonnements actifs en **lecture seule** via l'API Stripe. Toute modification (annulation, reschedule) doit se faire **dans le dashboard Stripe** — le central garde une vue, pas un état modifiable. Une annulation faite dans Stripe revient au site par le webhook (§3.1) : le devis passe seul à « Annulé ».
 
 `/admin/quotes/{id}` montre les `stripe_*_id` du devis pour faciliter le débogage : copier le `stripe_subscription_id`, ouvrir Stripe → coller dans la barre de recherche.
 
@@ -253,6 +258,7 @@ Si tu veux pouvoir tester sans carter de vraies sommes après mise en prod, gard
 6. Vérifier que le devis passe à `deposit_paid`.
 7. Cas inattendus : rejouer l'événement (`stripe events resend`) → ignoré ; payer un devis non signé → alerte courriel, pas de remboursement ; recliquer « Payer » juste après avoir payé, avant l'arrivée du webhook (par ex. `stripe listen` coupé) → message « paiement en cours de confirmation », aucune nouvelle session.
 8. Refaire avec un devis accepté à montants/forfait modifiés (mensuel personnalisé → `price_data`), y compris l'aperçu de la deuxième facture (étape 5).
+9. Annuler l'abonnement (Dashboard, ou `stripe subscriptions cancel sub_…`) : le devis passe à `cancelled`, le revenu mensuel du tableau de bord baisse, un seul courriel d'alerte part. Rejouer l'événement d'annulation, puis celui du paiement : rien ne change et aucun courriel ne part.
 
 ---
 

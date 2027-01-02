@@ -1,0 +1,25 @@
+{% extends 'emails/_layout.html.twig' %}
+
+{% block title %}Abonnement annulé{% endblock %}
+
+{% block preheader %}{{ quote.clientName }} — {{ quote.totalMonthlyCents|cad('fr') }} par mois en moins.{% endblock %}
+
+{% block content %}
+  <h1>⚠ Abonnement annulé</h1>
+  <p>L’abonnement de ce client a pris fin dans Stripe. Stripe ne prélèvera plus rien pour cet abonnement.</p>
+  <callout class="amounts">
+    <p>Mensualité perdue&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}</strong></p>
+    <p>Date de fin&nbsp;: <strong>{{ endedAt ?? 'non précisée' }}</strong></p>
+    <p>Raison&nbsp;: <strong>{{ reason }}</strong></p>
+  </callout>
+
+  <h2>Client</h2>
+  <p>
+    <strong>{{ quote.clientName }}</strong>{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}<br>
+    {{ quote.clientEmail }} · {{ quote.clientPhone }}
+  </p>
+
+  <p>Abonnement Stripe&nbsp;: <code>{{ subscription.subscriptionId }}</code></p>
+  <p>Le devis est passé à «&nbsp;Annulé&nbsp;» et ne compte plus dans les revenus mensuels. Le site n’a pas prévenu le client.</p>
+  <button class="radius" href="{{ adminUrl }}">Ouvrir la fiche du devis</button>
+{% endblock %}
