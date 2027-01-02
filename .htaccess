@@ -4,6 +4,11 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # The site has one address: https://rivierematthieu.com. Exact host only: exemple. and
+    # periples. live in subfolders of this public_html and may inherit this file.
+    RewriteCond %{HTTP_HOST} ^www\.rivierematthieu\.com$ [NC]
+    RewriteRule ^ https://rivierematthieu.com%{REQUEST_URI} [R=301,L]
+
     # Send all traffic through public/index.php while keeping the original path
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]

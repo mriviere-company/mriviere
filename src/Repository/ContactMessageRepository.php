@@ -8,6 +8,7 @@ use App\Config\MessageStatus;
 use App\Entity\ContactMessage;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<ContactMessage>
@@ -23,7 +24,7 @@ class ContactMessageRepository extends ServiceEntityRepository
     public function findRecent(int $limit = 100): array
     {
         return $this->createQueryBuilder('m')
-            ->orderBy('m.createdAt', 'DESC')
+            ->orderBy('m.createdAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

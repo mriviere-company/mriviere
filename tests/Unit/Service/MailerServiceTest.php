@@ -73,6 +73,7 @@ final class MailerServiceTest extends TestCase
         $loader->addPath($root . '/templates/emails/styles', 'styles');
         $twig = new Environment($loader, ['strict_variables' => true]);
         $twig->addExtension(new \App\Twig\MoneyExtension());
+        $twig->addExtension(new \App\Twig\QuebecDateExtension());
         $twig->addExtension(new InkyExtension());
         $twig->addExtension(new CssInlinerExtension());
 
@@ -356,8 +357,45 @@ final class MailerServiceTest extends TestCase
 
         self::assertSame('admin@ex.test', $email->getTo()[0]->getAddress());
         self::assertSame('Désabonnement — marie@exemple.ca', $email->getSubject());
-        self::assertStringContainsString('2026-12-01 10:30', $text);
         self::assertStringContainsString('Ne plus appeler', $text);
         self::assertStringContainsString('Ne plus appeler', $html);
+    }
+
+    /** Dates are stored in UTC: every admin email shows them in French, at Québec time. */
+    public function testAdminEmailsShowFrenchDatesAtQuebecTime(): void
+    {
+        $utc = new \DateTimeZone('UTC');
+        $received = new \DateTimeImmutable('2027-01-02 00:01', $utc);
+        $callback = new \App\Entity\CallbackRequest('Jean Test', '', '514 555 0100', new \DateTimeImmutable('2027-01-05 15:30', $utc));
+        $message = new \App\Entity\ContactMessage('Jean Test', 'jean@example.ca', 'Bonjour.');
+        foreach ([$callback, $message] as $entity) {
+            new \ReflectionProperty($entity, 'createdAt')->setValue($entity, $received);
+        }
+        $quote = $this->quote();
+        $receivedText = '1 janvier 2027 à 19 h 01 (heure du Québec)';
+
+        $expectations = [
+            [fn () => $this->service->sendCallbackNotification($callback), ["Reçue le $receivedText", 'mardi 5 janvier 2027 à 10 h 30 (heure du Québec)']],
+            [fn () => $this->service->sendContactNotification($message), ["Reçu le $receivedText"]],
+            [fn () => $this->service->sendUnsubscribeNotification('marie@exemple.ca', $received), ["le $receivedText"]],
+            [fn () => $this->service->sendQuoteSignedToAdmin($quote, $this->signature($quote), '%PDF-1.4'), ['le 29 novembre 2026 à 10 h 00 (heure du Québec)']],
+        ];
+        foreach ($expectations as [$send, $expected]) {
+            $send();
+            [$email, $html, $text] = $this->sentAndRendered();
+            foreach ([html_entity_decode(strip_tags($html)), $text] as $body) {
+                foreach ($expected as $date) {
+                    self::assertStringContainsString($date, (string) preg_replace('/\s+/u', ' ', $body), (string) $email->getSubject());
+                }
+            }
+        }
+    }
+
+    /** Twig swallows the line break that follows a tag: the two lines were glued together. */
+    public function testCallbackTextEmailKeepsTheDateOnItsOwnLine(): void
+    {
+        $this->service->sendCallbackNotification(new \App\Entity\CallbackRequest('Jean Test', 'jean@example.ca', '514 555 0100', new \DateTimeImmutable('+1 day')));
+
+        self::assertMatchesRegularExpression('/^Reçue le /m', $this->sentAndRendered()[2]);
     }
 }

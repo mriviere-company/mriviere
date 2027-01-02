@@ -8,6 +8,7 @@ use App\Entity\ManagedSite;
 use App\Entity\SiteHealthCheck;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<SiteHealthCheck>
@@ -27,7 +28,7 @@ final class SiteHealthCheckRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('h')
             ->where('h.site = :site')
             ->setParameter('site', $site)
-            ->orderBy('h.checkedAt', 'DESC')
+            ->orderBy('h.checkedAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -42,7 +43,7 @@ final class SiteHealthCheckRepository extends ServiceEntityRepository
         $checks = $this->createQueryBuilder('h')
             ->where('h.site = :site')
             ->setParameter('site', $site)
-            ->orderBy('h.checkedAt', 'DESC')
+            ->orderBy('h.checkedAt', SortDirection::Descending)
             ->setMaxResults(20)
             ->getQuery()
             ->getResult();

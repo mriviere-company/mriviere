@@ -8,6 +8,7 @@ use App\Entity\Quote;
 use App\Entity\QuoteSignature;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<QuoteSignature>
@@ -25,8 +26,8 @@ class QuoteSignatureRepository extends ServiceEntityRepository
             ->andWhere('s.quote = :q')
             ->andWhere('s.invalidatedAt IS NULL')
             ->setParameter('q', $quote->getId(), 'uuid')
-            ->orderBy('s.signedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
+            ->orderBy('s.signedAt', SortDirection::Descending)
+            ->addOrderBy('s.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -38,8 +39,8 @@ class QuoteSignatureRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('s')
             ->andWhere('s.quote = :q')
             ->setParameter('q', $quote->getId(), 'uuid')
-            ->orderBy('s.signedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
+            ->orderBy('s.signedAt', SortDirection::Descending)
+            ->addOrderBy('s.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

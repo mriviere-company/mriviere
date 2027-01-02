@@ -8,6 +8,7 @@ use App\Config\MessageStatus;
 use App\Entity\CallbackRequest;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<CallbackRequest>
@@ -23,7 +24,7 @@ class CallbackRequestRepository extends ServiceEntityRepository
     public function findRecent(int $limit = 100): array
     {
         return $this->createQueryBuilder('c')
-            ->orderBy('c.createdAt', 'DESC')
+            ->orderBy('c.createdAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

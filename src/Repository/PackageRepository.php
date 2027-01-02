@@ -8,6 +8,7 @@ use App\Config\PackageSlug;
 use App\Entity\Package;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Package>
@@ -25,7 +26,7 @@ class PackageRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('p')
             ->andWhere('p.isActive = :true')
             ->setParameter('true', true)
-            ->orderBy('p.sortOrder', 'ASC')
+            ->orderBy('p.sortOrder', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

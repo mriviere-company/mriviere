@@ -8,6 +8,7 @@ use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -58,7 +59,7 @@ class QuoteRepository extends ServiceEntityRepository
     public function findRecent(int $limit = 100): array
     {
         return $this->createQueryBuilder('q')
-            ->orderBy('q.createdAt', 'DESC')
+            ->orderBy('q.createdAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

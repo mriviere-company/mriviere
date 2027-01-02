@@ -5,7 +5,7 @@ Client :
 {{ quote.clientName }}{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}
 {{ quote.clientEmail }} · {{ quote.clientPhone }}
 
-Signé par {{ signature.signerName }} le {{ signature.signedAt|date('Y-m-d H:i', 'America/Toronto') }} (heure de Montréal)
+Signé par {{ signature.signerName }} le {{ signature.signedAt|quebec_datetime }} (heure du Québec)
 
 Montants :
 Création : {{ quote.totalOneShotCents|cad('fr') }}

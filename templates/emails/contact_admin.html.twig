@@ -7,7 +7,7 @@
 {% block content %}
   <h1>Nouveau message — rivierematthieu.com</h1>
   <p>De&nbsp;: <strong>{{ message.name }}</strong> &lt;{{ message.email }}&gt;</p>
-  <p>Reçu le {{ message.createdAt|date('d/m/Y \\à H:i') }}{% if message.ip %} depuis {{ message.ip }}{% endif %}.</p>
+  <p>Reçu le {{ message.createdAt|quebec_datetime }} (heure du Québec){% if message.ip %} depuis {{ message.ip }}{% endif %}.</p>
   <hr class="divider">
   <pre class="message">{{ message.message }}</pre>
   <p class="note">Répondre directement à cet email pour répondre au client.</p>

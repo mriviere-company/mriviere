@@ -1,6 +1,6 @@
 # Déploiement Hostinger — guide pas à pas
 
-> Ce guide couvre la mise en ligne de **www.rivierematthieu.com** sur Hostinger
+> Ce guide couvre la mise en ligne de **rivierematthieu.com** sur Hostinger
 > mutualisé PHP + MariaDB. Le projet n'a **jamais été déployé en production**
 > au moment de l'écriture — vérifier chaque étape sur l'environnement réel.
 
@@ -86,7 +86,7 @@ MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587
 ### Stripe webhook
 
 1. Dashboard Stripe (compte Canada) → **Developers → Webhooks → Add endpoint**
-2. URL : `https://www.rivierematthieu.com/stripe/webhook`
+2. URL : `https://rivierematthieu.com/stripe/webhook`
 3. Événements :
    - `checkout.session.completed`
    - `customer.subscription.created`
@@ -157,7 +157,7 @@ DATABASE_URL="mysql://uXXX_app:STRONG_PWD@srvXXX.hstgr.io:3306/uXXX_mriviere?ser
 
 MAILER_DSN=smtp://IDENTIFIANT%40smtp-brevo.com:CLE_SMTP@smtp-relay.brevo.com:587
 
-PUBLIC_BASE_URL=https://www.rivierematthieu.com
+PUBLIC_BASE_URL=https://rivierematthieu.com
 FROM_EMAIL=contact@rivierematthieu.com
 ADMIN_EMAIL=contact@rivierematthieu.com
 
@@ -168,7 +168,7 @@ STRIPE_PRICE_STANDARD=price_<id-stripe-standard>
 STRIPE_PRICE_PREMIUM=price_<id-stripe-premium>
 STRIPE_DASHBOARD_BASE=https://dashboard.stripe.com
 
-SUPER_ADMIN_ISSUER=https://www.rivierematthieu.com
+SUPER_ADMIN_ISSUER=https://rivierematthieu.com
 SUPER_ADMIN_PRIVATE_KEY=%kernel.project_dir%/var/keys/super_admin_private.pem
 
 LOCK_DSN=flock
@@ -269,21 +269,24 @@ Vérifier que `mod_rewrite` et `mod_headers` sont activés chez Hostinger (en g�
 
 Tester :
 ```
-https://www.rivierematthieu.com/                     → 200, home FR
-https://www.rivierematthieu.com/fr                   → 200, home FR
-https://www.rivierematthieu.com/en                   → 200, home EN
-https://www.rivierematthieu.com/forfaits             → 200, page forfaits
-https://www.rivierematthieu.com/sitemap.xml          → 200, XML
-https://www.rivierematthieu.com/robots.txt           → 200, texte
-https://www.rivierematthieu.com/api/packages         → 200, JSON
-https://www.rivierematthieu.com/.env                 → 403 (bloqué)
+https://rivierematthieu.com/                     → 200, home FR
+https://rivierematthieu.com/fr                   → 200, home FR
+https://rivierematthieu.com/en                   → 200, home EN
+https://rivierematthieu.com/forfaits             → 200, page forfaits
+https://rivierematthieu.com/sitemap.xml          → 200, XML
+https://rivierematthieu.com/robots.txt           → 200, texte
+https://rivierematthieu.com/api/packages         → 200, JSON
+https://rivierematthieu.com/.env                 → 403 (bloqué)
+https://www.rivierematthieu.com/forfaits         → 301 vers https://rivierematthieu.com/forfaits
+https://exemple.rivierematthieu.com/             → 200 (sous-domaine, jamais redirigé)
+https://periples.rivierematthieu.com/            → 200 (sous-domaine, jamais redirigé)
 ```
 
 ---
 
 ## 9. SSL / HTTPS
 
-hPanel → **Avancé → SSL** → activer Let's Encrypt pour `rivierematthieu.com` ET `www.rivierematthieu.com`. Renouvellement automatique inclus.
+hPanel → **Avancé → SSL** → activer Let's Encrypt pour `rivierematthieu.com` ET `www.rivierematthieu.com`. Les deux sont nécessaires : sans certificat pour `www`, le navigateur affiche une erreur avant la redirection. Renouvellement automatique inclus.
 
 Le `public/.htaccess` force HTTPS via 301 — donc même si quelqu'un tape `http://` il sera redirigé.
 
@@ -323,7 +326,7 @@ La commande sort un tableau récapitulatif site par site (status, latence, alert
 
 ## 11. Validation finale (smoke tests)
 
-1. Ouvrir `https://www.rivierematthieu.com/` → home s'affiche en dark, slab gradient visible
+1. Ouvrir `https://rivierematthieu.com/` → home s'affiche en dark, slab gradient visible
 2. Toggle thème → bascule en light, favicon swap
 3. Aller sur `/forfaits` → voir les 3 forfaits avec les vrais Price IDs en BD
 4. Cliquer « Choisir Standard » → arriver sur `/devis?pkg=standard` étape 2

@@ -77,7 +77,7 @@ L'acompte est une ligne ponctuelle `price_data` de la Checkout Session (construi
 
 Dashboard Stripe → **Developers → Webhooks → Add endpoint** :
 
-- **Endpoint URL** : `https://www.rivierematthieu.com/stripe/webhook`
+- **Endpoint URL** : `https://rivierematthieu.com/stripe/webhook`
 - **Events** :
   - `checkout.session.completed` — marque le devis `deposit_paid` (si le devis était `signed`) ; tout autre statut = paiement inattendu : enregistré + courriel d'alerte à Matthieu, **jamais** de remboursement automatique ; les rejeux sont ignorés
   - `customer.subscription.created` — lie le `subscription_id` au devis et passe en `active`
@@ -194,7 +194,7 @@ Ajouter un endpoint admin `POST /api/admin/quotes/{id}/charge-balance` qui :
 
 1. Sur Stripe Dashboard, basculer du mode **Test** vers **Live**
 2. Recréer les 3 produits + Prices en CAD
-3. Créer le webhook `https://www.rivierematthieu.com/stripe/webhook` en mode live
+3. Créer le webhook `https://rivierematthieu.com/stripe/webhook` en mode live
 4. Mettre à jour `.env.local` (sur Hostinger) :
    ```
    STRIPE_SECRET_KEY=sk_live_<remplacer-par-votre-cle-secrete>

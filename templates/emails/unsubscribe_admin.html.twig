@@ -6,7 +6,7 @@
 
 {% block content %}
   <h1>Désabonnement</h1>
-  <p><strong>{{ address }}</strong> s’est désabonné(e) le {{ unsubscribedAt|date('Y-m-d H:i') }}.</p>
+  <p><strong>{{ address }}</strong> s’est désabonné(e) le {{ unsubscribedAt|quebec_datetime }} (heure du Québec).</p>
   <p>Le site n’enverra plus de courriel de devis à cette adresse.</p>
   <p>Pense à cliquer « Ne plus appeler » sur sa fiche dans l’outil de prospection.</p>
 {% endblock %}
