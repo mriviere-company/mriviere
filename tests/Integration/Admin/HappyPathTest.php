@@ -140,6 +140,24 @@ final class HappyPathTest extends AdminWebTestCase
         self::assertSame($payload['stack'], $public['stack']);
     }
 
+    public function testEnglishBioIsSavedKeptWhenOmittedAndClearedWhenEmpty(): void
+    {
+        $save = function (array $extra): ?string {
+            $payload = ['bio' => 'Biographie française de test.', 'stack' => [], 'photoUrl' => null, ...$extra];
+            $this->client->request('PUT', '/api/admin/profile', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode($payload));
+            self::assertResponseIsSuccessful();
+            $this->client->request('GET', '/api/profile');
+            $public = json_decode((string) $this->client->getResponse()->getContent(), true);
+            self::assertSame('Biographie française de test.', $public['bio']);
+
+            return $public['bioEn'];
+        };
+
+        self::assertSame('English test biography.', $save(['bioEn' => ' English test biography. ']));
+        self::assertSame('English test biography.', $save([]), 'An admin page opened before the update does not send the field.');
+        self::assertNull($save(['bioEn' => '  ']));
+    }
+
     public function testManagedSiteCreateListShowDelete(): void
     {
         // CREATE

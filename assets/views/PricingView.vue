@@ -7,7 +7,7 @@ import UiButton from '@/components/atoms/UiButton.vue';
 import UiCard from '@/components/molecules/UiCard.vue';
 import UiTag from '@/components/atoms/UiTag.vue';
 import { usePackagesStore } from '@/stores/packages';
-import { formatMoney } from '@/i18n';
+import { formatMoney, localizedText } from '@/i18n';
 import { localePath } from '@/router';
 
 const { t } = useI18n();
@@ -66,7 +66,7 @@ function toggleFaq(idx: number) {
             <li v-for="f in pkg.features" :key="f.label" :class="{ 'is-out': !f.included }">
               <Check v-if="f.included" :size="16" />
               <Minus v-else :size="16" />
-              <span>{{ f.label }}</span>
+              <span>{{ localizedText(f.label, f.labelEn) }}</span>
             </li>
           </ul>
           <UiButton :variant="pkg.highlighted ? 'glow' : 'primary'" :to="`${localePath('quote')}?pkg=${pkg.slug}`" size="lg">

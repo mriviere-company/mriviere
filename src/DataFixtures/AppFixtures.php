@@ -41,12 +41,20 @@ final class AppFixtures extends Fixture
 
         $profile = new ProfileContent();
         $profile->setBio(
-            "Huit ans à concevoir des sites web pour des médias internationaux (Marie Claire, " .
+            "Dix ans à concevoir des sites web pour des médias internationaux (Marie Claire, " .
             "TechRadar, Kiplinger), de grands acteurs québécois (Vidéotron, TVA Nouvelles, " .
             "Groupe Investiir, Groupe Alesco) et des PME dans l'immobilier et la santé. Diplômé " .
             "de l'École 42 à Paris, aujourd'hui établi à Brossard, je mets ce même savoir-faire " .
             "— celui réservé aux grandes marques — au service des artisans et petits commerces " .
             "qui veulent un site vraiment à leur image."
+        );
+        $profile->setBioEn(
+            'Ten years building websites for international media (Marie Claire, TechRadar, ' .
+            'Kiplinger), major Québec companies (Vidéotron, TVA Nouvelles, Groupe Investiir, ' .
+            'Groupe Alesco) and small businesses in real estate and healthcare. A graduate of ' .
+            'École 42 in Paris, now based in Brossard, I bring that same craft, usually ' .
+            'reserved for big brands, to tradespeople and local shops that want a website that ' .
+            'truly feels like their own.'
         );
         $profile->setStack(['PHP 8.4', 'Symfony 8', 'Doctrine ORM', 'MariaDB', 'Vue 3', 'TypeScript', 'Vite', 'Pinia', 'SCSS', 'Stripe', 'Hostinger', 'GitHub Actions']);
         $profile->setLinks([
@@ -72,15 +80,15 @@ final class AppFixtures extends Fixture
             ->setSortOrder(1)
             ->setHighlighted(false)
             ->setFeatures([
-                ['label' => 'Design responsive (mobile / desktop)', 'included' => true],
-                ['label' => 'Nom de domaine (.com ou .ca)', 'included' => true],
-                ['label' => 'Certificat SSL (HTTPS)', 'included' => true],
-                ['label' => 'Formulaire de contact', 'included' => true],
-                ['label' => 'Intégration Google Maps', 'included' => true],
-                ['label' => 'Galerie photos', 'included' => false],
-                ['label' => 'Optimisation SEO de base', 'included' => false],
-                ['label' => 'Blog / Actualités', 'included' => false],
-                ['label' => 'Rapport mensuel de visites', 'included' => false],
+                ['label' => 'Design responsive (mobile / desktop)', 'labelEn' => 'Responsive design (mobile / desktop)', 'included' => true],
+                ['label' => 'Nom de domaine (.com ou .ca)', 'labelEn' => 'Domain name (.com or .ca)', 'included' => true],
+                ['label' => 'Certificat SSL (HTTPS)', 'labelEn' => 'SSL certificate (HTTPS)', 'included' => true],
+                ['label' => 'Formulaire de contact', 'labelEn' => 'Contact form', 'included' => true],
+                ['label' => 'Intégration Google Maps', 'labelEn' => 'Google Maps integration', 'included' => true],
+                ['label' => 'Galerie photos', 'labelEn' => 'Photo gallery', 'included' => false],
+                ['label' => 'Optimisation SEO de base', 'labelEn' => 'Basic SEO', 'included' => false],
+                ['label' => 'Blog / Actualités', 'labelEn' => 'Blog / News', 'included' => false],
+                ['label' => 'Rapport mensuel de visites', 'labelEn' => 'Monthly visitor report', 'included' => false],
             ]);
 
         $standard = new Package(PackageSlug::Standard, 'Standard');
@@ -90,15 +98,15 @@ final class AppFixtures extends Fixture
             ->setSortOrder(2)
             ->setHighlighted(true)
             ->setFeatures([
-                ['label' => 'Design responsive (mobile / desktop)', 'included' => true],
-                ['label' => 'Nom de domaine (.com ou .ca)', 'included' => true],
-                ['label' => 'Certificat SSL (HTTPS)', 'included' => true],
-                ['label' => 'Formulaire de contact', 'included' => true],
-                ['label' => 'Intégration Google Maps', 'included' => true],
-                ['label' => 'Galerie photos', 'included' => true],
-                ['label' => 'Optimisation SEO de base', 'included' => true],
-                ['label' => 'Blog / Actualités', 'included' => false],
-                ['label' => 'Rapport mensuel de visites', 'included' => false],
+                ['label' => 'Design responsive (mobile / desktop)', 'labelEn' => 'Responsive design (mobile / desktop)', 'included' => true],
+                ['label' => 'Nom de domaine (.com ou .ca)', 'labelEn' => 'Domain name (.com or .ca)', 'included' => true],
+                ['label' => 'Certificat SSL (HTTPS)', 'labelEn' => 'SSL certificate (HTTPS)', 'included' => true],
+                ['label' => 'Formulaire de contact', 'labelEn' => 'Contact form', 'included' => true],
+                ['label' => 'Intégration Google Maps', 'labelEn' => 'Google Maps integration', 'included' => true],
+                ['label' => 'Galerie photos', 'labelEn' => 'Photo gallery', 'included' => true],
+                ['label' => 'Optimisation SEO de base', 'labelEn' => 'Basic SEO', 'included' => true],
+                ['label' => 'Blog / Actualités', 'labelEn' => 'Blog / News', 'included' => false],
+                ['label' => 'Rapport mensuel de visites', 'labelEn' => 'Monthly visitor report', 'included' => false],
             ]);
 
         $premium = new Package(PackageSlug::Premium, 'Premium');
@@ -108,15 +116,15 @@ final class AppFixtures extends Fixture
             ->setSortOrder(3)
             ->setHighlighted(false)
             ->setFeatures([
-                ['label' => 'Design responsive (mobile / desktop)', 'included' => true],
-                ['label' => 'Nom de domaine (.com ou .ca)', 'included' => true],
-                ['label' => 'Certificat SSL (HTTPS)', 'included' => true],
-                ['label' => 'Formulaire de contact', 'included' => true],
-                ['label' => 'Intégration Google Maps', 'included' => true],
-                ['label' => 'Galerie photos', 'included' => true],
-                ['label' => 'Optimisation SEO de base', 'included' => true],
-                ['label' => 'Blog / Actualités', 'included' => true],
-                ['label' => 'Rapport mensuel de visites', 'included' => true],
+                ['label' => 'Design responsive (mobile / desktop)', 'labelEn' => 'Responsive design (mobile / desktop)', 'included' => true],
+                ['label' => 'Nom de domaine (.com ou .ca)', 'labelEn' => 'Domain name (.com or .ca)', 'included' => true],
+                ['label' => 'Certificat SSL (HTTPS)', 'labelEn' => 'SSL certificate (HTTPS)', 'included' => true],
+                ['label' => 'Formulaire de contact', 'labelEn' => 'Contact form', 'included' => true],
+                ['label' => 'Intégration Google Maps', 'labelEn' => 'Google Maps integration', 'included' => true],
+                ['label' => 'Galerie photos', 'labelEn' => 'Photo gallery', 'included' => true],
+                ['label' => 'Optimisation SEO de base', 'labelEn' => 'Basic SEO', 'included' => true],
+                ['label' => 'Blog / Actualités', 'labelEn' => 'Blog / News', 'included' => true],
+                ['label' => 'Rapport mensuel de visites', 'labelEn' => 'Monthly visitor report', 'included' => true],
             ]);
 
         return [$starter, $standard, $premium];

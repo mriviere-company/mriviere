@@ -6,7 +6,7 @@ import { Check, ArrowRight } from 'lucide-vue-next';
 import { storeToRefs } from 'pinia';
 import UiButton from '@/components/atoms/UiButton.vue';
 import { usePackagesStore } from '@/stores/packages';
-import { formatMoney } from '@/i18n';
+import { formatMoney, localizedText } from '@/i18n';
 import { localePath } from '@/router';
 
 const route = useRoute();
@@ -40,7 +40,7 @@ const pkg = computed(() => packages.value.find((p) => p.slug === route.params.sl
       <h2 class="heading-section package__h2">{{ t('package.includedTitle') }}</h2>
       <ul class="package__features">
         <li v-for="f in pkg.features.filter(f => f.included)" :key="f.label">
-          <Check :size="18" /> {{ f.label }}
+          <Check :size="18" /> {{ localizedText(f.label, f.labelEn) }}
         </li>
       </ul>
 

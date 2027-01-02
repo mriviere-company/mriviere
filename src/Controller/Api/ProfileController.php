@@ -19,6 +19,7 @@ final class ProfileController extends AbstractController
 
         return $this->json([
             'bio' => $profile->getBio(),
+            'bioEn' => $profile->getBioEn(),
             'stack' => $profile->getStack(),
             'links' => $profile->getLinks(),
             'photoUrl' => $profile->getPhotoUrl(),

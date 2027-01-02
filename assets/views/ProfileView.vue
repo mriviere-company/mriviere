@@ -7,6 +7,7 @@ import UiTag from '@/components/atoms/UiTag.vue';
 import UiMonogram from '@/components/atoms/UiMonogram.vue';
 import { apiClient, call } from '@/api/client';
 import type { ProfileDto } from '@/types';
+import { localizedText } from '@/i18n';
 import { localePath } from '@/router';
 
 const { t } = useI18n();
@@ -27,7 +28,7 @@ onMounted(async () => {
           {{ t('profile.firstName') }}<br />
           <span class="text-accent">{{ t('profile.lastName') }}</span>
         </h1>
-        <p class="profile__lead text-soft">{{ profile?.bio ?? t('profile.fallbackBio') }}</p>
+        <p class="profile__lead text-soft">{{ profile ? localizedText(profile.bio, profile.bioEn) : t('profile.fallbackBio') }}</p>
 
         <div class="profile__socials">
           <a href="https://github.com/mriviere-company" target="_blank" rel="noopener noreferrer" aria-label="GitHub">

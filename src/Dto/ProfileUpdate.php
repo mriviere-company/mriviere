@@ -20,6 +20,10 @@ final class ProfileUpdate
         #[Assert\Length(max: 255)]
         #[Assert\Regex(pattern: '#^(/|https?://)#', message: 'URL absolue ou chemin commençant par /.', match: true)]
         public ?string $photoUrl = null,
+
+        /** Null (field not sent): unchanged. Empty: removed, the English page shows the French bio. */
+        #[Assert\Length(max: 5000)]
+        public ?string $bioEn = null,
     ) {
     }
 }
