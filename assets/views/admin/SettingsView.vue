@@ -7,6 +7,7 @@ import { apiClient, call } from '@/api/client';
 import type { ProfileDto } from '@/types';
 
 const bio = ref('');
+const bioEn = ref('');
 const stack = ref('');
 const photoUrl = ref('');
 const loading = ref(true);
@@ -22,6 +23,7 @@ onMounted(async () => {
   loading.value = false;
   if (res.ok) {
     bio.value = res.data.bio;
+    bioEn.value = res.data.bioEn ?? '';
     stack.value = res.data.stack.join(', ');
     photoUrl.value = res.data.photoUrl ?? '';
   }
@@ -33,6 +35,7 @@ async function save() {
   saved.value = false;
   const res = await call<{ ok: true }>(() => apiClient.put('/admin/profile', {
     bio: bio.value,
+    bioEn: bioEn.value,
     stack: stack.value.split(',').map((s) => s.trim()).filter(Boolean),
     photoUrl: photoUrl.value.trim() || null,
   }));
@@ -82,7 +85,8 @@ function clearPhoto() {
     </header>
 
     <form v-if="!loading" class="settings-admin__form" @submit.prevent="save">
-      <UiField v-model="bio" label="Biographie" type="textarea" :rows="8" required />
+      <UiField v-model="bio" label="Biographie (français)" type="textarea" :rows="8" required />
+      <UiField v-model="bioEn" label="Biographie (anglais)" type="textarea" :rows="8" hint="Vide = la page anglaise affiche la biographie française." />
       <UiField v-model="stack" label="Stack technique (séparés par virgule)" type="text" hint="Ex. PHP 8.4, Symfony 8, Vue 3, Stripe" />
       <div class="settings-admin__photo">
         <UiField v-model="photoUrl" label="Photo de profil — URL ou chemin local" type="text" hint="Upload (JPG/PNG/WebP ≤ 2 Mo) ou colle un chemin. Vide = monogramme SVG en fallback." />

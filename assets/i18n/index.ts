@@ -106,6 +106,11 @@ export async function setLocale(locale: AppLocale): Promise<void> {
   }
 }
 
+/** Text stored in the database in both languages; the French one is shown when the English one is empty. */
+export function localizedText(french: string, english?: string | null): string {
+  return i18n.global.locale.value === 'en' && english?.trim() ? english : french;
+}
+
 /**
  * CAD amount from cents. Whole dollars stay compact (`399 $`); any other amount
  * shows its cents (`299,50 $`) so the page matches what Stripe charges.

@@ -36,6 +36,10 @@ final class ProfileAdminController extends AbstractController
 
         $profile = $this->repo->getOrCreate();
         $profile->setBio($dto->bio);
+        if ($dto->bioEn !== null) {
+            $bioEn = trim($dto->bioEn);
+            $profile->setBioEn($bioEn === '' ? null : $bioEn);
+        }
         $profile->setStack($dto->stack);
         $profile->setPhotoUrl($dto->photoUrl !== null && $dto->photoUrl !== '' ? $dto->photoUrl : null);
         $this->em->flush();

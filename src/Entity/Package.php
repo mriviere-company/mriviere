@@ -32,7 +32,7 @@ class Package
     #[ORM\Column(type: 'integer', name: 'max_pages')]
     private int $maxPages;
 
-    /** @var array<int, array{label: string, included: bool}> */
+    /** @var array<int, array{label: string, labelEn?: string, included: bool}> */
     #[ORM\Column(type: 'json')]
     private array $features = [];
 
@@ -64,10 +64,10 @@ class Package
     public function getMaxPages(): int { return $this->maxPages; }
     public function setMaxPages(int $v): self { $this->maxPages = $v; return $this; }
 
-    /** @return array<int, array{label: string, included: bool}> */
+    /** @return array<int, array{label: string, labelEn?: string, included: bool}> */
     public function getFeatures(): array { return $this->features; }
 
-    /** @param array<int, array{label: string, included: bool}> $features */
+    /** @param array<int, array{label: string, labelEn?: string, included: bool}> $features */
     public function setFeatures(array $features): self { $this->features = $features; return $this; }
 
     public function getStripeMonthlyPriceId(): ?string { return $this->stripeMonthlyPriceId; }

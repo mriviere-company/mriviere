@@ -27,4 +27,14 @@ final class PackageFeaturesTest extends KernelTestCase
             }
         }
     }
+
+    public function testEveryFeatureHasAnEnglishLabel(): void
+    {
+        self::bootKernel();
+        foreach (self::getContainer()->get(PackageRepository::class)->findAll() as $package) {
+            foreach ($package->getFeatures() as $feature) {
+                self::assertNotSame('', trim($feature['labelEn'] ?? ''), $feature['label']);
+            }
+        }
+    }
 }

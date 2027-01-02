@@ -18,6 +18,10 @@ class ProfileContent
     #[ORM\Column(type: 'text')]
     private string $bio = '';
 
+    /** Null: the English page shows the French bio. */
+    #[ORM\Column(type: 'text', name: 'bio_en', nullable: true)]
+    private ?string $bioEn = null;
+
     /** @var list<string> */
     #[ORM\Column(type: 'json')]
     private array $stack = [];
@@ -41,6 +45,14 @@ class ProfileContent
     public function setBio(string $bio): self
     {
         $this->bio = $bio;
+        $this->updatedAt = new \DateTimeImmutable();
+        return $this;
+    }
+
+    public function getBioEn(): ?string { return $this->bioEn; }
+    public function setBioEn(?string $bioEn): self
+    {
+        $this->bioEn = $bioEn;
         $this->updatedAt = new \DateTimeImmutable();
         return $this;
     }

@@ -8,7 +8,7 @@ import UiCard from '@/components/molecules/UiCard.vue';
 import CallbackBookingModal from '@/components/organisms/CallbackBookingModal.vue';
 import { usePackagesStore } from '@/stores/packages';
 import { storeToRefs } from 'pinia';
-import { formatMoney } from '@/i18n';
+import { formatMoney, localizedText } from '@/i18n';
 import { localePath } from '@/router';
 
 const { t } = useI18n();
@@ -123,7 +123,7 @@ const ICON_STROKE = 1.5;
             <ul class="pricing-preview__features">
               <li v-for="f in pkg.features" :key="f.label" :class="{ 'is-out': !f.included }">
                 <span aria-hidden="true">{{ f.included ? '✓' : '·' }}</span>
-                {{ f.label }}
+                {{ localizedText(f.label, f.labelEn) }}
               </li>
             </ul>
             <UiButton :variant="pkg.highlighted ? 'glow' : 'outline'" :to="`${localePath('quote')}?pkg=${pkg.slug}`">

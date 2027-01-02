@@ -113,7 +113,7 @@ HTML;
             ],
             $path === '/profil' => [
                 'Matthieu Rivière — Studio web Québec',
-                'Huit ans à concevoir des sites pour Vidéotron, TVA Nouvelles, Marie Claire et des PME.',
+                'Dix ans à concevoir des sites pour Vidéotron, TVA Nouvelles, Marie Claire et des PME.',
                 'Profil',
             ],
             $path === '/devis' => [

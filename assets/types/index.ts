@@ -12,6 +12,8 @@ export interface PackageDto {
 
 export interface PackageFeature {
   label: string;
+  /** Missing: the French label is shown. */
+  labelEn?: string;
   included: boolean;
 }
 
@@ -107,6 +109,7 @@ export interface ContactMessageDto {
 
 export interface ProfileDto {
   bio: string;
+  bioEn: string | null;
   stack: string[];
   links: Record<string, string>;
   photoUrl: string | null;
