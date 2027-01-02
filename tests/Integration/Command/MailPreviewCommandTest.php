@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -71,14 +72,16 @@ final class MailPreviewCommandTest extends KernelTestCase
         self::assertSame($recipientsBefore, (int) $connection->fetchOne('SELECT COUNT(*) FROM email_recipients'));
     }
 
-    public function testFailedPaymentPreviewIsSent(): void
+    #[TestWith(['payment-failed', 'Paiement mensuel refusé'])]
+    #[TestWith(['first-payment-failed', 'Premier paiement refusé'])]
+    public function testFailedPaymentPreviewIsSent(string $type, string $subject): void
     {
-        self::assertSame(Command::SUCCESS, $this->tester->execute(['type' => 'payment-failed', 'to' => 'preview@example.com']));
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['type' => $type, 'to' => 'preview@example.com']));
 
         self::assertEmailCount(1);
         $message = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $message);
-        self::assertStringContainsString('Paiement mensuel refusé', (string) $message->getSubject());
+        self::assertStringContainsString($subject, (string) $message->getSubject());
     }
 
     public function testCancelledSubscriptionPreviewIsSent(): void

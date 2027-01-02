@@ -1,3 +1,10 @@
+{% if invoice.firstPayment %}
+⚠ Premier paiement refusé
+
+La carte de ce client a été refusée sur la page de paiement. Il peut réessayer avec une autre carte : s’il réussit, la fiche du devis affichera « Actif ».
+
+Montant dû (acompte et premier mois) : {{ invoice.amountDueCents|cad('fr') }}
+{% else %}
 ⚠ Paiement mensuel refusé
 
 Stripe n’a pas pu prélever l’abonnement de ce client.
@@ -5,6 +12,7 @@ Stripe n’a pas pu prélever l’abonnement de ce client.
 Montant dû : {{ invoice.amountDueCents|cad('fr') }}
 Tentative : {{ invoice.attemptCount }}
 Prochaine tentative : {{ nextAttempt ?? 'aucune, Stripe n’essaiera plus' }}
+{% endif %}
 
 Client :
 {{ quote.clientName }}{% if quote.clientCompany %} ({{ quote.clientCompany }}){% endif %}
@@ -12,7 +20,7 @@ Client :
 {{ quote.clientEmail }} · {{ quote.clientPhone }}
 
 {% if invoice.invoiceUrl %}
-Facture Stripe (le client peut la payer depuis ce lien, avec une autre carte) :
+{{ invoice.firstPayment ? 'Page de paiement Stripe (le client peut payer' : 'Facture Stripe (le client peut la payer' }} depuis ce lien, avec une autre carte) :
 {{ invoice.invoiceUrl }}
 
 {% endif %}

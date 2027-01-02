@@ -205,7 +205,7 @@ final readonly class MailerService
         $email = (new TemplatedEmail())
             ->from(new Address($this->fromEmail, 'rivierematthieu.com'))
             ->to($this->adminEmail)
-            ->subject(sprintf('⚠ Paiement mensuel refusé — %s', $quote->getClientName()))
+            ->subject(sprintf($invoice->firstPayment ? '⚠ Premier paiement refusé — %s' : '⚠ Paiement mensuel refusé — %s', $quote->getClientName()))
             ->htmlTemplate('emails/payment_failed_admin.html.twig')
             ->textTemplate('emails/payment_failed_admin.txt.twig')
             ->context([

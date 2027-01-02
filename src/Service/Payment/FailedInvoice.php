@@ -16,6 +16,8 @@ final readonly class FailedInvoice
         /** Null once Stripe has stopped retrying. */
         public ?\DateTimeImmutable $nextAttemptAt,
         public ?string $invoiceUrl,
+        /** Deposit + first month, refused on the payment page: the client can try again there. */
+        public bool $firstPayment = false,
     ) {
     }
 
@@ -36,6 +38,7 @@ final readonly class FailedInvoice
             (int) ($invoice->attempt_count ?? 0),
             is_int($nextAttempt) ? new \DateTimeImmutable('@' . $nextAttempt) : null,
             is_string($url) ? $url : null,
+            ($invoice->billing_reason ?? null) === 'subscription_create',
         );
     }
 }

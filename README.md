@@ -26,7 +26,7 @@ Site vitrine personnel de **Matthieu Rivière** — travailleur autonome au **Qu
 | Paiement | Stripe Checkout en mode `subscription`, acompte en ligne ponctuelle de la même session — devise **CAD** |
 | Email | Symfony Mailer (relais SMTP Brevo en prod) |
 | Sécurité super-admin | JWT EdDSA (libsodium Ed25519), opt-in côté clones |
-| Tests | PHPUnit 13 (315 tests), Vitest 5 (117), Playwright (19) — au 2027-01-01 |
+| Tests | PHPUnit 13 (326 tests), Vitest 5 (117), Playwright (19) — au 2027-01-01 |
 | Hébergement | Hostinger mutualisé PHP + MariaDB |
 
 ---
@@ -113,7 +113,7 @@ Toutes les variables sont documentées dans `.env.example`. Les plus importantes
 | `PUBLIC_BASE_URL` | URL absolue du site (success/cancel URLs Stripe, sitemap) |
 | `STRIPE_SECRET_KEY` | `sk_test_…` en dev, `sk_live_…` en prod (compte Stripe **Canada**) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` du webhook |
-| `STRIPE_PRICE_STARTER` / `_STANDARD` / `_PREMIUM` | IDs des `Price` mensuels créés en CAD, lus par les fixtures ; ensuite `app:packages:set-stripe-price` |
+| `STRIPE_PRICE_STARTER` / `_STANDARD` / `_PREMIUM` | Sans effet sur le paiement depuis 2027-01 (`docs/STRIPE.md` §2.2) |
 | `FROM_EMAIL` | Adresse expéditeur des emails |
 | `ADMIN_EMAIL` | Destinataire des notifications + login admin créé par fixtures |
 | `SIGNED_QUOTES_DIR` | Dossier d'archive des devis signés (chemin absolu, hors de `public_html` en prod) |

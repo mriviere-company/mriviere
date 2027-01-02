@@ -24,7 +24,7 @@ Les versions exactes sont dans `composer.lock` et `package-lock.json`. Au 2027-0
 
 | Suite | Tests |
 |---|---|
-| PHPUnit (unitaires + intégration) | 315 |
+| PHPUnit (unitaires + intégration) | 326 |
 | Vitest | 117 |
 | Playwright (E2E, FR et EN) | 19 |
 
@@ -39,7 +39,7 @@ Les versions exactes sont dans `composer.lock` et `package-lock.json`. Au 2027-0
 | Vitrine FR/EN | accueil, forfaits, fiche d'un forfait, profil, contact, mentions légales, CGV, `/nemotron-mcp`, sitemap et image de partage dynamiques |
 | Devis | formulaire en 4 étapes, validation ou refus par l'admin, lien de paiement de 30 jours, signature électronique, PDF signé archivé, paiement |
 | Devis par téléphone | `/admin/quotes/new`, prérempli par l'outil de prospection local |
-| Abonnements | alerte à Matthieu quand une mensualité est refusée ou quand l'abonnement prend fin |
+| Abonnements | alerte à Matthieu quand le premier paiement ou une mensualité est refusé, ou quand l'abonnement prend fin |
 | Désabonnement LCAP | lien signé dans chaque courriel de devis, page de confirmation, envoi refusé aux adresses désabonnées |
 | Réservation d'appel | depuis l'accueil |
 | Admin (FR) | tableau de bord, devis, rappels, messages, abonnements, sites clients, vue agrégée, profil |
@@ -58,6 +58,10 @@ Déployé le soir même (commit `c1ce29c`, PR #24 à #27) :
 - **Abonnement terminé** (PR #25) : l'événement Stripe `customer.subscription.deleted` passe le devis à « Annulé », le retire des revenus mensuels et envoie un courriel à Matthieu. Le client ne reçoit rien du site. Les événements rejoués ou arrivés dans le désordre sont gérés. Le webhook réel reçoit cet événement depuis le 2027-01-01.
 - **Petites corrections** (PR #24) : dates des courriels à l'admin en français et à l'heure du Québec ; `www.rivierematthieu.com` redirigé en 301 ; plus de ligne ajoutée à `var/log/deprecation.log` à chaque visite.
 - **Anglais** (PR #26) : options des forfaits et biographie traduites, champ « Biographie (anglais) » dans l'admin, migration `Version20270101000000`.
+
+À déployer :
+
+- **Paiement Stripe** : mensuel toujours facturé au montant signé (les `Price` ne servent plus), carte seulement (plus de Klarna), acompte enregistré seulement si l'argent est reçu, devis `active` même après une première carte refusée, courriel « Premier paiement refusé » distinct de la mensualité refusée.
 
 ---
 

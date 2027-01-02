@@ -46,9 +46,9 @@ final class StripeWebhookControllerTest extends WebTestCase
         return $quote;
     }
 
-    private function post(string $sessionId, ?string $clientRef, ?string $metaQuote = null, ?string $signature = null): void
+    private function post(string $sessionId, ?string $clientRef, ?string $metaQuote = null, ?string $signature = null, string $paymentStatus = 'paid'): void
     {
-        $object = ['id' => $sessionId, 'object' => 'checkout.session', 'customer' => 'cus_123', 'subscription' => 'sub_123'];
+        $object = ['id' => $sessionId, 'object' => 'checkout.session', 'customer' => 'cus_123', 'subscription' => 'sub_123', 'payment_status' => $paymentStatus];
         if ($clientRef !== null) {
             $object['client_reference_id'] = $clientRef;
         }
@@ -84,6 +84,40 @@ final class StripeWebhookControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(QuoteStatus::DepositPaid, $this->reload($quote)->getStatus());
         self::assertEmailCount(0);
+    }
+
+    /** A completed session whose funds have not arrived is not a deposit. */
+    public function testCompletedSessionWithoutFundsIsNotRecordedAsPaid(): void
+    {
+        $quote = $this->quote(true);
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId(), paymentStatus: 'unpaid');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::Signed, $this->reload($quote)->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    /** First card refused, second one accepted: Stripe announces the subscription before the payment. */
+    public function testSubscriptionAnnouncedBeforeThePaymentMakesTheQuoteActive(): void
+    {
+        $quote = $this->quote(true);
+        $this->send('customer.subscription.created', $this->subscription('sub_123', ['status' => 'incomplete', 'metadata' => ['quote_id' => (string) $quote->getId()]]));
+        self::assertSame(QuoteStatus::Signed, $this->reload($quote)->getStatus());
+
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    public function testSubscriptionAnnouncedAfterThePaymentMakesTheQuoteActive(): void
+    {
+        $quote = $this->quote(true);
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+        $this->send('customer.subscription.created', $this->subscription('sub_123', ['status' => 'active', 'metadata' => ['quote_id' => (string) $quote->getId()]]));
+
+        self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
     }
 
     /** Two deliveries of the same event must not both read the pre-payment status. */
@@ -208,6 +242,7 @@ final class StripeWebhookControllerTest extends WebTestCase
         return [
             'id' => 'in_123',
             'object' => 'invoice',
+            'billing_reason' => 'subscription_cycle',
             'amount_due' => 7900,
             'attempt_count' => 1,
             'next_payment_attempt' => 1801681173,
@@ -242,6 +277,32 @@ final class StripeWebhookControllerTest extends WebTestCase
         self::assertSame(static::getContainer()->getParameter('app.admin_email'), $email->getTo()[0]->getAddress());
         self::assertStringContainsString('Client Test', (string) $email->getSubject());
         self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
+    }
+
+    /** Deposit + first month refused on the payment page: not a monthly payment, and the client can try again. */
+    public function testRefusedFirstPaymentIsNotReportedAsAMonthlyPayment(): void
+    {
+        $quote = $this->quote(true);
+        $quote->setStripeSubscriptionId('sub_first');
+        $this->em()->flush();
+        $this->send('invoice.payment_failed', ['billing_reason' => 'subscription_create', 'next_payment_attempt' => null] + $this->failedInvoice('sub_first'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame('⚠ Premier paiement refusé — Client Test', $email->getSubject());
+        self::assertSame(QuoteStatus::Signed, $this->reload($quote)->getStatus());
+    }
+
+    /** Delivered late, after the client paid with another card: nothing left to report. */
+    public function testRefusedFirstPaymentIsSilentOnceTheClientHasPaid(): void
+    {
+        $this->activeQuote('sub_first');
+        $this->send('invoice.payment_failed', ['billing_reason' => 'subscription_create'] + $this->failedInvoice('sub_first'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(0);
     }
 
     public function testFailedPaymentOfAnUnknownSubscriptionIsAcceptedWithoutAlert(): void

@@ -164,9 +164,6 @@ ADMIN_EMAIL=contact@rivierematthieu.com
 
 STRIPE_SECRET_KEY=sk_live_<remplacer-par-votre-cle-secrete>
 STRIPE_WEBHOOK_SECRET=whsec_<remplacer-par-votre-secret-webhook>
-STRIPE_PRICE_STARTER=price_<id-stripe-starter>
-STRIPE_PRICE_STANDARD=price_<id-stripe-standard>
-STRIPE_PRICE_PREMIUM=price_<id-stripe-premium>
 STRIPE_DASHBOARD_BASE=https://dashboard.stripe.com
 
 SUPER_ADMIN_ISSUER=https://rivierematthieu.com
@@ -329,7 +326,7 @@ La commande sort un tableau récapitulatif site par site (status, latence, alert
 
 1. Ouvrir `https://rivierematthieu.com/` → home s'affiche en dark, slab gradient visible
 2. Toggle thème → bascule en light, favicon swap
-3. Aller sur `/forfaits` → voir les 3 forfaits avec les vrais Price IDs en BD
+3. Aller sur `/forfaits` → voir les 3 forfaits
 4. Cliquer « Choisir Standard » → arriver sur `/devis?pkg=standard` étape 2
 5. Remplir le formulaire → soumettre → redirection Stripe Checkout
 6. Utiliser carte test `4242 4242 4242 4242` (en mode test) ou vraie carte (live)

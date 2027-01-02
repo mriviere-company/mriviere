@@ -20,22 +20,18 @@ final readonly class CheckoutSessionParams
         $name = $package->getName();
         $metadata = ['quote_id' => $quoteId, 'package' => $slug];
 
-        $priceId = $package->getStripeMonthlyPriceId();
-        if ($quote->getTotalMonthlyCents() === $package->getMonthlyPriceCents() && $priceId !== null && $priceId !== '') {
-            $monthly = ['price' => $priceId, 'quantity' => 1];
-        } else {
-            $monthly = [
-                'price_data' => [
-                    'currency' => 'cad',
-                    'unit_amount' => $quote->getTotalMonthlyCents(),
-                    'recurring' => ['interval' => 'month'],
-                    'product_data' => [
-                        'name' => $english ? sprintf('Monthly plan %s', $name) : sprintf('Abonnement mensuel %s', $name),
-                    ],
+        // Always the amount the client signed. A Stripe Price of the package could hold another one, without any error.
+        $monthly = [
+            'price_data' => [
+                'currency' => 'cad',
+                'unit_amount' => $quote->getTotalMonthlyCents(),
+                'recurring' => ['interval' => 'month'],
+                'product_data' => [
+                    'name' => $english ? sprintf('Monthly plan %s', $name) : sprintf('Abonnement mensuel %s', $name),
                 ],
-                'quantity' => 1,
-            ];
-        }
+            ],
+            'quantity' => 1,
+        ];
 
         $deposit = [
             'price_data' => [
@@ -53,6 +49,9 @@ final readonly class CheckoutSessionParams
             'customer_email' => $quote->getClientEmail(),
             'client_reference_id' => $quoteId,
             'payment_method_collection' => 'always',
+            // Card only (Apple Pay and Link stay available): Klarna does not cover business clients.
+            // Renamed `allowed_payment_method_types` in Stripe API 2026-09-30.endive, which rejects this name.
+            'payment_method_types' => ['card'],
             'metadata' => $metadata,
             'subscription_data' => ['metadata' => $metadata],
             'line_items' => [$monthly, $deposit],
