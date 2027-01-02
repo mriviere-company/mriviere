@@ -1,6 +1,7 @@
 Demande de rappel — rivierematthieu.com
 
 De : {{ callback.name }}{% if callback.email %} <{{ callback.email }}>{% else %} (pas d'email — appel téléphonique uniquement){% endif %}
+
 Reçue le {{ callback.createdAt|quebec_datetime }} (heure du Québec){% if callback.ip %} depuis {{ callback.ip }}{% endif %}.
 
 Téléphone à rappeler : {{ callback.phone }}

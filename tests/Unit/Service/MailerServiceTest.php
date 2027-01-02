@@ -390,4 +390,12 @@ final class MailerServiceTest extends TestCase
             }
         }
     }
+
+    /** Twig swallows the line break that follows a tag: the two lines were glued together. */
+    public function testCallbackTextEmailKeepsTheDateOnItsOwnLine(): void
+    {
+        $this->service->sendCallbackNotification(new \App\Entity\CallbackRequest('Jean Test', 'jean@example.ca', '514 555 0100', new \DateTimeImmutable('+1 day')));
+
+        self::assertMatchesRegularExpression('/^Reçue le /m', $this->sentAndRendered()[2]);
+    }
 }
