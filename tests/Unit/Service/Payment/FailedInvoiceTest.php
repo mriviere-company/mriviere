@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Payment;
 
 use App\Service\Payment\FailedInvoice;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Stripe\Invoice;
 
@@ -46,6 +47,16 @@ final class FailedInvoiceTest extends TestCase
     public function testIgnoresAnInvoiceWithoutSubscription(): void
     {
         self::assertNull(FailedInvoice::fromStripe($this->invoice(['parent' => null])));
+    }
+
+    #[TestWith(['subscription_create', true])]
+    #[TestWith(['subscription_cycle', false])]
+    #[TestWith([null, false])]
+    public function testTellsTheFirstPaymentFromARenewal(?string $billingReason, bool $expected): void
+    {
+        $failed = FailedInvoice::fromStripe($this->invoice(['subscription' => 'sub_1', 'billing_reason' => $billingReason]));
+
+        self::assertSame($expected, $failed?->firstPayment);
     }
 
     public function testLastAttemptHasNoNextDate(): void

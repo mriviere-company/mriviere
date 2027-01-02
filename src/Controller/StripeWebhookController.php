@@ -79,6 +79,14 @@ final class StripeWebhookController extends AbstractController
             return;
         }
 
+        // A completed session may still be waiting for its funds. Cards never are: no status change, only a trace.
+        $paymentStatus = $session->payment_status ?? null;
+        if ($paymentStatus !== 'paid') {
+            $this->logger->warning('Checkout completed without funds', ['quote' => (string) $quote->getId(), 'session' => $sessionId, 'paymentStatus' => $paymentStatus]);
+
+            return;
+        }
+
         $subscriptionId = is_string($session->subscription ?? null) ? $session->subscription : null;
         $customerId = is_string($session->customer ?? null) ? $session->customer : null;
 
@@ -97,7 +105,9 @@ final class StripeWebhookController extends AbstractController
                 return $isReplay ? null : $previousStatus;
             }
 
-            $quote->setStatus(QuoteStatus::DepositPaid);
+            // After a refused card, Stripe announces the subscription before the payment: its event has already been handled.
+            $alreadyAnnounced = $subscriptionId !== null && $subscriptionId === $quote->getStripeSubscriptionId();
+            $quote->setStatus($alreadyAnnounced ? QuoteStatus::Active : QuoteStatus::DepositPaid);
             if ($subscriptionId !== null) {
                 $quote->setStripeSubscriptionId($subscriptionId);
             }
@@ -208,6 +218,10 @@ final class StripeWebhookController extends AbstractController
         $invoice = FailedInvoice::fromStripe($event->data->object);
         $quote = $invoice === null ? null : $this->quotes->findBySubscription($invoice->subscriptionId);
         if ($invoice === null || $quote === null) {
+            return;
+        }
+        if ($invoice->firstPayment && in_array($quote->getStatus(), self::PAID_STATUSES, true)) {
+            // Delivered late: the client has paid with another card since.
             return;
         }
 

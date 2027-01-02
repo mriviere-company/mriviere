@@ -36,7 +36,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class MailPreviewCommand extends Command
 {
     private const CLIENT_TYPES = ['receipt', 'accepted', 'phone', 'declined', 'signed-client'];
-    private const ADMIN_TYPES = ['admin-quote', 'signed-admin', 'payment-alert', 'payment-failed', 'subscription-cancelled', 'contact', 'callback'];
+    private const ADMIN_TYPES = ['admin-quote', 'signed-admin', 'payment-alert', 'payment-failed', 'first-payment-failed', 'subscription-cancelled', 'contact', 'callback'];
 
     public function __construct(
         private readonly MailerService $mailer,
@@ -83,7 +83,7 @@ final class MailPreviewCommand extends Command
         if ($type === 'phone') {
             $quote->setOrigin(QuoteOrigin::Phone);
         }
-        if (in_array($type, ['accepted', 'phone', 'declined', 'signed-client', 'signed-admin', 'payment-alert', 'payment-failed', 'subscription-cancelled'], true)) {
+        if (in_array($type, ['accepted', 'phone', 'declined', 'signed-client', 'signed-admin', 'payment-alert', 'payment-failed', 'first-payment-failed', 'subscription-cancelled'], true)) {
             $message = $locale === 'en' ? 'Sample message: delivery within two weeks.' : 'Message d\'exemple : livraison sous deux semaines.';
             $quote->accept($quote->getPackage(), 209900, 7900, $message, hash('sha256', 'apercu'), $now->modify('+30 days'), $now);
         }
@@ -98,6 +98,7 @@ final class MailPreviewCommand extends Command
             'signed-admin' => $this->mailer->sendQuoteSignedToAdmin($quote, $signature, $pdf),
             'payment-alert' => $this->mailer->sendUnexpectedPaymentAlert($quote, QuoteStatus::Declined, 'cs_exemple', 'cus_exemple', 'sub_exemple'),
             'payment-failed' => $this->mailer->sendInvoiceFailedAlert($quote, new FailedInvoice('sub_exemple', 7900, 1, $now->modify('+3 days'), 'https://invoice.stripe.com/exemple')),
+            'first-payment-failed' => $this->mailer->sendInvoiceFailedAlert($quote, new FailedInvoice('sub_exemple', 112850, 1, null, 'https://invoice.stripe.com/exemple', true)),
             'subscription-cancelled' => $this->mailer->sendSubscriptionCancelledAlert($quote, new CancelledSubscription('sub_exemple', $now, 'cancellation_requested')),
             'contact' => $this->mailer->sendContactNotification(new ContactMessage('Client Exemple', $to, 'Bonjour, ceci est un message d\'exemple envoyé depuis le formulaire de contact.')),
             'callback' => $this->mailer->sendCallbackNotification(new CallbackRequest('Client Exemple', $to, '514 555 0100', $now->modify('+1 day'))),

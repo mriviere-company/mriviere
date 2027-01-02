@@ -70,7 +70,7 @@ Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)
 ## Cadre fiscal et légal — Québec
 
 - TPS/TVQ : « petit fournisseur » (revenus < 30 000 $ CAD / 4 trimestres) → pas de perception. Mention sur les factures : « TPS/TVQ non applicable — petit fournisseur ».
-- Devise : **CAD ($)** uniquement. Stripe Account doit être au Canada, tous les `Price` créés en CAD.
+- Devise : **CAD ($)** uniquement. Stripe Account doit être au Canada.
 - Loi applicable : droit civil québécois ; **Loi 25** (anciennement loi 64) pour la protection des renseignements personnels — pas le RGPD européen.
 - Adresse légale : `3915 Croissant Olivier, Brossard (Québec) J4Y 2L2`. NEQ `2279489522`. Téléphone `+1 438 367 8089`.
 
@@ -121,7 +121,7 @@ Script de bootstrap rapide : `./start-local.sh` (crée la BD si nécessaire, jou
 ### Tests
 
 ```bash
-# PHPUnit (315 tests au 2027-01-01 : unitaires + intégration)
+# PHPUnit (326 tests au 2027-01-01 : unitaires + intégration)
 # Tests d'intégration utilisent dama/doctrine-test-bundle : chaque test est
 # wrappé dans une transaction rollback à la fin → écritures DB invisibles
 # entre tests. AdminWebTestCase fournit un client authentifié.
@@ -165,7 +165,7 @@ openssl pkey -in var/keys/super_admin_private.pem -pubout -out var/keys/super_ad
 ```
 src/
 ├── Command/            # app:health:check-all (cron 5 min), app:stats:sync-yesterday (cron 04h),
-│                       # app:packages:set-stripe-price (Price Stripe live d'un forfait)
+│                       # app:packages:set-stripe-price (sans effet sur le paiement depuis 2027-01, voir docs/STRIPE.md §2.2)
 │                       # app:quotes:delete (supprime un devis de test ; sans argument : liste)
 │                       # app:admin:set-password (mot de passe admin, saisie masquée ; aucun mot de passe par défaut)
 │                       # app:mail:preview <type> <courriel> (aperçu d'un courriel du site ; sans argument valide : liste des types)
@@ -200,7 +200,7 @@ src/
     ├── Payment/
     │   ├── CheckoutGateway.php        # interface de la session Checkout (implémentée par StripeService)
     │   ├── CheckoutSessionParams.php  # contenu de la session : mensuel + acompte ponctuel
-    │   ├── FailedInvoice.php          # mensualité refusée, lue dans l'événement Stripe
+    │   ├── FailedInvoice.php          # paiement refusé (premier ou mensuel), lu dans l'événement Stripe
     │   └── CancelledSubscription.php  # abonnement terminé, lu dans l'événement Stripe
     ├── Quote/
     │   ├── QuoteReviewService.php     # accept()/decline() admin, sous verrou de ligne ; refuse une adresse désabonnée
@@ -284,12 +284,12 @@ SiteDailyStats         (FK ManagedSite, day unique, pageViews, uniqueVisitors, t
 
 Stripe Checkout en mode `subscription` n'autorise qu'un seul `Price` récurrent par session, mais accepte des lignes ponctuelles en plus. L'acompte 50 % est donc **une ligne ponctuelle de la session** (plus d'`InvoiceItem` ajouté par le webhook : il tombait sur la 2ᵉ facture) :
 
-1. Seul un devis `signed` ouvre une session (`QuoteCheckoutService` → `CheckoutSessionParams`, `mode=subscription`) avec deux `line_items` : le mensuel (`Price` du forfait **uniquement** si le mensuel du devis égale le mensuel standard du forfait, sinon `price_data` au montant du devis) et l'acompte (`price_data` ponctuel, `Quote::getDepositCents()`).
+1. Seul un devis `signed` ouvre une session (`QuoteCheckoutService` → `CheckoutSessionParams`, `mode=subscription`) avec deux `line_items` : le mensuel (toujours `price_data` au montant du devis signé, jamais le `Price` du forfait) et l'acompte (`price_data` ponctuel, `Quote::getDepositCents()`). Carte seulement (`payment_method_types`), pas de Klarna.
 2. La première facture comprend `[acompte] + [premier mois]`, payés ensemble ; les mensualités suivantes sont prélevées à la date anniversaire de ce paiement ; le solde de 50 % de la création est facturé à la livraison.
-3. Le webhook `checkout.session.completed` passe le devis `signed` à `deposit_paid`. Paiement sur un devis non `signed` = inattendu : enregistré + alerte courriel, **jamais** de remboursement automatique ; les rejeux sont ignorés.
+3. Le webhook `checkout.session.completed` passe le devis `signed` à `deposit_paid` si `payment_status` vaut `paid`, ou à `active` si `customer.subscription.created` est arrivé avant (carte refusée puis acceptée). Paiement sur un devis non `signed` = inattendu : enregistré + alerte courriel, **jamais** de remboursement automatique ; les rejeux sont ignorés.
 4. Le webhook `customer.subscription.deleted` passe le devis à `cancelled`, même s'il arrive avant l'événement de paiement, et alerte Matthieu. Les webhooks qui changent le statut d'un devis lisent sa ligne sous verrou.
 
-**Important** : tous les `Price` Stripe doivent être créés en CAD, sur un compte Stripe Canada, et égaux à `Package.monthlyPriceCents`, sinon Stripe facture un montant différent de celui affiché.
+**Important** : ne jamais renvoyer un `Price` Stripe dans la session : son montant peut différer de celui que le client a signé, sans aucune erreur.
 
 `success_url` Stripe pointe vers `/devis/confirmation/{id}` (URL plate, pas de préfixe locale — la SPA charge la locale depuis `localStorage`).
 
@@ -378,7 +378,7 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 |---|---|
 | `docs/STATUS.md` | Plan de reprise : ce qui est fait / ce qui reste (priorisé). À ouvrir en premier après un redémarrage de session. |
 | `docs/DEPLOY.md` | Procédure Hostinger : §1-§12 manuel pour la première mise en ligne, §15 pour le déploiement automatisé via `deploy.sh` ou GitHub Actions. |
-| `docs/STRIPE.md` | Configuration Stripe Canada, création des `Price` CAD, webhook, migration test → live. |
+| `docs/STRIPE.md` | Configuration Stripe Canada, montants, moyens de paiement, webhook, migration test → live. |
 | `docs/CENTRAL_DASHBOARD_BRIEF.md` | Architecture détaillée du super-admin dashboard. |
 | `docs/ADD_PUBLIC_PAGE.md` | Checklist 8 étapes pour ajouter une page publique (URL FR canonique, vue Vue 3, route, i18n parité FR+EN, header/footer, OG meta dans `SpaController::resolveOgMeta`, sitemap, tests). |
 

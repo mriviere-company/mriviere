@@ -8,6 +8,7 @@ use App\Config\PackageSlug;
 use App\Entity\Package;
 use App\Entity\Quote;
 use App\Service\Payment\CheckoutSessionParams;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class CheckoutSessionParamsTest extends TestCase
@@ -29,27 +30,24 @@ final class CheckoutSessionParamsTest extends TestCase
         return (new CheckoutSessionParams())->build($q, 'https://x/ok', 'https://x/ko');
     }
 
-    public function testStandardMonthlyUsesPackagePriceId(): void
+    /** A Stripe Price may hold another amount than the one the client signed: only the quote's amount is sent. */
+    #[TestWith([4900, 'price_std'])]
+    #[TestWith([5500, 'price_std'])]
+    #[TestWith([4900, null])]
+    public function testMonthlyLineAlwaysCarriesTheSignedAmount(int $monthly, ?string $priceId): void
     {
-        $this->assertSame(['price' => 'price_std', 'quantity' => 1], $this->build($this->quote())['line_items'][0]);
-    }
-
-    public function testCustomMonthlyUsesPriceData(): void
-    {
-        $line = $this->build($this->quote(monthly: 5500))['line_items'][0];
-        $this->assertSame(5500, $line['price_data']['unit_amount']);
+        $line = $this->build($this->quote(monthly: $monthly, priceId: $priceId))['line_items'][0];
+        $this->assertArrayNotHasKey('price', $line);
+        $this->assertSame($monthly, $line['price_data']['unit_amount']);
         $this->assertSame('cad', $line['price_data']['currency']);
         $this->assertSame('month', $line['price_data']['recurring']['interval']);
         $this->assertSame('Abonnement mensuel Standard', $line['price_data']['product_data']['name']);
     }
 
-    public function testMissingPriceIdFallsBackToPriceData(): void
+    /** Klarna, offered by default, does not cover business clients. */
+    public function testOnlyCardsAreAccepted(): void
     {
-        foreach ([null, ''] as $id) {
-            $line = $this->build($this->quote(priceId: $id))['line_items'][0];
-            $this->assertArrayNotHasKey('price', $line);
-            $this->assertSame(4900, $line['price_data']['unit_amount']);
-        }
+        $this->assertSame(['card'], $this->build($this->quote())['payment_method_types']);
     }
 
     public function testDepositIsOneTimeLineInCad(): void

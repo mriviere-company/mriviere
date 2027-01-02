@@ -288,6 +288,25 @@ final class MailerServiceTest extends TestCase
         self::assertStringNotContainsString('Facture Stripe', $text);
     }
 
+    public function testRefusedFirstPaymentAlertSaysTheClientCanTryAgain(): void
+    {
+        $quote = $this->quote();
+        $this->service->sendInvoiceFailedAlert($quote, new FailedInvoice('sub_1', 112850, 1, null, 'https://invoice.stripe.com/i/x', true));
+
+        [$email, $html, $text] = $this->sentAndRendered();
+        self::assertSame('admin@ex.test', $email->getTo()[0]->getAddress());
+        self::assertSame('⚠ Premier paiement refusé — ' . $quote->getClientName(), $email->getSubject());
+        foreach ([html_entity_decode($html), $text] as $body) {
+            self::assertStringContainsString('1 128,50 $ CAD', str_replace(["\u{00a0}", "\u{202f}"], ' ', $body));
+            self::assertStringContainsString('acompte et premier mois', $body);
+            self::assertStringContainsString('peut réessayer avec une autre carte', $body);
+            self::assertStringContainsString('https://invoice.stripe.com/i/x', $body);
+            self::assertStringContainsString('https://ex.test/admin/quotes/' . $quote->getId(), $body);
+            self::assertStringNotContainsString('mensuel', $body);
+            self::assertStringNotContainsString('n’essaiera plus', $body);
+        }
+    }
+
     public function testCancelledSubscriptionAlertGoesToAdmin(): void
     {
         $quote = $this->quote();
