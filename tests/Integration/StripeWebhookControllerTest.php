@@ -328,17 +328,61 @@ final class StripeWebhookControllerTest extends WebTestCase
         self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
     }
 
-    /** A first payment attempt that never went through may leave a subscription that Stripe ends: the quote is still payable. */
-    public function testEndOfAnUnpaidSubscriptionLeavesTheQuotePayable(): void
+    /**
+     * Stripe only sends this event for a subscription that was paid (an unpaid one expires without it): when it comes
+     * first, the payment event is late. The quote is cancelled at once, and the late payment does not revive it.
+     */
+    #[TestWith([null])]
+    #[TestWith(['sub_123'])]
+    #[TestWith(['sub_earlier_attempt'])]
+    public function testCancellationDeliveredBeforeThePaymentIsNotLost(?string $recordedSubscription): void
     {
         $quote = $this->quote(true);
-        $quote->setStripeSubscriptionId('sub_unpaid');
+        $quote->setStripeSubscriptionId($recordedSubscription);
         $this->em()->flush();
-        $this->send('customer.subscription.deleted', $this->subscription('sub_unpaid'));
+        $revenue = $this->monthlyRevenue();
+
+        $this->send('customer.subscription.deleted', $this->subscription('sub_123', ['metadata' => ['quote_id' => (string) $quote->getId()]]));
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        $fresh = $this->reload($quote);
+        self::assertSame(QuoteStatus::Cancelled, $fresh->getStatus());
+        self::assertSame('sub_123', $fresh->getStripeSubscriptionId());
+        self::assertSame($revenue, $this->monthlyRevenue());
+        self::assertEmailCount(1); // The cancellation alert; the late payment adds none.
+    }
+
+    /** Re-validated or declined meanwhile: the payment event will raise its own alert, the quote is left alone. */
+    public function testCancellationLeavesAQuoteThatIsNotSignedAlone(): void
+    {
+        $quote = $this->quote(false);
+        $this->send('customer.subscription.deleted', $this->subscription('sub_123', ['metadata' => ['quote_id' => (string) $quote->getId()]]));
 
         self::assertResponseIsSuccessful();
         self::assertEmailCount(0);
-        self::assertSame(QuoteStatus::Signed, $this->reload($quote)->getStatus());
+        self::assertSame(QuoteStatus::Pending, $this->reload($quote)->getStatus());
+    }
+
+    /** Written without the lock, a creation event handled at the same time could bring a cancelled quote back. */
+    public function testSubscriptionCreationLocksTheQuoteRow(): void
+    {
+        $quote = $this->quote(true);
+        $this->client->enableProfiler();
+        $this->send('customer.subscription.created', $this->subscription('sub_123', ['status' => 'active', 'metadata' => ['quote_id' => (string) $quote->getId()]]));
+
+        $this->assertQuoteRowWasLocked();
+    }
+
+    public function testLateCreationEventDoesNotReviveACancelledQuote(): void
+    {
+        $quote = $this->activeQuote('sub_123');
+        $quote->setStatus(QuoteStatus::Cancelled);
+        $this->em()->flush();
+        $this->send('customer.subscription.created', $this->subscription('sub_123', ['status' => 'active', 'metadata' => ['quote_id' => (string) $quote->getId()]]));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::Cancelled, $this->reload($quote)->getStatus());
     }
 
     /** `stripe events resend` or a late retry of the payment event must not bring the revenue back. */

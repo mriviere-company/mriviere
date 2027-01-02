@@ -20,7 +20,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Uid\Uuid;
 
 final class StripeWebhookController extends AbstractController
 {
@@ -132,53 +131,44 @@ final class StripeWebhookController extends AbstractController
 
     private function onSubscriptionCreated(Event $event): void
     {
-        $sub = $event->data->object;
-        $quoteId = $sub->metadata['quote_id'] ?? null;
-        if (!is_string($quoteId)) {
-            return;
-        }
-
-        try {
-            $uuid = Uuid::fromString($quoteId);
-        } catch (\Throwable) {
-            return;
-        }
-
-        $quote = $this->quotes->findById($uuid);
+        $subscriptionId = (string) $event->data->object->id;
+        $quote = $this->findByMetadata($event);
         if ($quote === null) {
             return;
         }
 
-        $subscriptionId = (string) $sub->id;
-        $recordedId = $quote->getStripeSubscriptionId();
-        if ($recordedId !== null && $recordedId !== $subscriptionId && in_array($quote->getStatus(), self::PAID_STATUSES, true)) {
-            // Second payment (onCheckoutCompleted sends the alert): the quote keeps following its first subscription.
-            return;
-        }
-
-        $quote->setStripeSubscriptionId($subscriptionId);
-        if ($quote->getStatus() === QuoteStatus::DepositPaid) {
-            $quote->setStatus(QuoteStatus::Active);
-        }
-        $this->em->flush();
+        $this->em->wrapInTransaction(function () use ($quote, $subscriptionId): void {
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+            if (self::followsAnotherSubscription($quote, $subscriptionId)) {
+                // Second payment (onCheckoutCompleted sends the alert): the quote keeps following its first subscription.
+                return;
+            }
+            $quote->setStripeSubscriptionId($subscriptionId);
+            if ($quote->getStatus() === QuoteStatus::DepositPaid) {
+                $quote->setStatus(QuoteStatus::Active);
+            }
+        });
     }
 
+    /** Stripe ends a subscription that was never paid without sending this event: here, the client did pay. */
     private function onSubscriptionDeleted(Event $event): void
     {
         $subscription = CancelledSubscription::fromStripe($event->data->object);
-        $quote = $this->quotes->findBySubscription($subscription->subscriptionId);
+        $quote = $this->quotes->findBySubscription($subscription->subscriptionId) ?? $this->findByMetadata($event);
         if ($quote === null) {
             return;
         }
 
         // Same lock as a payment: of two deliveries of the event, only one finds a running quote and sends the alert.
-        $cancelled = $this->em->wrapInTransaction(function () use ($quote): bool {
+        $cancelled = $this->em->wrapInTransaction(function () use ($quote, $subscription): bool {
             $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
-            if (!in_array($quote->getStatus(), [QuoteStatus::DepositPaid, QuoteStatus::Active], true)) {
+            // `signed`: the payment event is late. Once cancelled, it will be treated as a replay.
+            $running = in_array($quote->getStatus(), [QuoteStatus::Signed, QuoteStatus::DepositPaid, QuoteStatus::Active], true);
+            if (!$running || self::followsAnotherSubscription($quote, $subscription->subscriptionId)) {
                 return false;
             }
+            $quote->setStripeSubscriptionId($subscription->subscriptionId);
             $quote->setStatus(QuoteStatus::Cancelled);
-            $this->em->flush();
 
             return true;
         });
@@ -196,6 +186,21 @@ final class StripeWebhookController extends AbstractController
         } catch (\Throwable $e) {
             $this->logger->error('Cancelled subscription alert email failed', ['quote' => (string) $quote->getId(), 'error' => $e->getMessage()]);
         }
+    }
+
+    private function findByMetadata(Event $event): ?Quote
+    {
+        $quoteId = $event->data->object->metadata['quote_id'] ?? null;
+
+        return is_string($quoteId) ? $this->quotes->findByClientReference($quoteId) : null;
+    }
+
+    /** True when a paid quote is tied to another subscription than this one (the client paid twice). */
+    private static function followsAnotherSubscription(Quote $quote, string $subscriptionId): bool
+    {
+        $recordedId = $quote->getStripeSubscriptionId();
+
+        return $recordedId !== null && $recordedId !== $subscriptionId && in_array($quote->getStatus(), self::PAID_STATUSES, true);
     }
 
     private function onInvoiceFailed(Event $event): void

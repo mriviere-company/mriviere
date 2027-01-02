@@ -298,6 +298,8 @@ final class MailerServiceTest extends TestCase
         foreach ([html_entity_decode($html), $text] as $body) {
             self::assertStringContainsString('49 $ CAD', $body);
             self::assertStringContainsString('paiements refusés', $body);
+            // A client who paid twice may have another one running.
+            self::assertStringContainsString('ne prélèvera plus rien pour cet abonnement', $body);
             // Québec time, in French.
             self::assertMatchesRegularExpression('/3 février 2027.*10.*30/u', $body);
             self::assertStringContainsString($quote->getClientEmail(), $body);

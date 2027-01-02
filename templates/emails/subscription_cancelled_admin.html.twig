@@ -6,7 +6,7 @@
 
 {% block content %}
   <h1>⚠ Abonnement annulé</h1>
-  <p>L’abonnement de ce client a pris fin dans Stripe. Il n’y aura plus de prélèvement.</p>
+  <p>L’abonnement de ce client a pris fin dans Stripe. Stripe ne prélèvera plus rien pour cet abonnement.</p>
   <callout class="amounts">
     <p>Mensualité perdue&nbsp;: <strong>{{ quote.totalMonthlyCents|cad('fr') }}</strong></p>
     <p>Date de fin&nbsp;: <strong>{{ endedAt ?? 'non précisée' }}</strong></p>
