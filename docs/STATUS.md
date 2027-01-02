@@ -59,7 +59,7 @@ Déployé le soir même (commit `c1ce29c`, PR #24 à #27) :
 - **Petites corrections** (PR #24) : dates des courriels à l'admin en français et à l'heure du Québec ; `www.rivierematthieu.com` redirigé en 301 ; plus de ligne ajoutée à `var/log/deprecation.log` à chaque visite.
 - **Anglais** (PR #26) : options des forfaits et biographie traduites, champ « Biographie (anglais) » dans l'admin, migration `Version20270101000000`.
 
-À déployer :
+Déployé ensuite, le même soir (commit `e4c8164`, PR #29) :
 
 - **Paiement Stripe** : mensuel toujours facturé au montant signé (les `Price` ne servent plus), carte seulement (plus de Klarna), acompte enregistré seulement si l'argent est reçu, devis `active` même après une première carte refusée, courriel « Premier paiement refusé » distinct de la mensualité refusée.
 
