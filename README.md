@@ -18,15 +18,15 @@ Site vitrine personnel de **Matthieu Rivière** — travailleur autonome au **Qu
 | Domaine | Outil |
 |---|---|
 | Backend | PHP 8.4, **Symfony 8.2** (controllers fins + services SOLID), Doctrine ORM 3, MariaDB 10.11+ |
-| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 11** |
+| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 5, Pinia 4, **vue-i18n 11** |
 | Architecture front | **Atomic Design** (`atoms / molecules / organisms / views`) + design system maison (tokens SCSS + composants `Ui*`) |
 | Build | Vite 8 + `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets ; aucun rendu Twig dans la SPA) |
-| Templating Twig | **Réservé aux emails** uniquement. Le shell HTML de la SPA est émis en PHP par `SpaController`. |
+| Templating Twig | **Réservé aux courriels et aux PDF** (devis signé, rendu par dompdf). Le shell HTML de la SPA est émis en PHP par `SpaController`. |
 | Styles | SCSS + CSS custom properties, **mobile first**, View Transitions API |
-| Paiement | Stripe Checkout (subscription + invoice item pour l'acompte) — devise **CAD** |
-| Email | Symfony Mailer (SMTP Hostinger en prod) |
+| Paiement | Stripe Checkout en mode `subscription`, acompte en ligne ponctuelle de la même session — devise **CAD** |
+| Email | Symfony Mailer (relais SMTP Brevo en prod) |
 | Sécurité super-admin | JWT EdDSA (libsodium Ed25519), opt-in côté clones |
-| Tests | PHPUnit 11, Vitest 5, Playwright |
+| Tests | PHPUnit 13 (315 tests), Vitest 5 (117), Playwright (19) — au 2027-01-01 |
 | Hébergement | Hostinger mutualisé PHP + MariaDB |
 
 ---
@@ -35,11 +35,11 @@ Site vitrine personnel de **Matthieu Rivière** — travailleur autonome au **Qu
 
 | Forfait | Pages | Création | Abonnement | Inclus en plus |
 |---|---|---|---|---|
-| **Starter** | 1-3 | 1 199 $ | 29 $/mois | — |
-| **Standard** | 1-5 | 2 099 $ | 49 $/mois | Galerie photos, SEO de base |
-| **Premium** | 1-8 | 3 499 $ | 79 $/mois | Blog/Actualités, rapport mensuel |
+| **Starter** | 1-3 | 1 199 $ | 59 $/mois | — |
+| **Standard** | 1-5 | 2 099 $ | 79 $/mois | Galerie photos, SEO de base |
+| **Premium** | 1-8 | 3 499 $ | 99 $/mois | Blog/Actualités, rapport mensuel |
 
-Engagement minimum 12 mois. **TPS/TVQ non applicable** (petit fournisseur, revenus annuels < 30 000 $ CAD). Acompte 50 % à la commande, solde à la livraison.
+Engagement minimum 12 mois. **TPS/TVQ non applicable** (petit fournisseur, revenus annuels < 30 000 $ CAD). Acompte 50 % payé en ligne avec le premier mois, après validation et signature du devis ; solde à la livraison.
 
 L'abonnement inclut hébergement, domaine, certificat SSL, sauvegardes automatiques, mises à jour de sécurité et modifications mineures (textes, photos, horaires).
 
@@ -51,6 +51,7 @@ L'abonnement inclut hébergement, domaine, certificat SSL, sauvegardes automatiq
 - **Home seule** a trois variantes pour le SEO et le sitemap : `/` (locale détectée), `/fr` (force FR), `/en` (force EN).
 - **Détection initiale** : URL exacte (`/fr` / `/en`) > `localStorage` (`mriviere.locale`) > `navigator.language` > fallback `fr`.
 - Toutes les chaînes UI sont externalisées dans `assets/locales/fr.json` et `assets/locales/en.json`.
+- Les textes venant de la base (options des forfaits, biographie) ont leur version anglaise ; si elle est vide, le français s'affiche.
 - Switcher dans le header (bouton « Globe ») bascule entre FR et EN sans navigation.
 - `sitemap.xml` est généré dynamiquement par `SeoController` avec balises `xhtml:hreflang`.
 - Le back-office reste en français uniquement (interface perso).
@@ -108,16 +109,16 @@ Toutes les variables sont documentées dans `.env.example`. Les plus importantes
 |---|---|
 | `DATABASE_URL` | Connexion MariaDB |
 | `APP_SECRET` | Secret Symfony (`openssl rand -base64 32`) |
-| `MAILER_DSN` | SMTP Hostinger en prod |
+| `MAILER_DSN` | Relais SMTP Brevo en prod, `null://null` par défaut |
 | `PUBLIC_BASE_URL` | URL absolue du site (success/cancel URLs Stripe, sitemap) |
 | `STRIPE_SECRET_KEY` | `sk_test_…` en dev, `sk_live_…` en prod (compte Stripe **Canada**) |
-| `STRIPE_PUBLIC_KEY` | `pk_test_…` / `pk_live_…` (utilisé côté front si checkout JS) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` du webhook |
-| `STRIPE_PRICE_STARTER` / `_STANDARD` / `_PREMIUM` | IDs des `Price` mensuels créés en CAD |
+| `STRIPE_PRICE_STARTER` / `_STANDARD` / `_PREMIUM` | IDs des `Price` mensuels créés en CAD, lus par les fixtures ; ensuite `app:packages:set-stripe-price` |
 | `FROM_EMAIL` | Adresse expéditeur des emails |
 | `ADMIN_EMAIL` | Destinataire des notifications + login admin créé par fixtures |
-| `SUPER_ADMIN_PRIVATE_KEY_PATH` | Chemin PEM Ed25519 (par défaut `var/keys/super_admin_private.pem`) |
-| `SUPER_ADMIN_PUBLIC_KEY_PATH` | Chemin PEM Ed25519 publique (à diffuser aux clones supervisés) |
+| `SIGNED_QUOTES_DIR` | Dossier d'archive des devis signés (chemin absolu, hors de `public_html` en prod) |
+| `SUPER_ADMIN_ISSUER` | Émetteur des JWT du super-admin (URL du site) |
+| `SUPER_ADMIN_PRIVATE_KEY` | Chemin PEM Ed25519 (par défaut `var/keys/super_admin_private.pem`) |
 
 ---
 
@@ -148,11 +149,11 @@ cp .deploy.env.example .deploy.env       # remplir SSH user, host, port 65002, c
 ./deploy.sh --release-tag=v1.2.3         # taggue dans var/log/releases.log distant
 ```
 
-Sous le capot : `npm run build` + `composer install --no-dev` + `composer audit` + `rsync -avz --delete` (excludes appropriés) + commandes SSH (génération clés Ed25519 si absentes, `cache:clear`, `migrations:migrate`).
+Sous le capot : `npm run build` + `composer audit` en local, `rsync --delete` (sans `vendor/`, `.env.local`, les photos envoyées ni l'archive des devis signés), puis sur le serveur `composer install --no-dev`, clés Ed25519 si absentes, `cache:clear` et `migrations:migrate`.
 
 Variante GitHub Actions : `Actions → Deploy to Hostinger → Run workflow` (manual-trigger uniquement, jamais sur push pour éviter qu'un commit cassé ne parte direct). Smoke-test final sur `/`, `/sitemap.xml`, `/og.png`.
 
-`public/.htaccess` applique les headers de sécurité (CSP, HSTS) et la redirection HTTPS. `.htaccess` racine route toute requête vers `public/index.php`.
+`public/.htaccess` applique les headers de sécurité (CSP, HSTS) et la redirection HTTPS. `.htaccess` racine redirige `www.rivierematthieu.com` en 301 vers `rivierematthieu.com` et route les requêtes vers `public/`.
 
 Pourquoi pas Docker : Hostinger mutualisé n'expose pas de runtime container. Le stack PHP-FPM + MariaDB est géré par l'hébergeur, pas besoin de l'orchestrer. Si on migre un jour vers Hostinger Cloud / VPS, on peut basculer sur Docker Compose sans toucher au code applicatif.
 
@@ -165,11 +166,11 @@ mriviere/
 ├── assets/                  # Frontend Vue 3 SPA autonome
 │   ├── api/                 # Client axios
 │   ├── components/          # Atomic Design + design system
-│   │   ├── atoms/           # UiButton, UiField, UiTag (+ __tests__)
-│   │   ├── molecules/       # UiCard
+│   │   ├── atoms/           # UiButton, UiField, UiTag, UiMonogram, UiSignaturePad (+ __tests__)
+│   │   ├── molecules/       # UiCard, UiSparkline
 │   │   └── organisms/       # SiteHeader (switcher langue), SiteFooter, CallbackBookingModal, QuotePricingFields (admin)
 │   ├── composables/         # useTheme
-│   ├── i18n/                # vue-i18n setup + formatMoney CAD
+│   ├── i18n/                # vue-i18n setup + formatMoney CAD + localizedText
 │   ├── locales/             # fr.json + en.json (toutes les chaînes UI)
 │   ├── router/              # Vue Router avec slugs FR canoniques
 │   ├── stores/              # Pinia (packages, auth, quote)
@@ -191,28 +192,40 @@ mriviere/
 │   ├── build/               # Sortie Vite (gitignored)
 │   └── index.php
 ├── src/
-│   ├── Config/              # Enums (PackageSlug, QuoteStatus, MessageStatus)
+│   ├── Command/             # app:* (mot de passe admin, aperçu des courriels, prix Stripe, santé des sites…)
+│   ├── Config/              # Enums (PackageSlug, QuoteStatus, QuoteOrigin, MessageStatus)
 │   ├── Controller/
 │   │   ├── Api/             # /api/* publics (packages, quotes, contact, callbacks, profile, unsubscribe)
 │   │   ├── Admin/           # /api/admin/* (authentifiés) + ManagedSiteAdminController
 │   │   ├── SpaController.php
 │   │   ├── SeoController.php
+│   │   ├── OgImageController.php      # /og.png
 │   │   └── StripeWebhookController.php
 │   ├── DataFixtures/
 │   ├── Dto/
-│   ├── Entity/              # AdminUser, Package, Quote, ContactMessage, ProfileContent,
-│   │                        # CallbackRequest, ManagedSite, EmailRecipient (désabonnements LCAP)
+│   ├── Entity/              # AdminUser, Package, Quote, QuoteSignature, ContactMessage, ProfileContent,
+│   │                        # CallbackRequest, EmailRecipient (désabonnements LCAP),
+│   │                        # ManagedSite, SiteHealthCheck, SiteDailyStats
+│   ├── Exception/
 │   ├── Repository/
 │   ├── Security/
 │   └── Service/                       # Services SOLID (1 responsabilité chacun)
 │       ├── MailerService.php
 │       ├── StripeService.php          # currency cad
 │       ├── RequestPayloadDeserializer.php
+│       ├── Legal/                     # CGV (config/legal/*.json)
+│       ├── Payment/                   # session Checkout, paiement refusé, abonnement terminé
+│       ├── Pdf/                       # devis signé : rendu et archive
+│       ├── Quote/                     # validation, signature, paiement, devis par téléphone
+│       ├── Unsubscribe/               # liens signés et liste des désabonnés
 │       └── SuperAdmin/
 │           ├── JwtSigner.php          # EdDSA via libsodium
-│           └── SuperAdminClient.php   # ping HTTP /api/super-admin/health
+│           ├── SuperAdminClient.php   # appels HTTP /api/super-admin/*
+│           ├── HealthMonitor.php      # santé des sites + alerte après 3 échecs
+│           └── StatsSyncService.php   # stats quotidiennes des sites
 ├── templates/
-│   └── emails/              # Templates Mailer (HTML + texte) — seul Twig du projet
+│   ├── emails/              # Courriels (HTML + texte)
+│   └── pdf/                 # Devis signé (dompdf)
 ├── tests/                   # PHPUnit + e2e Playwright
 ├── var/keys/                # Clés EdDSA super-admin (gitignored)
 ├── .env.example

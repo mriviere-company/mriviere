@@ -4,14 +4,14 @@ Ce fichier guide Claude Code lorsqu'il intervient sur ce dépôt. Il décrit le 
 
 ## Vue d'ensemble du projet
 
-**rivierematthieu.com** (futur `rivierematthieu.com`) est le site personnel et la vitrine commerciale de Matthieu Rivière, **travailleur autonome au Québec (Canada)**. Le site est **bilingue français + anglais**, sert à la fois de présentation commerciale et de démonstration des compétences techniques du propriétaire — il n'est pas réutilisé pour d'autres clients.
+**rivierematthieu.com** (en ligne, hébergé chez Hostinger) est le site personnel et la vitrine commerciale de Matthieu Rivière, **travailleur autonome au Québec (Canada)**. Le site est **bilingue français + anglais**, sert à la fois de présentation commerciale et de démonstration des compétences techniques du propriétaire — il n'est pas réutilisé pour d'autres clients.
 
 Stack :
 
 | Domaine | Outils |
 |---|---|
 | Backend | PHP 8.4, **Symfony 8.2**, Doctrine ORM 3, MariaDB 10.11+ |
-| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 4, Pinia, **vue-i18n 11**, Vite 8 |
+| Frontend | Vue 3.5 SPA **autonome** (Composition API + TypeScript strict), Vue Router 5, Pinia 4, **vue-i18n 11**, Vite 8 |
 | Architecture front | **Atomic Design** (`atoms/molecules/organisms`) + design system maison (tokens SCSS + composants `Ui*`) |
 | Architecture back | Symfony orienté **SOLID** : controllers fins, services à responsabilité unique, DTOs validés, repositories Doctrine, dépendances injectées par interface quand pertinent |
 | Build | `vite-plugin-symfony` + `pentatrion/vite-bundle` 8.2 (résolution d'assets uniquement, pas de templating Twig pour la SPA) |
@@ -19,7 +19,7 @@ Stack :
 | Paiement | Stripe Checkout (mode `subscription` ; acompte 50 % en ligne ponctuelle de la session) — devise **CAD ($)** |
 | PDF | `dompdf/dompdf` 3 — gabarits Twig `templates/pdf/` (devis signé), police DejaVu Sans embarquée, `isRemoteEnabled=false` |
 | Hébergement | Hostinger mutualisé (PHP + MariaDB) |
-| Tests | PHPUnit 11, Vitest 5, Playwright |
+| Tests | PHPUnit 13, Vitest 5, Playwright |
 
 Périmètre fonctionnel :
 
@@ -27,8 +27,8 @@ Périmètre fonctionnel :
 - **Devis structuré et validé avant paiement** : formulaire 4 étapes pré-rempli depuis `?pkg=...`, calcul du total côté serveur, **aucun paiement à l'envoi**. Matthieu accepte (forfait/montants modifiables + message) ou refuse depuis l'admin ; accepté → courriel avec lien sécurisé (30 jours) vers `/devis/paiement/{id}` (« Votre devis ») → signature électronique (case + nom saisi + signature tracée) → PDF signé envoyé et archivé → paiement Stripe Checkout en CAD.
 - **Devis par téléphone** : après un appel de prospection, l'outil local (`~/prospection`, dépôt séparé) ouvre `/admin/quotes/new#prefill=…` ; le fragment (JSON base64url `{v:1, company, name, email, phone, locale, package, one_shot, monthly, description}` ; les quatre dernières clés viennent de l'offre chiffrée de l'outil et sont facultatives) ne part jamais au serveur, le routeur le retire de l'adresse. Le devis est créé directement « accepté » (`origin = phone`) et part avec le courriel « Suite à notre conversation téléphonique » (FR/EN). Refuser un devis par téléphone le clôt sans courriel.
 - **Désabonnement LCAP** : chaque courriel de devis porte un lien signé « Ne plus recevoir de courriels » vers `/desabonnement/{id}/{signature}` ; ouvrir la page ne change rien, seul « Confirmer » désabonne (les filtres anti-spam ouvrent les liens). Une adresse désabonnée ne reçoit plus aucun devis (création et re-validation refusées en 409), sauf si la personne refait elle-même une demande sur le site. Matthieu reçoit une alerte par courriel.
-- **Réservation d'appel** (`CallbackRequest`) : modal accessible depuis l'accueil et la page contact, créneau via `<input type="datetime-local">`, e-mail facultatif, anti-spam honeypot.
-- **Stripe** : acompte 50 % = ligne ponctuelle de la session Checkout (mode `subscription`), payée avec le premier mois de l'abonnement, après validation et signature du devis (devise `cad`).
+- **Réservation d'appel** (`CallbackRequest`) : modal accessible depuis l'accueil uniquement, créneau via `<input type="datetime-local">`, e-mail facultatif, anti-spam honeypot.
+- **Stripe** : acompte 50 % = ligne ponctuelle de la session Checkout (mode `subscription`), payée avec le premier mois de l'abonnement, après validation et signature du devis (devise `cad`). Quand l'abonnement prend fin dans Stripe, le devis passe à « Annulé » et Matthieu reçoit un courriel ; le site n'écrit pas au client.
 - **Back-office** (français uniquement, usage perso) : auth Symfony Security, dashboard, devis, messages contact, demandes d'appel, abonnements (lecture seule via API Stripe), édition du contenu profil.
 - **Super-admin / central dashboard** (`ManagedSite`) : pings JWT EdDSA vers les clones clients pour suivre leur santé. Voir `docs/CENTRAL_DASHBOARD_BRIEF.md`.
 
@@ -87,6 +87,7 @@ Toujours passer par `var(--font-display)`, `var(--font-body)`, `var(--font-mono)
 - **Helpers** dans `assets/router/index.ts` : `localePath('home' | 'pricing' | …)` retourne le slug FR canonique. `switchLocale(targetLocale)` met à jour la locale sans naviguer.
 - **Détection initiale** : exact `/fr` ou `/en` dans le path → `localStorage` (`mriviere.locale`) → `navigator.language` → fallback `fr`.
 - **Composants** : tout texte affiché passe par `t('clé')`. Jamais de chaîne FR ou EN en dur dans un `.vue`.
+- **Textes venant de la base** (options des forfaits, biographie) : `localizedText(français, anglais)` dans `@/i18n` ; un texte anglais vide affiche le français. Anglais dans `Package.features[].labelEn` (modifiable par migration seulement) et `ProfileContent.bioEn` (modifiable dans l'admin).
 - **Devises** : helper `formatMoney(cents)` dans `@/i18n` qui formate en `$ CAD` selon la locale (`fr-CA` ou `en-CA`).
 - **SEO** : `/sitemap.xml` (servi par `SeoController`) liste les variantes `/`, `/fr`, `/en` avec balises `xhtml:hreflang`. `public/robots.txt` autorise tout et pointe vers le sitemap.
 
@@ -120,18 +121,18 @@ Script de bootstrap rapide : `./start-local.sh` (crée la BD si nécessaire, jou
 ### Tests
 
 ```bash
-# PHPUnit (258 tests au 2026-12-02 : unitaires + intégration)
+# PHPUnit (315 tests au 2027-01-01 : unitaires + intégration)
 # Tests d'intégration utilisent dama/doctrine-test-bundle : chaque test est
 # wrappé dans une transaction rollback à la fin → écritures DB invisibles
 # entre tests. AdminWebTestCase fournit un client authentifié.
 php bin/phpunit
 php bin/phpunit --filter testCreateQuote
 
-# Vitest (Vue/TS — 101 tests au 2026-12-10)
+# Vitest (Vue/TS — 117 tests au 2027-01-01)
 npm test
 npm run test:watch
 
-# E2E Playwright (16 tests au 2026-12-10, requiert Symfony server actif)
+# E2E Playwright (19 tests au 2027-01-01, requiert Symfony server actif)
 APP_ENV=prod symfony server:start --port=8000 --no-tls --daemon
 # Fixtures E2E (devis pending/accepted avec jeton connu) à charger avant Playwright
 php bin/console doctrine:fixtures:load --group=e2e --append --no-interaction
@@ -167,7 +168,7 @@ src/
 │                       # app:packages:set-stripe-price (Price Stripe live d'un forfait)
 │                       # app:quotes:delete (supprime un devis de test ; sans argument : liste)
 │                       # app:admin:set-password (mot de passe admin, saisie masquée ; aucun mot de passe par défaut)
-│                       # app:mail:preview <type> <courriel> (aperçu d'un courriel du site ; type phone = devis par téléphone)
+│                       # app:mail:preview <type> <courriel> (aperçu d'un courriel du site ; sans argument valide : liste des types)
 ├── Config/             # Enums (PackageSlug, QuoteStatus, QuoteOrigin, MessageStatus)
 ├── Controller/
 │   ├── Api/            # Endpoints publics (/api/packages, /api/quotes, /api/contact,
@@ -184,13 +185,23 @@ src/
 ├── Dto/                # Objets de requête validés
 ├── Entity/             # AdminUser, Package, Quote, ContactMessage, ProfileContent,
 │                       # CallbackRequest, ManagedSite, SiteHealthCheck, SiteDailyStats, EmailRecipient
-├── Exception/          # InvalidQuoteTransition, RecipientUnsubscribed (→ 409 dans les controllers)
+├── Exception/          # InvalidQuoteTransition, RecipientUnsubscribed (→ 409 dans les controllers),
+│                       # InvalidPaymentLink, PaymentLinkExpired, PaymentAlreadyInProgress
 ├── Repository/         # Repositories Doctrine
 ├── Security/           # JsonAuthSuccess/Failure handlers
+├── Twig/               # Filtres des courriels et du PDF : montants en CAD, dates à l'heure du Québec (quebec_datetime)
+├── Util/               # EmailMasker (adresse masquée sur les pages publiques)
 └── Service/                       # Services SOLID, 1 responsabilité chacun
     ├── MailerService.php          # locale-aware : quote_client_en si quote.locale = en
     ├── StripeService.php          # currency 'cad', success_url avec ?locale=
     ├── RequestPayloadDeserializer.php
+    ├── Legal/
+    │   └── CgvProvider.php            # lit config/legal/cgv.{fr,en}.json (page /cgv + annexe du PDF signé)
+    ├── Payment/
+    │   ├── CheckoutGateway.php        # interface de la session Checkout (implémentée par StripeService)
+    │   ├── CheckoutSessionParams.php  # contenu de la session : mensuel + acompte ponctuel
+    │   ├── FailedInvoice.php          # mensualité refusée, lue dans l'événement Stripe
+    │   └── CancelledSubscription.php  # abonnement terminé, lu dans l'événement Stripe
     ├── Quote/
     │   ├── QuoteReviewService.php     # accept()/decline() admin, sous verrou de ligne ; refuse une adresse désabonnée
     │   ├── PhoneQuoteIssuer.php       # issue() : devis par téléphone créé « accepté » + courriel
@@ -217,8 +228,8 @@ L'arborescence des composants suit **Atomic Design** :
 
 | Niveau | Rôle | Exemples actuels |
 |---|---|---|
-| `atoms/` | primitives sans état métier, réutilisables partout | `UiButton`, `UiField`, `UiTag` |
-| `molecules/` | combinaisons d'atoms, avec un peu de structure | `UiCard` |
+| `atoms/` | primitives sans état métier, réutilisables partout | `UiButton`, `UiField`, `UiTag`, `UiMonogram`, `UiSignaturePad` |
+| `molecules/` | combinaisons d'atoms, avec un peu de structure | `UiCard`, `UiSparkline` |
 | `organisms/` | blocs autonomes, souvent stateful, composent une section UI | `SiteHeader`, `SiteFooter`, `CallbackBookingModal`, `QuotePricingFields` (admin) |
 | `views/` | pages (assemblage d'organisms, branchées au router) | `HomeView`, `QuoteView`, `admin/*` |
 
@@ -228,18 +239,20 @@ Tout nouveau composant doit choisir son niveau et y être créé. Les imports pa
 assets/
 ├── api/                # Client axios
 ├── components/
-│   ├── atoms/          # UiButton, UiField, UiTag (+ __tests__/)
-│   ├── molecules/      # UiCard
+│   ├── atoms/          # UiButton, UiField, UiTag, UiMonogram (repli de la photo de profil),
+│   │                   # UiSignaturePad (signature tracée) (+ __tests__/)
+│   ├── molecules/      # UiCard, UiSparkline (courbes de trafic, admin)
 │   └── organisms/      # SiteHeader (switcher langue), SiteFooter, CallbackBookingModal,
 │                       # QuotePricingFields (forfait + montants, admin uniquement, en français)
 ├── composables/        # useTheme
-├── i18n/               # vue-i18n config + formatMoney helper
+├── i18n/               # vue-i18n config + helpers formatMoney et localizedText
 ├── locales/            # fr.json, en.json — toutes les chaînes UI
 ├── router/             # Vue Router avec routes plates (slugs FR canoniques)
 ├── stores/             # Pinia (packages, auth, quote)
 ├── styles/             # tokens.scss, reset.scss, utilities.scss, transitions.scss,
 │                       # index.scss
 ├── types/              # Types TS partagés
+├── utils/              # adminStatusLabels, money, quotePrefill
 ├── views/              # Pages publiques + admin/
 ├── App.vue             # Layout racine
 └── main.ts             # Entry Vite
@@ -249,7 +262,7 @@ assets/
 
 ```
 AdminUser              (1 unique seed via fixtures, ROLE_ADMIN)
-Package                (slug enum, prix en cents CAD, features json, stripeMonthlyPriceId, sortOrder)
+Package                (slug enum, prix en cents CAD, features json {label, labelEn, included}, stripeMonthlyPriceId, sortOrder)
 Quote                  (UUID v7 en BINARY(16), FK package, infos client, options json, totaux, status enum
                        pending|accepted|signed|declined|deposit_paid|active|cancelled, paymentTokenHash,
                        paymentTokenExpiresAt (30 j), acceptedAt, adminMessage, IDs Stripe,
@@ -260,9 +273,9 @@ QuoteSignature         (FK Quote, nom saisi, image de signature, horodatage/IP/U
 EmailRecipient         (une ligne par adresse ayant reçu un devis : cible du lien de désabonnement signé
                        HMAC dérivé d'APP_SECRET, unsubscribedAt = exclusion LCAP permanente ; survit à app:quotes:delete)
 ContactMessage         (status enum unread/read/archived)
-ProfileContent         (singleton, bio + stack + links + photoUrl)
+ProfileContent         (singleton, bio + bioEn + stack + links + photoUrl)
 CallbackRequest        (name, email opt., phone, preferredSlot, message, status enum)
-ManagedSite            (host, label, publicKeyFingerprint, lastHealthStatus, lastHealthCheckedAt)
+ManagedSite            (domain, label, publicKeyFingerprint, enabled, lastSeenAt, lastHealthStatus, lastHealthError, lastAppVersion)
 SiteHealthCheck        (FK ManagedSite, status, latencyMs, appVersion, error, checkedAt)
 SiteDailyStats         (FK ManagedSite, day unique, pageViews, uniqueVisitors, topPaths json, syncedAt)
 ```
@@ -274,6 +287,7 @@ Stripe Checkout en mode `subscription` n'autorise qu'un seul `Price` récurrent 
 1. Seul un devis `signed` ouvre une session (`QuoteCheckoutService` → `CheckoutSessionParams`, `mode=subscription`) avec deux `line_items` : le mensuel (`Price` du forfait **uniquement** si le mensuel du devis égale le mensuel standard du forfait, sinon `price_data` au montant du devis) et l'acompte (`price_data` ponctuel, `Quote::getDepositCents()`).
 2. La première facture comprend `[acompte] + [premier mois]`, payés ensemble ; les mensualités suivantes sont prélevées à la date anniversaire de ce paiement ; le solde de 50 % de la création est facturé à la livraison.
 3. Le webhook `checkout.session.completed` passe le devis `signed` à `deposit_paid`. Paiement sur un devis non `signed` = inattendu : enregistré + alerte courriel, **jamais** de remboursement automatique ; les rejeux sont ignorés.
+4. Le webhook `customer.subscription.deleted` passe le devis à `cancelled`, même s'il arrive avant l'événement de paiement, et alerte Matthieu. Les webhooks qui changent le statut d'un devis lisent sa ligne sous verrou.
 
 **Important** : tous les `Price` Stripe doivent être créés en CAD, sur un compte Stripe Canada, et égaux à `Package.monthlyPriceCents`, sinon Stripe facture un montant différent de celui affiché.
 
@@ -301,11 +315,11 @@ Lecture en cascade pour suivre l'état de plusieurs clones « clients » :
 
 1. Génération d'une paire EdDSA (Ed25519) stockée dans `var/keys/super_admin_*.pem` (gitignored).
 2. `JwtSigner::sign()` produit un JWT avec `aud`, `iat`, `exp` (5 min) et `jti` (UUID v4).
-3. `SuperAdminClient::ping(ManagedSite $site)` appelle `GET https://<host>/api/super-admin/health` avec le JWT en `Authorization: Bearer …`.
+3. `SuperAdminClient::health(ManagedSite $site)` appelle `GET https://<domain>/api/super-admin/health` avec le JWT en `Authorization: Bearer …`.
 4. Le clone client doit déclarer la clé publique (fingerprint) dans son `.env.local` et opt-in via `SUPER_ADMIN_ENABLED=true`. Réponse typée `HealthResponse` (statuts : `ok`, `unreachable`, `unauthorized`, `forbidden`, `opt_in_off` (404), `http_error`, `invalid_body`).
 5. CRUD des sites supervisés via `/api/admin/sites` (entité `ManagedSite`).
 
-Brief détaillé dans **`docs/CENTRAL_DASHBOARD_BRIEF.md`**. Sprint 1 (signing + ping + CRUD) terminé. Sprints suivants (cron `HealthMonitor`, `SiteHealthCheck`, alertes email, stats agrégées, CRUD admin distant) listés dans **`docs/STATUS.md`**.
+Brief détaillé dans **`docs/CENTRAL_DASHBOARD_BRIEF.md`**. Le côté central est livré (signature, santé, historique, alertes, stats agrégées, admins distants). Ce qui reste (tâches cron, côté clones) est dans **`docs/STATUS.md`**.
 
 ---
 
@@ -349,6 +363,7 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 - **Twig est réservé aux documents rendus côté serveur** : `templates/emails/` (courriels) et `templates/pdf/` (PDF rendus par dompdf, ex. devis signé). Le shell HTML de la SPA est émis en PHP par `SpaController` ; aucun autre fichier `.twig` ne doit exister hors de ces deux dossiers.
 - **Jamais de webhook Stripe sans validation de signature** (`Webhook::constructEvent`).
 - **Jamais de `mail()` PHP natif** — Symfony Mailer uniquement.
+- **Jamais de date brute dans un courriel à l'admin** — filtre Twig `quebec_datetime` (français, heure du Québec) ; la base est en UTC.
 - **Jamais de variable CSS en dur dans un `.vue`** — toujours `var(--…)`.
 - **Jamais de chaîne FR ou EN en dur dans un composant** — toujours `t('clé')` avec entrée dans les deux fichiers de locale.
 - **Jamais d'EUR** — devise du site = CAD.
@@ -378,8 +393,8 @@ Conséquence pratique : les controllers restent fins (parsing/auth/HTTP), les se
 4. `php8.4 bin/console doctrine:migrations:migrate --no-interaction --env=prod`
 5. `php8.4 bin/console doctrine:fixtures:load --append=false --env=prod` (1ère fois seulement)
    puis `php8.4 bin/console app:admin:set-password contact@rivierematthieu.com --env=prod` (les fixtures ne posent aucun mot de passe connu)
-6. Stripe dashboard → webhook → URL `https://rivierematthieu.com/stripe/webhook` (`checkout.session.completed`, `customer.subscription.created`, `invoice.payment_failed`)
-7. SSL Let's Encrypt activé dans hPanel + vérifier `.htaccess` racine + `public/.htaccess` (HTTPS, CSP, HSTS)
+6. Stripe dashboard → webhook → URL `https://rivierematthieu.com/stripe/webhook` (`checkout.session.completed`, `customer.subscription.created`, `customer.subscription.deleted`, `invoice.payment_failed`)
+7. SSL Let's Encrypt activé dans hPanel + vérifier `.htaccess` racine + `public/.htaccess` (HTTPS, CSP, HSTS). Le `.htaccess` racine redirige `www.rivierematthieu.com` en 301 ; `exemple.` et `periples.` vivent dans des sous-dossiers du même `public_html` : toute règle doit viser un nom exact
 8. Créer `var/signed-quotes/` (ou le dossier de `SIGNED_QUOTES_DIR`) accessible en écriture par PHP (`chmod 750`) et l'inclure dans les **sauvegardes** — c'est l'archive légale des devis signés
 
 **Déploiements suivants** (automatisé) — `docs/DEPLOY.md` §15 :
