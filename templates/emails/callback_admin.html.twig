@@ -7,11 +7,11 @@
 {% block content %}
   <h1>Demande de rappel — rivierematthieu.com</h1>
   <p>De&nbsp;: <strong>{{ callback.name }}</strong>{% if callback.email %} &lt;{{ callback.email }}&gt;{% else %} <em>(pas d'email — appel téléphonique uniquement)</em>{% endif %}</p>
-  <p>Reçue le {{ callback.createdAt|date('d/m/Y \\à H:i') }}{% if callback.ip %} depuis {{ callback.ip }}{% endif %}.</p>
+  <p>Reçue le {{ callback.createdAt|quebec_datetime }} (heure du Québec){% if callback.ip %} depuis {{ callback.ip }}{% endif %}.</p>
 
   <callout class="amounts">
     <p><strong>📞 Téléphone à rappeler :</strong> <a href="tel:{{ callback.phone|replace({' ': '', '-': '', '.': '', '(': '', ')': ''}) }}">{{ callback.phone }}</a></p>
-    <p><strong>📅 Créneau souhaité :</strong> {{ callback.preferredSlot|date('l j F Y \\à H\\hi', 'America/Toronto') }} (heure du Québec)</p>
+    <p><strong>📅 Créneau souhaité :</strong> {{ callback.preferredSlot|quebec_datetime(weekday=true) }} (heure du Québec)</p>
   </callout>
 
   {% if callback.message %}

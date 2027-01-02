@@ -8,6 +8,7 @@ use App\Entity\ManagedSite;
 use App\Entity\SiteDailyStats;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<SiteDailyStats>
@@ -36,7 +37,7 @@ final class SiteDailyStatsRepository extends ServiceEntityRepository
             ->andWhere('s.day >= :since')
             ->setParameter('site', $site)
             ->setParameter('since', $since)
-            ->orderBy('s.day', 'ASC')
+            ->orderBy('s.day', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -51,7 +52,7 @@ final class SiteDailyStatsRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('s')
             ->where('s.day >= :since')
             ->setParameter('since', $since)
-            ->orderBy('s.day', 'ASC')
+            ->orderBy('s.day', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

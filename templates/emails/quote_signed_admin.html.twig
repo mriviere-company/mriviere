@@ -15,7 +15,7 @@
   </p>
 
   <h2>Signature</h2>
-  <p>Signé par <strong>{{ signature.signerName }}</strong> le {{ signature.signedAt|date('Y-m-d H:i', 'America/Toronto') }} (heure de Montréal)</p>
+  <p>Signé par <strong>{{ signature.signerName }}</strong> le {{ signature.signedAt|quebec_datetime }} (heure du Québec)</p>
 
   <h2>Montants</h2>
   <callout class="amounts">

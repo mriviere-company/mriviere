@@ -1,4 +1,4 @@
-# Brief : dashboard central `www.rivierematthieu.com`
+# Brief : dashboard central `rivierematthieu.com`
 
 > **Comment utiliser ce fichier** : copie son contenu comme premier message
 > à un nouveau Claude Code dans le repo `rivierematthieu-central` (ou
@@ -19,7 +19,7 @@ Je gère deux projets liés :
    une API JSON sécurisée `/api/super-admin/*` consommable par un
    dashboard central.
 
-2. **`www.rivierematthieu.com`** (CE repo) — mon site personnel + le
+2. **`rivierematthieu.com`** (CE repo) — mon site personnel + le
    **dashboard central** qui consomme l'API super-admin de tous mes sites
    clients pour : monitorer leur santé, agréger leurs stats, gérer les
    accès admin (créer/désactiver des comptes admin sur n'importe quel
@@ -151,7 +151,7 @@ non pas comme « endpoint cassé ».
 
 ```json
 {
-  "iss": "https://www.rivierematthieu.com",
+  "iss": "https://rivierematthieu.com",
   "aud": "exemple.rivierematthieu.com",
   "exp": 1762000000,
   "nbf": 1761999700,
@@ -251,7 +251,7 @@ class ManagedSite {
     int $id;
     string $domain;          // 'exemple.rivierematthieu.com'
     string $label;           // 'Showcase'
-    string $centralUrl;      // 'https://www.rivierematthieu.com' (iss à signer)
+    string $centralUrl;      // 'https://rivierematthieu.com' (iss à signer)
     string $publicKeyFingerprint; // SHA-256 hex de la clé publique distribuée
     bool $enabled;
     DateTimeImmutable $addedAt;
@@ -452,7 +452,7 @@ pas par sprint) :
 | 0 | `composer install && npm run build && php bin/phpunit` passe sur un repo vide |
 | 1 | Je peux ajouter le site `exemple.rivierematthieu.com` au registre depuis `/admin/sites` et voir son `/health` répondre OK live |
 | 2 | Je vois le graphique des page_views de la semaine pour le showcase, et je peux désactiver/réactiver un admin du showcase depuis l'UI centrale |
-| 3 | `www.rivierematthieu.com` sert mon site personnel (home, services, contact fonctionnel) |
+| 3 | `rivierematthieu.com` sert mon site personnel (home, services, contact fonctionnel) |
 
 ---
 

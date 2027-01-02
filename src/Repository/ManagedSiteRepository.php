@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\ManagedSite;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<ManagedSite>
@@ -22,7 +23,7 @@ class ManagedSiteRepository extends ServiceEntityRepository
     public function findAllOrdered(): array
     {
         return $this->createQueryBuilder('s')
-            ->orderBy('s.label', 'ASC')
+            ->orderBy('s.label', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -33,7 +34,7 @@ class ManagedSiteRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('s')
             ->andWhere('s.enabled = :true')
             ->setParameter('true', true)
-            ->orderBy('s.label', 'ASC')
+            ->orderBy('s.label', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

@@ -1,7 +1,7 @@
 Nouveau message — rivierematthieu.com
 
 De : {{ message.name }} <{{ message.email }}>
-Reçu le {{ message.createdAt|date('d/m/Y à H:i') }}{% if message.ip %} depuis {{ message.ip }}{% endif %}.
+Reçu le {{ message.createdAt|quebec_datetime }} (heure du Québec){% if message.ip %} depuis {{ message.ip }}{% endif %}.
 
 ---
 
