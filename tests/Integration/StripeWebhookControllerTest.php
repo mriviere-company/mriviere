@@ -8,8 +8,10 @@ use App\Config\PackageSlug;
 use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Repository\PackageRepository;
+use App\Repository\QuoteRepository;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mime\Email;
@@ -91,6 +93,11 @@ final class StripeWebhookControllerTest extends WebTestCase
         $this->client->enableProfiler();
         $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
 
+        $this->assertQuoteRowWasLocked();
+    }
+
+    private function assertQuoteRowWasLocked(): void
+    {
         self::assertResponseIsSuccessful();
         $profile = $this->client->getProfile();
         self::assertNotFalse($profile);
@@ -243,5 +250,122 @@ final class StripeWebhookControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertEmailCount(0);
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    private function subscription(string $id, array $values = []): array
+    {
+        return $values + [
+            'id' => $id,
+            'object' => 'subscription',
+            'status' => 'canceled',
+            'ended_at' => 1801681173,
+            'cancellation_details' => ['comment' => null, 'feedback' => null, 'reason' => 'cancellation_requested'],
+            'metadata' => [],
+        ];
+    }
+
+    private function monthlyRevenue(): int
+    {
+        return static::getContainer()->get(QuoteRepository::class)->sumMonthlyForActive();
+    }
+
+    #[TestWith([QuoteStatus::DepositPaid])]
+    #[TestWith([QuoteStatus::Active])]
+    public function testCancelledSubscriptionCancelsTheQuoteAndAlertsTheAdminOnly(QuoteStatus $paidStatus): void
+    {
+        $quote = $this->activeQuote('sub_ended');
+        $quote->setStatus($paidStatus);
+        $this->em()->flush();
+        $revenue = $this->monthlyRevenue();
+
+        $this->send('customer.subscription.deleted', $this->subscription('sub_ended'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::Cancelled, $this->reload($quote)->getStatus());
+        self::assertSame($revenue - 4900, $this->monthlyRevenue());
+        self::assertEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertCount(1, $email->getTo());
+        self::assertSame(static::getContainer()->getParameter('app.admin_email'), $email->getTo()[0]->getAddress());
+        self::assertSame([], [...$email->getCc(), ...$email->getBcc()]);
+        self::assertStringContainsString('Client Test', (string) $email->getSubject());
+    }
+
+    public function testReplayedCancellationDoesNotSendASecondAlert(): void
+    {
+        $quote = $this->activeQuote('sub_ended');
+        $this->send('customer.subscription.deleted', $this->subscription('sub_ended'));
+        $this->send('customer.subscription.deleted', $this->subscription('sub_ended'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(1); // Both requests together.
+        self::assertSame(QuoteStatus::Cancelled, $this->reload($quote)->getStatus());
+    }
+
+    /** Two deliveries of the same event must not both see a paid quote, and both send the alert. */
+    public function testCancellationLocksTheQuoteRow(): void
+    {
+        $this->activeQuote('sub_ended');
+        $this->client->enableProfiler();
+        $this->send('customer.subscription.deleted', $this->subscription('sub_ended'));
+
+        $this->assertQuoteRowWasLocked();
+    }
+
+    public function testCancellationOfAnUnknownSubscriptionIsIgnored(): void
+    {
+        $quote = $this->activeQuote('sub_other');
+        $this->send('customer.subscription.deleted', $this->subscription('sub_from_elsewhere'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(0);
+        self::assertSame(QuoteStatus::Active, $this->reload($quote)->getStatus());
+    }
+
+    /** A first payment attempt that never went through may leave a subscription that Stripe ends: the quote is still payable. */
+    public function testEndOfAnUnpaidSubscriptionLeavesTheQuotePayable(): void
+    {
+        $quote = $this->quote(true);
+        $quote->setStripeSubscriptionId('sub_unpaid');
+        $this->em()->flush();
+        $this->send('customer.subscription.deleted', $this->subscription('sub_unpaid'));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(0);
+        self::assertSame(QuoteStatus::Signed, $this->reload($quote)->getStatus());
+    }
+
+    /** `stripe events resend` or a late retry of the payment event must not bring the revenue back. */
+    public function testReplayedPaymentDoesNotReviveACancelledQuote(): void
+    {
+        $quote = $this->activeQuote('sub_123');
+        $quote->setStatus(QuoteStatus::Cancelled);
+        $this->em()->flush();
+        $this->post((string) $quote->getStripeCheckoutSessionId(), (string) $quote->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(QuoteStatus::Cancelled, $this->reload($quote)->getStatus());
+        self::assertEmailCount(0);
+    }
+
+    /** The client paid twice: ending the duplicate must not cancel the quote, whose first subscription still runs. */
+    public function testEndingADuplicateSubscriptionKeepsTheQuoteActive(): void
+    {
+        $quote = $this->activeQuote('sub_first');
+        $metadata = ['metadata' => ['quote_id' => (string) $quote->getId()]];
+        $this->send('customer.subscription.created', $this->subscription('sub_second', ['status' => 'active'] + $metadata));
+        $this->send('customer.subscription.deleted', $this->subscription('sub_second', $metadata));
+
+        self::assertResponseIsSuccessful();
+        self::assertEmailCount(0);
+        $fresh = $this->reload($quote);
+        self::assertSame('sub_first', $fresh->getStripeSubscriptionId());
+        self::assertSame(QuoteStatus::Active, $fresh->getStatus());
     }
 }

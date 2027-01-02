@@ -81,6 +81,16 @@ final class MailPreviewCommandTest extends KernelTestCase
         self::assertStringContainsString('Paiement mensuel refusé', (string) $message->getSubject());
     }
 
+    public function testCancelledSubscriptionPreviewIsSent(): void
+    {
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['type' => 'subscription-cancelled', 'to' => 'preview@example.com']));
+
+        self::assertEmailCount(1);
+        $message = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $message);
+        self::assertStringContainsString('Abonnement annulé', (string) $message->getSubject());
+    }
+
     private function countQuotes(): int
     {
         return (int) self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM quotes');

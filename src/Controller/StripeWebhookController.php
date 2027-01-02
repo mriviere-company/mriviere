@@ -8,6 +8,7 @@ use App\Config\QuoteStatus;
 use App\Entity\Quote;
 use App\Repository\QuoteRepository;
 use App\Service\MailerService;
+use App\Service\Payment\CancelledSubscription;
 use App\Service\Payment\FailedInvoice;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +24,9 @@ use Symfony\Component\Uid\Uuid;
 
 final class StripeWebhookController extends AbstractController
 {
+    /** Statuses reached once the client has paid. The payment and its Stripe ids are then recorded for good. */
+    private const PAID_STATUSES = [QuoteStatus::DepositPaid, QuoteStatus::Active, QuoteStatus::Cancelled];
+
     public function __construct(
         private readonly QuoteRepository $quotes,
         private readonly EntityManagerInterface $em,
@@ -50,6 +54,7 @@ final class StripeWebhookController extends AbstractController
         match ($event->type) {
             'checkout.session.completed' => $this->onCheckoutCompleted($event),
             'customer.subscription.created' => $this->onSubscriptionCreated($event),
+            'customer.subscription.deleted' => $this->onSubscriptionDeleted($event),
             'invoice.payment_failed' => $this->onInvoiceFailed($event),
             default => null,
         };
@@ -84,7 +89,7 @@ final class StripeWebhookController extends AbstractController
             $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
             $previousStatus = $quote->getStatus();
 
-            if (in_array($previousStatus, [QuoteStatus::DepositPaid, QuoteStatus::Active], true)) {
+            if (in_array($previousStatus, self::PAID_STATUSES, true)) {
                 // Already paid: the same session (or subscription) is a replay; another one is a second payment,
                 // flagged without touching the recorded status or Stripe ids.
                 $isReplay = $sessionId === $quote->getStripeCheckoutSessionId()
@@ -144,11 +149,53 @@ final class StripeWebhookController extends AbstractController
             return;
         }
 
-        $quote->setStripeSubscriptionId((string) $sub->id);
+        $subscriptionId = (string) $sub->id;
+        $recordedId = $quote->getStripeSubscriptionId();
+        if ($recordedId !== null && $recordedId !== $subscriptionId && in_array($quote->getStatus(), self::PAID_STATUSES, true)) {
+            // Second payment (onCheckoutCompleted sends the alert): the quote keeps following its first subscription.
+            return;
+        }
+
+        $quote->setStripeSubscriptionId($subscriptionId);
         if ($quote->getStatus() === QuoteStatus::DepositPaid) {
             $quote->setStatus(QuoteStatus::Active);
         }
         $this->em->flush();
+    }
+
+    private function onSubscriptionDeleted(Event $event): void
+    {
+        $subscription = CancelledSubscription::fromStripe($event->data->object);
+        $quote = $this->quotes->findBySubscription($subscription->subscriptionId);
+        if ($quote === null) {
+            return;
+        }
+
+        // Same lock as a payment: of two deliveries of the event, only one finds a running quote and sends the alert.
+        $cancelled = $this->em->wrapInTransaction(function () use ($quote): bool {
+            $this->em->refresh($quote, LockMode::PESSIMISTIC_WRITE);
+            if (!in_array($quote->getStatus(), [QuoteStatus::DepositPaid, QuoteStatus::Active], true)) {
+                return false;
+            }
+            $quote->setStatus(QuoteStatus::Cancelled);
+            $this->em->flush();
+
+            return true;
+        });
+        if (!$cancelled) {
+            return;
+        }
+
+        $this->logger->warning('Subscription cancelled', [
+            'quote' => (string) $quote->getId(),
+            'subscription' => $subscription->subscriptionId,
+            'reason' => $subscription->reason,
+        ]);
+        try {
+            $this->mailer->sendSubscriptionCancelledAlert($quote, $subscription);
+        } catch (\Throwable $e) {
+            $this->logger->error('Cancelled subscription alert email failed', ['quote' => (string) $quote->getId(), 'error' => $e->getMessage()]);
+        }
     }
 
     private function onInvoiceFailed(Event $event): void
